@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "0.7.21"
+VERSION = "0.8.0"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 ADHAN_SOURCE = "https://www.assabile.com/adhan-call-prayer"
