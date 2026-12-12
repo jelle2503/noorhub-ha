@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NoorHub",
+        "description": "Maak NoorHub aan. Open daarna NoorHub in de zijbalk en kies je moskee, speakers en modules. Automatisch geluid staat standaard uit."
+      }
+    },
+    "abort": {
+      "already_configured": "NoorHub is al ingesteld."
+    }
+  }
+}

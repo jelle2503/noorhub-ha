@@ -1,0 +1,140 @@
+"""Read-only module blocks for one explicitly paired HA account."""
+from homeassistant.components import websocket_api
+from homeassistant.core import callback
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+try:
+    import probatio as vol
+except ImportError:
+    import voluptuous as vol
+
+from .const import DOMAIN, PRAYERS, WALL_MODULES
+from .engine import events_today, next_event, next_tahajjud_window, timestamp, NIGHT
+from .learning import DUAS
+
+
+def eligible(user):
+    return bool(user and user.is_active and not user.is_admin and not user.system_generated)
+
+
+class WallAccess:
+    def __init__(self, hass, entry_id):
+        self.store = Store(hass, 1, f"noorhub.wall.{entry_id}")
+        self.user_id = None
+
+    async def load(self):
+        data = await self.store.async_load()
+        if isinstance(data, dict) and isinstance(data.get("user_id"), str):
+            self.user_id = data["user_id"]
+
+    async def select(self, user_id):
+        await self.store.async_save({"user_id": user_id})
+        self.user_id = user_id
+
+
+def get_runtime(hass, connection, msg):
+    runtime = hass.data.get(DOMAIN, {}).get("runtime")
+    if not runtime or not runtime.running:
+        connection.send_error(msg["id"], "not_ready", "NoorHub unavailable")
+        return None
+    return runtime
+
+
+@websocket_api.websocket_command({"type": "noorhub/wall", vol.Optional("layout_version"): vol.In([1])})
+@callback
+def ws_wall(hass, connection, msg):
+    runtime = get_runtime(hass, connection, msg)
+    if runtime is None:
+        return
+    user = connection.user
+    if not (runtime.active(17) and eligible(user) and runtime.wall.user_id == user.id):
+        connection.send_error(msg["id"], "unauthorized", "Display unavailable")
+        return
+    now = dt_util.now()
+    settings = runtime.effective_settings()
+    layout = [block for block in settings["wall_layout"] if runtime.active(WALL_MODULES[block["kind"]])]
+    kinds = {block["kind"] for block in layout}
+    events = runtime.events if runtime.fresh() else []
+    values = {}
+    if "prayers" in kinds:
+        values["prayers"] = [{"name": event["name"], "start": event["start"]}
+                             for event in events_today(events, now) if event["name"] in PRAYERS]
+    if "layout_version" not in msg:
+        connection.send_result(msg["id"], {"timezone":hass.config.time_zone, "date":now.date().isoformat(),
+                                           "prayers":values.get("prayers", [])})
+        return
+    if kinds & {"next", "countdown"}:
+        item = next_event(events, now)
+        for kind in kinds & {"next", "countdown"}:
+            values[kind] = {"name":item["name"], "start":item["start"]} if item else None
+    if "sunrise" in kinds:
+        values["sunrise"] = next((e["start"] for e in events_today(events, now) if e["name"]=="shuruq"), None)
+    if "iqama" in kinds:
+        candidates = [e for e in events if settings["iqama_visible"] and e["name"] in PRAYERS
+                      and e.get("iqama") and timestamp(e["iqama"]) >= now]
+        e = min(candidates, key=lambda x: timestamp(x["iqama"]), default=None)
+        values["iqama"] = {"name": e["name"], "start": e["iqama"]} if e else None
+    if kinds & {"iftar_countdown", "suhoor_wake"}:
+        _, ramadan_on = runtime.calendar_policy(now, None)
+        if "iftar_countdown" in kinds:
+            values["iftar_countdown"] = {"season": ramadan_on(now.date()),
+                "start": next((e["start"] for e in events if e["name"]=="maghrib" and timestamp(e["start"])>=now
+                               and ramadan_on(timestamp(e["start"]).astimezone(now.tzinfo).date())), None)}
+        if "suhoor_wake" in kinds:
+            wake = runtime.suhoor_wake(now, ramadan_on)
+            values["suhoor_wake"] = wake.isoformat() if wake else None
+    if "tahajjud_wake" in kinds:
+        window = next_tahajjud_window(events, now, settings["tahajjud_offset"]) if settings["tahajjud_enabled"] else None
+        values["tahajjud_wake"] = window["wake"].isoformat() if window else None
+    if "kahf" in kinds:
+        values["kahf"] = runtime.friday.describe(now)["next"].get("play")
+    if "focus" in kinds:
+        values["focus"] = bool(runtime.focus(now))
+    if "verse_plan" in kinds:
+        values["verse_plan"] = sorted(({"verse": row["verse"], "time": row["time"]} for row in settings["verse_schedule"]
+                                      if row["enabled"] and now.weekday() in row["days"]), key=lambda row: row["time"])
+    for kind in kinds & {"ayah", "hadith", "dhikr"}:
+        values[kind] = {"phonetic": bool(runtime.profiles.get(user.id, {}).get("phonetic"))}
+    if "ramadan" in kinds:
+        values["ramadan"] = {name:(next_event(events, now, [name]) or {}).get("start") for name in ("fajr", "maghrib")}
+    if "night" in kinds:
+        values["night"] = (next_event(events, now, [NIGHT]) or {}).get("start")
+    if "friday" in kinds:
+        values["friday"] = settings["jumua_time"] or (next_event(events, now, ["jumua"]) or {}).get("start")
+    if "hijri" in kinds:
+        _, observation = runtime.hijri_source(now, runtime.catalog())
+        dated, _ = runtime.calendar_policy(now, observation)
+        values["hijri"], _ = dated(now.date())
+    if "dua" in kinds:
+        dua = DUAS[now.date().toordinal() % len(DUAS)]
+        values["dua"] = {key:dua[key] for key in ("arabic", "source")}
+        if runtime.profiles.get(connection.user.id, {}).get("phonetic"):
+            values["dua"]["transliteration"] = dua["transliteration"]
+    connection.send_result(msg["id"], {"timezone":hass.config.time_zone, "date":now.date().isoformat(),
+        "language":settings["language"], "theme":settings["theme"], "layout":layout, "values":values})
+
+
+@websocket_api.websocket_command({"type": "noorhub/wall_access", vol.Optional("user_id"): vol.Any(str, None)})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_wall_access(hass, connection, msg):
+    if not connection.user.is_owner:
+        connection.send_error(msg["id"], "unauthorized", "Owner required")
+        return
+    runtime = get_runtime(hass, connection, msg)
+    if runtime is None:
+        return
+    accounts = {user.id: user.name for user in await hass.auth.async_get_users() if eligible(user)}
+    if "user_id" in msg:
+        selected = msg["user_id"]
+        if selected is not None and selected not in accounts:
+            connection.send_error(msg["id"], "invalid_user", "Select an active non-admin account")
+            return
+        async with runtime.lock:
+            if selected and any(row["user"] == selected for row in runtime.kids.profiles.values()):
+                connection.send_error(msg["id"], "invalid_user", "Choose an account without a child profile")
+                return
+            await runtime.wall.select(selected)
+    child_accounts = {row["user"] for row in runtime.kids.profiles.values()}
+    connection.send_result(msg["id"], {"selected": runtime.wall.user_id,
+                           "accounts": {uid: name for uid,name in accounts.items() if uid not in child_accounts}})

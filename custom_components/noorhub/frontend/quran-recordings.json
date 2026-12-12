@@ -1,0 +1,30 @@
+[
+  {
+    "id": "azeez-murattal",
+    "surah": 18,
+    "first_ayah": 1,
+    "last_ayah": 110,
+    "reciter": "Aaqib Azeez",
+    "style": "Murattal",
+    "seconds": 2360,
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapter_18%2C_Al-Kahf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Chapter_18%2C_Al-Kahf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+    "sha1": "9e9f54437e5f3dade4983ce04c95629378795ebe"
+  },
+  {
+    "id": "azeez-mujawwad",
+    "surah": 18,
+    "first_ayah": 1,
+    "last_ayah": 110,
+    "reciter": "Aaqib Azeez",
+    "style": "Mujawwad",
+    "seconds": 3814,
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapter_18%2C_Al-Kahf_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Chapter_18%2C_Al-Kahf_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+    "sha1": "dd837a2074df5b9cf3078969dd887849dffc87c4"
+  }
+]

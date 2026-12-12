@@ -1,0 +1,290 @@
+[
+  {
+    "id": "klein-letters",
+    "band": "4-6",
+    "topic": "letters",
+    "title": "Een stipje onder de boot",
+    "text": "Kijk samen naar de letter hieronder. Hij heet ba. De losse letter lijkt op een bootje met één stip eronder. Trek de vorm met je vinger in de lucht.",
+    "source": {
+      "label": "NoorHub · eigen taaloefening"
+    },
+    "questions": [
+      {
+        "id": "naam",
+        "question": "Hoe heet deze letter?",
+        "options": [
+          "Ba",
+          "Alif"
+        ],
+        "answer": 0,
+        "hint": "Denk aan het bootje.",
+        "why": "Deze letter heet ba."
+      },
+      {
+        "id": "stip",
+        "question": "Waar zit het stipje?",
+        "options": [
+          "Boven de letter",
+          "Onder de letter"
+        ],
+        "answer": 1,
+        "hint": "Kijk onder het bootje.",
+        "why": "De ba heeft één stip onder de letter."
+      }
+    ],
+    "arabic": "ب"
+  },
+  {
+    "id": "klein-delen",
+    "band": "4-6",
+    "topic": "samen",
+    "title": "Twee bekers",
+    "text": "Noor en Adam zitten aan tafel. Er staan twee lege bekers bij Noor. Adam heeft er geen. Noor schuift één beker naar Adam. Nu kunnen ze allebei drinken.",
+    "source": {
+      "label": "NoorHub · verzonnen oefensituatie"
+    },
+    "questions": [
+      {
+        "id": "wie",
+        "question": "Wie heeft eerst geen beker?",
+        "options": [
+          "Adam",
+          "Noor"
+        ],
+        "answer": 0,
+        "hint": "Bij Noor staan twee bekers.",
+        "why": "Adam heeft eerst geen beker."
+      },
+      {
+        "id": "delen",
+        "question": "Wat doet Noor?",
+        "options": [
+          "Ze houdt beide bekers",
+          "Ze schuift een beker naar Adam"
+        ],
+        "answer": 1,
+        "hint": "Denk aan wat Adam nodig heeft.",
+        "why": "Noor deelt een beker met Adam."
+      }
+    ]
+  },
+  {
+    "id": "midden-letters",
+    "band": "7-9",
+    "topic": "letters",
+    "title": "Ba en ta vergelijken",
+    "text": "Ba en ta lijken op elkaar als ze los staan. Ba heeft één stip onder de letter. Ta heeft twee stippen boven de letter. Teken de twee vormen naast elkaar en wijs de stippen aan.",
+    "source": {
+      "label": "NoorHub · eigen taaloefening"
+    },
+    "questions": [
+      {
+        "id": "twee",
+        "question": "Welke letter heeft twee stippen bovenaan?",
+        "options": [
+          "Ba",
+          "Ta",
+          "Alif"
+        ],
+        "answer": 1,
+        "hint": "Let op de twee stippen.",
+        "why": "De ta heeft twee stippen bovenaan."
+      },
+      {
+        "id": "uitleg",
+        "question": "Wat helpt om deze twee letters uit elkaar te houden?",
+        "options": [
+          "De kleur van het papier",
+          "De grootte van de letter",
+          "Het aantal en de plek van de stippen"
+        ],
+        "answer": 2,
+        "hint": "De letters kunnen op elk formaat staan.",
+        "why": "Let op hoeveel stippen er zijn en waar ze staan."
+      }
+    ],
+    "arabic": "ب   ت"
+  },
+  {
+    "id": "midden-buur",
+    "band": "7-9",
+    "topic": "samen",
+    "title": "De tas van je buur",
+    "text": "Je buur draagt twee volle tassen. Je wilt helpen. Je vraagt eerst of dat fijn is. Je buur geeft je de lichte tas en houdt de zware zelf. Onderweg loop je samen op.",
+    "source": {
+      "label": "NoorHub · verzonnen oefensituatie"
+    },
+    "questions": [
+      {
+        "id": "eerst",
+        "question": "Wat doe je eerst?",
+        "options": [
+          "Een tas afpakken",
+          "Vragen of je kunt helpen",
+          "Hard vooruitlopen"
+        ],
+        "answer": 1,
+        "hint": "Je buur mag zelf kiezen.",
+        "why": "Door te vragen weet je welke hulp fijn is."
+      },
+      {
+        "id": "nee",
+        "question": "En als je buur liever zelf draagt?",
+        "options": [
+          "Dat antwoord respecteren",
+          "Toch de tas pakken",
+          "Niet meer groeten"
+        ],
+        "answer": 0,
+        "hint": "Helpen begint met luisteren.",
+        "why": "Je kunt vriendelijk blijven en de keuze respecteren."
+      }
+    ]
+  },
+  {
+    "id": "groot-letters",
+    "band": "10-12",
+    "topic": "letters",
+    "title": "Eén basisvorm, drie letters",
+    "text": "Vergelijk de losse Arabische letters ba, ta en tha. De basisvorm lijkt op elkaar. De stippen dragen informatie: één onder voor ba, twee boven voor ta, drie boven voor tha. De laatste naam wordt ook als thāʾ geschreven.",
+    "source": {
+      "label": "NoorHub · eigen taaloefening"
+    },
+    "questions": [
+      {
+        "id": "drie",
+        "question": "Welke letter heeft drie stippen boven?",
+        "options": [
+          "Ta",
+          "Tha",
+          "Ba"
+        ],
+        "answer": 1,
+        "hint": "Tel de stippen.",
+        "why": "Tha heeft drie stippen boven de basisvorm."
+      },
+      {
+        "id": "ontbreekt",
+        "question": "Iemand heeft alle stippen weggegumd. Waarom wordt lezen lastiger?",
+        "options": [
+          "De basisvorm kan nu meerdere letters voorstellen",
+          "De leesrichting draait om",
+          "Het papier is nu te klein"
+        ],
+        "answer": 0,
+        "hint": "Vergelijk de drie vormen zonder stippen.",
+        "why": "Bij deze drie letters maken juist de stippen het onderscheid."
+      }
+    ],
+    "arabic": "ب   ت   ث"
+  },
+  {
+    "id": "groot-afspraak",
+    "band": "10-12",
+    "topic": "samen",
+    "title": "Een afspraak herstellen",
+    "text": "Je zou met een klasgenoot de boeken terugzetten, maar je vergat het. Je klasgenoot deed het werk alleen. Een herstel bestaat uit meer dan zeggen dat het je spijt. Je kunt vragen wat nu nog helpt en een nieuwe afspraak maken die je kunt nakomen.",
+    "source": {
+      "label": "NoorHub · verzonnen oefensituatie"
+    },
+    "questions": [
+      {
+        "id": "gevolg",
+        "question": "Wat was het gevolg van de vergeten afspraak?",
+        "options": [
+          "Beiden waren even snel klaar",
+          "De klasgenoot deed het werk alleen",
+          "De boeken verdwenen"
+        ],
+        "answer": 1,
+        "hint": "Kijk naar wie het werk deed.",
+        "why": "De ander moest het afgesproken werk alleen doen."
+      },
+      {
+        "id": "herstel",
+        "question": "Welke reactie maakt herstel concreet?",
+        "options": [
+          "Het was maar een grap",
+          "Ik zeg nooit meer iets toe",
+          "Ik vergat het. Zal ik morgen jouw beurt doen?"
+        ],
+        "answer": 2,
+        "hint": "Kies een haalbare vervolgstap.",
+        "why": "Je neemt verantwoordelijkheid en doet een voorstel."
+      }
+    ]
+  },
+  {
+    "id": "tiener-letters",
+    "band": "13-16",
+    "topic": "letters",
+    "title": "Wat een transcriptie wel vertelt",
+    "text": "Dezelfde Arabische letternaam kun je in een Nederlands of Engels boek anders gespeld zien. Zo verwijzen tha en thāʾ hier naar dezelfde letter met drie stippen. Een transcriptie geeft aanwijzingen over klanken. Voor de precieze uitspraak helpt luisteren naar een kundige spreker.",
+    "source": {
+      "label": "NoorHub · eigen taaloefening"
+    },
+    "questions": [
+      {
+        "id": "vorm",
+        "question": "Wat kun je ondanks verschillende spellingen vergelijken?",
+        "options": [
+          "De lettervorm en het aantal stippen",
+          "De kleur van de omslag",
+          "De grootte van het boek"
+        ],
+        "answer": 0,
+        "hint": "Zoek wat bij de Arabische letter zelf hoort.",
+        "why": "De geschreven Arabische vorm geeft hier een vaste vergelijking."
+      },
+      {
+        "id": "grens",
+        "question": "Wat is een beperking van transcriptie?",
+        "options": [
+          "Je kunt er niets uit leren",
+          "De exacte klank is niet voor iedere lezer vanzelf duidelijk",
+          "Elke taal spelt hetzelfde"
+        ],
+        "answer": 1,
+        "hint": "Denk aan verschillende moedertalen.",
+        "why": "Lezers kunnen dezelfde spelling verschillend uitspreken."
+      }
+    ],
+    "arabic": "ث"
+  },
+  {
+    "id": "tiener-privacy",
+    "band": "13-16",
+    "topic": "samen",
+    "title": "Een groepsapp en toestemming",
+    "text": "Een vriend stuurt jou privé een foto van een schoolproject. In de groepsapp vraagt iemand om die foto. Je hebt de foto ontvangen, maar nog geen toestemming om hem te delen. Je kunt de maker vragen of delen goed is en met wie.",
+    "source": {
+      "label": "NoorHub · verzonnen oefensituatie"
+    },
+    "questions": [
+      {
+        "id": "onderscheid",
+        "question": "Welk onderscheid is hier belangrijk?",
+        "options": [
+          "Ontvangen en toestemming hebben om verder te delen",
+          "Een grote en een kleine foto",
+          "School en weekend"
+        ],
+        "answer": 0,
+        "hint": "Wat heeft de maker precies toegestaan?",
+        "why": "Een privébericht is nog geen toestemming voor een groep."
+      },
+      {
+        "id": "actie",
+        "question": "De maker wil alleen het project laten zien. Er staat iemand herkenbaar op. Wat doe je?",
+        "options": [
+          "Toch alles delen",
+          "Eerst afstemmen en zo nodig een andere foto gebruiken",
+          "De groepsapp laten beslissen"
+        ],
+        "answer": 1,
+        "hint": "Denk ook aan degene die op de foto staat.",
+        "why": "Afstemmen respecteert de grenzen van de betrokkenen."
+      }
+    ]
+  }
+]
