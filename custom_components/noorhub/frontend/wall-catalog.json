@@ -1,0 +1,471 @@
+{
+  "blocks": {
+    "clock": {
+      "module": 17,
+      "group": "time",
+      "icon": "◷"
+    },
+    "date": {
+      "module": 17,
+      "group": "time",
+      "icon": "▦"
+    },
+    "hijri": {
+      "module": 6,
+      "group": "time",
+      "icon": "☾"
+    },
+    "next": {
+      "module": 1,
+      "group": "prayer",
+      "icon": "◴"
+    },
+    "countdown": {
+      "module": 1,
+      "group": "prayer",
+      "icon": "◔"
+    },
+    "prayers": {
+      "module": 1,
+      "group": "prayer",
+      "icon": "▤"
+    },
+    "sunrise": {
+      "module": 1,
+      "group": "prayer",
+      "icon": "☀"
+    },
+    "iqama": {
+      "module": 1,
+      "group": "prayer",
+      "icon": "◉"
+    },
+    "friday": {
+      "module": 14,
+      "group": "prayer",
+      "icon": "◈"
+    },
+    "kahf": {
+      "module": 14,
+      "group": "quran",
+      "icon": "▹"
+    },
+    "night": {
+      "module": 10,
+      "group": "fasting",
+      "icon": "☽"
+    },
+    "tahajjud_wake": {
+      "module": 10,
+      "group": "fasting",
+      "icon": "◷"
+    },
+    "ramadan": {
+      "module": 2,
+      "group": "fasting",
+      "icon": "☾"
+    },
+    "iftar_countdown": {
+      "module": 2,
+      "group": "fasting",
+      "icon": "◔"
+    },
+    "suhoor_wake": {
+      "module": 2,
+      "group": "fasting",
+      "icon": "◷"
+    },
+    "ayah": {
+      "module": 19,
+      "group": "quran",
+      "icon": "❝"
+    },
+    "verse_plan": {
+      "module": 3,
+      "group": "quran",
+      "icon": "▤"
+    },
+    "hadith": {
+      "module": 4,
+      "group": "learning",
+      "icon": "❞"
+    },
+    "dua": {
+      "module": 9,
+      "group": "learning",
+      "icon": "✧"
+    },
+    "dhikr": {
+      "module": 7,
+      "group": "learning",
+      "icon": "◇"
+    },
+    "letter": {
+      "module": 13,
+      "group": "family",
+      "icon": "ب"
+    },
+    "focus": {
+      "module": 5,
+      "group": "family",
+      "icon": "▣"
+    },
+    "sadaqah_once": {
+      "module": 23,
+      "group": "family",
+      "icon": "♡"
+    },
+    "sadaqah_month": {
+      "module": 23,
+      "group": "family",
+      "icon": "♡"
+    }
+  },
+  "locales": [
+    "nl",
+    "en",
+    "ar",
+    "fr",
+    "de",
+    "tr",
+    "es",
+    "id",
+    "ur"
+  ],
+  "labels": {
+    "time": [
+      "Tijd en kalender",
+      "Time and calendar",
+      "الوقت والتقويم",
+      "Heure et calendrier",
+      "Zeit und Kalender",
+      "Saat ve takvim",
+      "Hora y calendario",
+      "Waktu dan kalender",
+      "وقت اور تقویم"
+    ],
+    "prayer": [
+      "Gebed",
+      "Prayer",
+      "الصلاة",
+      "Prière",
+      "Gebet",
+      "Namaz",
+      "Oración",
+      "Salat",
+      "نماز"
+    ],
+    "fasting": [
+      "Vasten en nachtgebed",
+      "Fasting and night prayer",
+      "الصيام وقيام الليل",
+      "Jeûne et prière de nuit",
+      "Fasten und Nachtgebet",
+      "Oruç ve gece namazı",
+      "Ayuno y oración nocturna",
+      "Puasa dan salat malam",
+      "روزہ اور تہجد"
+    ],
+    "quran": [
+      "Koran en recitatie",
+      "Quran and recitation",
+      "القرآن والتلاوة",
+      "Coran et récitation",
+      "Koran und Rezitation",
+      "Kur’an ve tilavet",
+      "Corán y recitación",
+      "Al-Qur’an dan tilawah",
+      "قرآن اور تلاوت"
+    ],
+    "learning": [
+      "Kennis en gedenken",
+      "Learning and remembrance",
+      "العلم والذكر",
+      "Savoir et rappel",
+      "Wissen und Gedenken",
+      "Bilgi ve zikir",
+      "Aprendizaje y recuerdo",
+      "Ilmu dan zikir",
+      "علم اور ذکر"
+    ],
+    "family": [
+      "Huis en gezin",
+      "Home and family",
+      "البيت والأسرة",
+      "Maison et famille",
+      "Haus und Familie",
+      "Ev ve aile",
+      "Hogar y familia",
+      "Rumah dan keluarga",
+      "گھر اور خاندان"
+    ],
+    "date": [
+      "Datum van vandaag",
+      "Today’s date",
+      "تاريخ اليوم",
+      "Date du jour",
+      "Heutiges Datum",
+      "Bugünün tarihi",
+      "Fecha de hoy",
+      "Tanggal hari ini",
+      "آج کی تاریخ"
+    ],
+    "countdown": [
+      "Aftellen tot het gebed",
+      "Prayer countdown",
+      "العد التنازلي للصلاة",
+      "Compte à rebours avant la prière",
+      "Zeit bis zum Gebet",
+      "Namaza kalan süre",
+      "Tiempo hasta la oración",
+      "Hitung mundur salat",
+      "نماز میں باقی وقت"
+    ],
+    "sunrise": [
+      "Zonsopkomst",
+      "Sunrise",
+      "الشروق",
+      "Lever du soleil",
+      "Sonnenaufgang",
+      "Güneşin doğuşu",
+      "Amanecer",
+      "Matahari terbit",
+      "طلوعِ آفتاب"
+    ],
+    "iqama": [
+      "Volgende iqama",
+      "Next iqama",
+      "الإقامة القادمة",
+      "Prochaine iqama",
+      "Nächste Iqama",
+      "Sonraki kamet",
+      "Próxima iqama",
+      "Ikamah berikutnya",
+      "اگلی اقامت"
+    ],
+    "kahf": [
+      "Al-Kahf op vrijdag",
+      "Friday Al-Kahf",
+      "سورة الكهف يوم الجمعة",
+      "Al-Kahf le vendredi",
+      "Al-Kahf am Freitag",
+      "Cuma günü Kehf",
+      "Al-Kahf del viernes",
+      "Al-Kahfi hari Jumat",
+      "جمعے کی سورۃ الکہف"
+    ],
+    "tahajjud_wake": [
+      "Tahajjud-wekker",
+      "Tahajjud alarm",
+      "منبّه التهجد",
+      "Réveil du tahajjud",
+      "Tahajjud-Wecker",
+      "Teheccüd alarmı",
+      "Alarma de tahajjud",
+      "Alarm tahajud",
+      "تہجد کا الارم"
+    ],
+    "iftar_countdown": [
+      "Aftellen tot iftar",
+      "Iftar countdown",
+      "الوقت المتبقي للإفطار",
+      "Temps avant l’iftar",
+      "Zeit bis Iftar",
+      "İftara kalan süre",
+      "Tiempo hasta el iftar",
+      "Hitung mundur berbuka",
+      "افطار میں باقی وقت"
+    ],
+    "suhoor_wake": [
+      "Suhoorwekker",
+      "Suhoor alarm",
+      "منبّه السحور",
+      "Réveil du suhoor",
+      "Suhoor-Wecker",
+      "Sahur alarmı",
+      "Alarma de suhur",
+      "Alarm sahur",
+      "سحری کا الارم"
+    ],
+    "ayah": [
+      "Ayah van de dag",
+      "Ayah of the day",
+      "آية اليوم",
+      "Verset du jour",
+      "Vers des Tages",
+      "Günün ayeti",
+      "Aleya del día",
+      "Ayat hari ini",
+      "آج کی آیت"
+    ],
+    "verse_plan": [
+      "Versplanning vandaag",
+      "Today’s recitation schedule",
+      "جدول تلاوة اليوم",
+      "Récitations prévues aujourd’hui",
+      "Heutiger Rezitationsplan",
+      "Bugünün tilavet programı",
+      "Recitaciones de hoy",
+      "Jadwal tilawah hari ini",
+      "آج کی تلاوت کا شیڈول"
+    ],
+    "hadith": [
+      "Hadith van de dag",
+      "Hadith of the day",
+      "حديث اليوم",
+      "Hadith du jour",
+      "Hadith des Tages",
+      "Günün hadisi",
+      "Hadiz del día",
+      "Hadis hari ini",
+      "آج کی حدیث"
+    ],
+    "dhikr": [
+      "Dhikr van de dag",
+      "Dhikr of the day",
+      "ذكر اليوم",
+      "Dhikr du jour",
+      "Dhikr des Tages",
+      "Günün zikri",
+      "Dhikr del día",
+      "Zikir hari ini",
+      "آج کا ذکر"
+    ],
+    "letter": [
+      "Arabische letter van de dag",
+      "Arabic letter of the day",
+      "حرف اليوم بالعربية",
+      "Lettre arabe du jour",
+      "Arabischer Buchstabe des Tages",
+      "Günün Arapça harfi",
+      "Letra árabe del día",
+      "Huruf Arab hari ini",
+      "آج کا عربی حرف"
+    ],
+    "focus": [
+      "Family Focus",
+      "Family Focus",
+      "تركيز الأسرة",
+      "Family Focus",
+      "Family Focus",
+      "Aile odağı",
+      "Family Focus",
+      "Fokus keluarga",
+      "خاندانی توجہ"
+    ],
+    "blocked": [
+      "TV-blokkade actief",
+      "TV blocking active",
+      "حظر التلفاز نشط",
+      "Blocage TV actif",
+      "TV-Sperre aktiv",
+      "TV engeli etkin",
+      "Bloqueo de TV activo",
+      "Pemblokiran TV aktif",
+      "ٹی وی کی پابندی فعال"
+    ],
+    "free": [
+      "TV-blokkade uit",
+      "TV blocking off",
+      "حظر التلفاز متوقف",
+      "Blocage TV désactivé",
+      "TV-Sperre aus",
+      "TV engeli kapalı",
+      "Bloqueo de TV desactivado",
+      "Pemblokiran TV nonaktif",
+      "ٹی وی کی پابندی بند"
+    ],
+    "unscheduled": [
+      "Geen tijd gepland",
+      "No time scheduled",
+      "لا يوجد موعد محدد",
+      "Aucun horaire prévu",
+      "Keine Zeit geplant",
+      "Planlanmış saat yok",
+      "Sin horario programado",
+      "Belum dijadwalkan",
+      "کوئی وقت مقرر نہیں"
+    ],
+    "empty_plan": [
+      "Geen verzen gepland voor vandaag",
+      "No verses scheduled today",
+      "لا توجد آيات مجدولة اليوم",
+      "Aucun verset prévu aujourd’hui",
+      "Heute keine Verse geplant",
+      "Bugün için ayet planlanmadı",
+      "Hoy no hay aleyas programadas",
+      "Tidak ada ayat terjadwal hari ini",
+      "آج کوئی آیت مقرر نہیں"
+    ],
+    "unavailable": [
+      "Tekst niet beschikbaar",
+      "Text unavailable",
+      "النص غير متاح",
+      "Texte indisponible",
+      "Text nicht verfügbar",
+      "Metin kullanılamıyor",
+      "Texto no disponible",
+      "Teks tidak tersedia",
+      "متن دستیاب نہیں"
+    ],
+    "offseason": [
+      "Buiten de ingestelde Ramadanperiode",
+      "Outside the configured Ramadan period",
+      "خارج فترة رمضان المحددة",
+      "Hors de la période de Ramadan définie",
+      "Außerhalb des eingestellten Ramadanzeitraums",
+      "Ayarlanan Ramazan dönemi dışında",
+      "Fuera del período de Ramadán configurado",
+      "Di luar periode Ramadan yang diatur",
+      "رمضان کی مقررہ مدت سے باہر"
+    ]
+  },
+  "letters": {
+    "ا": "Alif",
+    "ب": "Bā",
+    "ت": "Tā",
+    "ث": "Thā",
+    "ج": "Jīm",
+    "ح": "Ḥā",
+    "خ": "Khā",
+    "د": "Dāl",
+    "ذ": "Dhāl",
+    "ر": "Rā",
+    "ز": "Zāy",
+    "س": "Sīn",
+    "ش": "Shīn",
+    "ص": "Ṣād",
+    "ض": "Ḍād",
+    "ط": "Ṭā",
+    "ظ": "Ẓā",
+    "ع": "ʿAyn",
+    "غ": "Ghayn",
+    "ف": "Fā",
+    "ق": "Qāf",
+    "ك": "Kāf",
+    "ل": "Lām",
+    "م": "Mīm",
+    "ن": "Nūn",
+    "ه": "Hā",
+    "و": "Wāw",
+    "ي": "Yā"
+  },
+  "dhikr": {
+    "tasbih": [
+      "سُبْحَانَ اللهِ",
+      "Subḥān Allāh"
+    ],
+    "tahmid": [
+      "الْحَمْدُ لِلَّهِ",
+      "Al-ḥamdu lillāh"
+    ],
+    "takbir": [
+      "اللهُ أَكْبَرُ",
+      "Allāhu akbar"
+    ],
+    "tahlil": [
+      "لَا إِلٰهَ إِلَّا اللَّهُ",
+      "Lā ilāha illā Allāh"
+    ]
+  }
+}

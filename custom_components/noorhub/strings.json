@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NoorHub",
+        "description": "Create NoorHub. Then open NoorHub in the sidebar to choose your mosque, speakers and modules. No automatic audio is enabled by default."
+      }
+    },
+    "abort": {
+      "already_configured": "NoorHub is already configured."
+    }
+  }
+}

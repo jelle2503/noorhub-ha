@@ -1,0 +1,123 @@
+"""Module catalog. Preview modules cannot be enabled."""
+import json
+from pathlib import Path
+
+DOMAIN = "noorhub"
+VERSION = "0.7.21"
+PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
+# Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
+ADHAN_SOURCE = "https://www.assabile.com/adhan-call-prayer"
+with (Path(__file__).parent / "frontend/assabile-adhan.json").open(encoding="utf-8") as source:
+    ADHAN_CATALOG = [
+        {"id": ident, "name": name, "location": location, "duration": duration,
+         "url": url, "provider": "Assabile", "source": ADHAN_SOURCE}
+        for ident, name, location, duration, url in json.load(source)
+    ]
+with (Path(__file__).parent / "frontend/quran-recordings.json").open(encoding="utf-8") as source:
+    QURAN_RECORDINGS = json.load(source)
+def recitation_catalog():
+    """Index chapter 18 from the original standalone Quran player, preserving its IDs and URLs."""
+    player = Path(__file__).parent / "frontend/cards/assabile-koran-card-v6.js"
+    with player.open(encoding="utf-8") as source:
+        for line in source:
+            if line.startswith("const CATALOG = "):
+                catalogue = json.loads(line.removeprefix("const CATALOG = ").strip().removesuffix(";"))
+                break
+        else:
+            raise ValueError("Quran player catalog is missing")
+    tracks = {r["path"]:{t[0] for t in r["tracks"] if t[4]} for r in catalogue}
+    recordings = {}
+    for reciter in catalogue:
+        if reciter.get("sections"):
+            continue
+        for number, name, arabic, seconds, path in reciter["tracks"]:
+            if number != 18 or not path:
+                continue
+            ident = reciter["path"]
+            url = "https://media.assabile.com" + path if path.startswith("/") else path
+            recordings[ident] = {"id":ident, "reciter":reciter["name"], "surah":number,
+                                 "title":name, "arabic":arabic, "seconds":seconds, "url":url,
+                                 "source":"https://www.assabile.com" + ident, "provider":"Quran Studio"}
+    for row in QURAN_RECORDINGS:
+        tracks[row["id"]] = {row["surah"]}
+        if (row["surah"], row["first_ayah"], row["last_ayah"]) == (18, 1, 110):
+            recordings[row["id"]] = row
+    return tracks, recordings
+
+
+RECITATION_NUMBERS, KAHF_TRACKS = recitation_catalog()
+
+
+# id, name, category, implementation, description
+MODULES = [
+ (1,"Prayer Journey","Gebed","basis","Mawaqit, adhan, iqama en volgend gebed"),
+ (2,"Ramadan Command Center","Gebed","basis","Suhoor, iftar en een instelbare suhoorwekker"),
+ (3,"Quran Studio","Koran","basis","Bestaande recitatiekaart, reciteurs en speakers"),
+ (4,"Dagelijkse Hadith","Kennis","basis","Hadithkaart met uitleg en bron"),
+ (5,"Family Focus","Huis & gezin","basis","TV handmatig of tijdens gebed blokkeren"),
+ (6,"Islamitische kalender","Gebed","basis","Hijri en Gregoriaans met dagdetails en lokale maandstart"),
+ (7,"Tasbih & Dhikr","Kennis","basis","Lokale teller met doel en reset"),
+ (8,"Family Salah Tracker","Huis & gezin","basis","Vrijwillige dagregistratie per gezinsprofiel"),
+ (9,"Dua Library","Kennis","basis","Kleine selectie dua's met bron"),
+ (10,"Tahajjud Planner","Gebed","basis","Laatste derde van de nacht en optionele wekker"),
+ (11,"Prayer Atmosphere","Huis & gezin","basis","Een geselecteerde lichtscene bij adhan"),
+ (12,"Hifz Academy","Koran","basis","Luister, reciteer uit het hoofd en plan je volgende herhaling"),
+ (13,"NoorHub Kids","Huis & gezin","basis","Arabische letters en eenvoudige lokale oefeningen"),
+ (14,"Jumu'ah Experience","Gebed","basis","Vrijdagtijd en link naar Koranrecitatie"),
+ (15,"Sunnah Fasting Planner","Gebed","basis","Vastenindicaties voor witte dagen, maandag, donderdag, Arafah en Ashura"),
+ (16,"Zakat Center","Huis & gezin","basis","Indicatieve 2,5%-berekening met eigen nisab"),
+ (17,"Wall Display","Huis & gezin","basis","Rustige tabletweergave binnen NoorHub"),
+ (19,"Ayah of the Day","Koran","basis","Bestaande Koranverskaart met audio"),
+ (20,"Control Center","Systeem","basis","Configuratie, modules en systeemstatus"),
+ (22,"Kennispaden","Kennis","basis","Sunnah en gedrag met bronvermeldingen"),
+ (24,"Hadith-bibliotheek","Kennis","basis","Zoeken op onderwerp, bronnen en favorieten"),
+ (25,"Gezinscompetitie","Huis & gezin","basis","Vrijwillige registratie en een lokaal scorebord"),
+ (23,"Sadaqah","Kennis","basis","Doneren via IHH Nederland"),
+]
+THEME_FIELDS = ("primary", "accent", "light_bg", "light_card", "dark_bg", "dark_card")
+STANDARD_PALETTES = {
+    "emerald": ("#18483b", "#bf9c56", "#f5f6f1", "#ffffff", "#101c18", "#192c25"),
+    "ocean": ("#235982", "#58a9bc", "#eef4f8", "#ffffff", "#0c1928", "#182c40"),
+    "sand": ("#805c35", "#b58549", "#f8f1e5", "#fffdf7", "#241e18", "#352b22"),
+    "rose": ("#86435e", "#c17a8e", "#faf0f3", "#fffbfc", "#271922", "#382530"),
+    "slate": ("#42536a", "#91a3b8", "#f0f3f7", "#ffffff", "#151a23", "#232a36"),
+    "lavender": ("#66529b", "#ae94db", "#f5f1fb", "#fffcff", "#1e192c", "#2e2540"),
+}
+FREE_THEMES = tuple(STANDARD_PALETTES)
+PREMIUM_THEMES = ("ramadan", "makkah", "madinah")
+THEME_PRESETS = FREE_THEMES + ("custom",) + PREMIUM_THEMES
+THEME_DEFAULT = {"preset":"emerald", "mode":"light", **dict(zip(THEME_FIELDS, STANDARD_PALETTES["emerald"]))}
+LANGUAGES = ("auto", "nl", "en", "ar", "fr", "de", "tr", "es", "id", "ur")
+CURRENCIES = ("EUR", "USD", "GBP", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK", "TRY", "SAR", "AED", "QAR", "KWD", "MAD", "DZD", "EGP", "IDR", "MYR", "PKR", "INR", "BDT", "ZAR")
+with (Path(__file__).parent / "frontend/wall-catalog.json").open(encoding="utf-8") as source:
+    WALL_MODULES = {kind: block["module"] for kind, block in json.load(source)["blocks"].items()}
+DEFAULTS = {
+ "wall_layout":[{"kind":"clock","width":1,"height":1},{"kind":"next","width":2,"height":1},{"kind":"prayers","width":3,"height":1}],
+ "sadaqah_projects": ["water","food","education","relief"],
+ "language": "auto", "currency": "EUR",
+ "theme": THEME_DEFAULT.copy(),
+ "name":"NoorHub", "calendar":"", "hijri_month":"", "hijri_day":"", "hijri_year":"",
+ "calendar_method":"islamic-umalqura", "calendar_anchor":None,
+ "verse_schedule":[], "multiroom":{}, "speaker_menu":None, "tv_menu":None, "fast_alarm_volumes":{}, "speakers":[], "tv":"", "tvs":[], "scene":"", "scene_mode":"shared", "prayer_scenes":{}, "tts":"", "audio_volume":35,
+ "iqama_visible":False, "jumua_time":"",
+ "suhoor_speakers":[], "tahajjud_speakers":[], "fast_alarm_speakers":[], "tahajjud_volume":35,
+ "adhan_enabled":False, "adhan_favorites":[], "fajr_favorites":[], "adhan_url":"https://cdn.aladhan.com/audio/adhans/a1.mp3",
+ "fajr_url":"https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_01_Fajr_Adhan.mp3", "suhoor_enabled":False, "suhoor_minutes":60, "suhoor_volume":40,
+ "suhoor_url":"alarm:01", "ramadan_mode":"auto", "tahajjud_enabled":False, "tahajjud_url":"alarm:02", "tahajjud_offset":0,
+ "tv_manual":False, "tv_prayer":False, "prayer_minutes":5,
+ "fast_alarm_enabled":False, "fast_alarm_dates":[], "fast_alarm_speaker":"", "fast_alarm_minutes":45,
+ "fast_alarm_volume":25, "fast_alarm_url":"alarm:03",
+ "kahf_enabled":False, "kahf_time":"10:00", "kahf_track":"/mishary-rashid-alafasy", "kahf_speaker":"", "kahf_speakers":[], "kahf_volume":30,
+ "kahf_quiet_start":"", "kahf_quiet_end":"", "kahf_push":False, "kahf_push_time":"09:45", "kahf_notify":"",
+ "kahf_topic":"kahf", "kahf_voice":False, "kahf_voice_time":"09:45", "kahf_voice_speaker":"",
+ "scene_transition":0, "scene_restore_minutes":0, "scene_enabled":False, "modules":[1,3,4,19,20,24], "wizard_done":False,
+}
+SUHOOR = "يَا أَهْلَ الْبَيْتِ، قُومُوا لِلسُّحُورِ، فَإِنَّ فِي السُّحُورِ بَرَكَةً."
+TAHAJJUD = "حَانَ وَقْتُ قِيَامِ اللَّيْلِ."
+
+# Proposed subscription catalogue. Cumulative tiers, not per device.
+PLANS = {
+    "basic": {"themes": list(FREE_THEMES), "name": "Basic", "monthly_eur": "0,00", "modules": [1,3,4,6,7,9,14,16,17,19,20,22,23,24,25]},
+    "plus": {"themes": list(THEME_PRESETS), "name": "Plus", "monthly_eur": "4,99", "modules": [1,2,3,4,6,7,9,10,12,14,15,16,17,19,20,22,23,24,25]},
+    "family": {"themes": list(THEME_PRESETS), "name": "Family", "monthly_eur": "8,99", "modules": [m[0] for m in MODULES]},
+}

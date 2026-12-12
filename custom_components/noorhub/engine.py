@@ -1,0 +1,450 @@
+"""Pure, timezone-aware scheduling and input validation, also tested offline."""
+from datetime import date, datetime, timedelta
+from urllib.parse import urlparse
+from .ramadan import METHODS, validate_anchor
+from .voice import managed_name
+from .const import DEFAULTS, PRAYERS, WALL_MODULES, THEME_DEFAULT, THEME_PRESETS, LANGUAGES, CURRENCIES, MODULES, ADHAN_CATALOG, KAHF_TRACKS
+import copy
+import re
+import random
+
+NIGHT = "start of the last third"
+ALLOWED = {*PRAYERS, "shuruq", "jumua", "jumua 2", "jumua 3", NIGHT, "eid al-fitr", "eid al-adha"}
+ACTIVE_TV = {"on", "playing", "paused", "idle", "buffering"}
+
+
+def timestamp(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        result = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return result if result.tzinfo is not None else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def parse_events(rows):
+    result = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("summary", "")).strip().lower()
+        start, end = timestamp(row.get("start")), timestamp(row.get("end"))
+        if name not in ALLOWED or start is None:
+            continue
+        iqama = end if name in PRAYERS and end and timedelta(0) < end-start <= timedelta(hours=4) else None
+        key = (name, start.timestamp())
+        if key in result and result[key]["iqama"] and not iqama: continue
+        result[key] = {"name":name, "start":start.isoformat(), "iqama":iqama.isoformat() if iqama else None}
+    return sorted(result.values(), key=lambda event: timestamp(event["start"]).timestamp())
+
+
+def events_today(events, now):
+    return [e for e in events if timestamp(e["start"]).astimezone(now.tzinfo).date() == now.date()]
+
+
+def next_event(events, now, names=PRAYERS):
+    return next((e for e in events if e["name"] in names and timestamp(e["start"]) >= now), None)
+
+
+def focus_active(events, now, minutes):
+    return any(e["name"] in PRAYERS and timestamp(e["start"]) <= now < (timestamp(e["iqama"]) or timestamp(e["start"]))+timedelta(minutes=minutes) for e in events)
+
+
+def scene_for(settings, prayer):
+    if prayer not in PRAYERS:
+        return ""
+    if settings.get("scene_mode", "shared") == "per_prayer":
+        return settings.get("prayer_scenes", {}).get(prayer, "")
+    return settings.get("scene", "")
+
+
+def tahajjud_window(events, night, offset):
+    """Match the official last-third event, its following Fajr and the requested alarm."""
+    if type(offset) is not int or not 0 <= offset <= 120 or night.get("name") != NIGHT:
+        return None
+    start = timestamp(night.get("start"))
+    if start is None:
+        return None
+    fajrs = (timestamp(e["start"]) for e in events if e["name"] == "fajr")
+    fajr = min((f for f in fajrs if f and 0 < (f - start).total_seconds() <= 43200), default=None)
+    wake = start + timedelta(minutes=offset)
+    if fajr is None or wake >= fajr:
+        return None
+    return {"start": start, "wake": wake, "fajr": fajr}
+
+
+def tahajjud_at(events, night, offset):
+    window = tahajjud_window(events, night, offset)
+    return window["wake"] if window else None
+
+
+def next_tahajjud_window(events, now, offset):
+    windows = (tahajjud_window(events, e, offset) for e in events if e["name"] == NIGHT)
+    return min((w for w in windows if w and w["wake"].timestamp() >= now.timestamp()),
+               key=lambda w: w["wake"].timestamp(), default=None)
+
+
+def next_tahajjud_wake(events, now, offset):
+    window = next_tahajjud_window(events, now, offset)
+    return window["wake"] if window else None
+
+
+def migrate_device_settings(settings, stored):
+    """Preserve old single-device settings. Invalid new data disarms automation."""
+    old_tv = settings.get("tv")
+    tvs = settings.get("tvs") if "tvs" in stored else ([old_tv] if old_tv else [])
+    if not isinstance(tvs,list) or len(tvs)>20 or any(not isinstance(x,str) or not re.fullmatch(r"media_player\.[a-z0-9_]+",x) for x in tvs):
+        tvs=[]; settings["tv_manual"]=settings["tv_prayer"]=False
+    settings["tvs"]=list(dict.fromkeys(tvs))
+    settings["tv"]=settings["tvs"][0] if settings["tvs"] else ""
+    scenes=settings.get("prayer_scenes")
+    if settings.get("scene_mode") not in ("shared","per_prayer") or not isinstance(scenes,dict) or any(k not in PRAYERS or not isinstance(v,str) or (v and not re.fullmatch(r"scene\.[a-z0-9_]+",v)) for k,v in scenes.items()):
+        settings["scene_mode"]="shared"; settings["prayer_scenes"]={}; settings["scene_enabled"]=False
+    offset=settings.get("tahajjud_offset")
+    if type(offset) is not int or not 0<=offset<=120:
+        settings["tahajjud_offset"]=0; settings["tahajjud_enabled"]=False
+    for kind in ("fajr", "adhan"):
+        fallback, favorites = kind + "_url", kind + "_favorites"
+        if str(settings.get(fallback, "")).startswith("media-source://mawaqit/"):
+            settings[fallback] = ""
+        if isinstance(settings.get(favorites), list):
+            settings[favorites] = [
+                entry for entry in settings[favorites]
+                if not isinstance(entry, dict)
+                or not str(entry.get("url", "")).startswith("media-source://mawaqit/")
+            ]
+    return settings
+
+
+def alarm_jobs(events, now, settings, ramadan, fasting_day=None):
+    """Return nearby due jobs only. Never replay old events. Date-based dedup keys."""
+    enabled = set(settings["modules"])
+    jobs = []
+    for e in events:
+        name, start = e["name"], timestamp(e["start"])
+        day = start.astimezone(now.tzinfo).date().isoformat()
+        candidates = []
+        night_window = None
+        if name in PRAYERS:
+            if 1 in enabled and settings["adhan_enabled"]:
+                candidates.append(("adhan", start, 0))
+            if 11 in enabled and settings["scene_enabled"] and scene_for(settings,name):
+                candidates.append(("scene", start, 3))
+            if (name == "fajr" and 2 in enabled and settings["suhoor_enabled"]
+                    and (ramadan(start.astimezone(now.tzinfo).date()) if callable(ramadan) else ramadan)):
+                wake = suhoor_at(events,start,settings["suhoor_minutes"],now.tzinfo)
+                if wake:
+                    candidates.append(("suhoor",wake,1))
+        if (name == "fajr" and 15 in enabled and settings["fast_alarm_enabled"] and fasting_day
+                and fasting_day(start.astimezone(now.tzinfo).date())):
+            wake = suhoor_at(events,start,settings["fast_alarm_minutes"],now.tzinfo)
+            if wake:
+                candidates.append(("fast_wake",wake,3))
+        if name == NIGHT and 10 in enabled and settings["tahajjud_enabled"]:
+            night_window=tahajjud_window(events,e,settings.get("tahajjud_offset",0))
+            if night_window: candidates.append(("tahajjud",night_window["wake"],2))
+        for kind, at, priority in candidates:
+            if 0 <= now.timestamp()-at.timestamp() <= 20:
+                job={"key":f"{kind}:{name}:{day}","kind":kind,"name":name,"priority":priority}
+                if night_window:
+                    fajr=night_window["fajr"].astimezone(now.tzinfo)
+                    job.update(key=f"tahajjud:fajr:{fajr.date()}", night_end=fajr.timestamp())
+                jobs.append(job)
+    return sorted(jobs,key=lambda item:item["priority"])
+
+
+def already_scheduled(job, ledger):
+    if job["key"] in ledger:
+        return True
+    if "night_end" in job:
+        # Through 0.7.11 the key used the civil date of the start of the last third.
+        end = job["night_end"]
+        return any(key.startswith(f"tahajjud:{NIGHT}:") and end-43200 <= fired < end
+                   for key, fired in ledger.items())
+    return False
+
+
+def suhoor_at(events, fajr, minutes, zone):
+    # Subtract elapsed minutes across clock changes, regardless of timestamp offsets.
+    wake = datetime.fromtimestamp(fajr.timestamp() - minutes * 60, zone)
+    if wake.date() < fajr.astimezone(zone).date():
+        # An offset crossing midnight must still fall in the night before this Fajr.
+        has_sunset = any(
+            (sunset := timestamp(event["start"])).astimezone(zone).date() == wake.date()
+            and sunset.timestamp() <= wake.timestamp()
+            for event in events if event["name"] == "maghrib"
+        )
+        if not has_sunset:
+            return None
+    return wake
+
+
+def next_suhoor_wake(events, now, settings, ramadan):
+    for event in events:
+        if event["name"] != "fajr":
+            continue
+        fajr = timestamp(event["start"])
+        wake = suhoor_at(events,fajr,settings["suhoor_minutes"],now.tzinfo)
+        if wake and wake.timestamp() >= now.timestamp() and ramadan(fajr.astimezone(now.tzinfo).date()):
+            return wake
+    return None
+
+
+def valid_media(value):
+    if not value:
+        return True
+    p = urlparse(value)
+    return ((p.scheme in ("http","https") and bool(p.netloc) and not p.username and not p.password) or
+            (p.scheme == "media-source" and p.netloc in ("mawaqit", "media_source") and bool(p.path)))
+
+
+def catalog_adhan(ident):
+    if not isinstance(ident,str):
+        raise ValueError("Onbekende adhan")
+    row=next((x for x in ADHAN_CATALOG if x["id"]==ident),None)
+    if row is None:
+        raise ValueError("Onbekende adhan")
+    return row
+
+
+def validate_adhan_source(kind,url):
+    """Validate media for the prayer list explicitly chosen by the household admin."""
+    if kind not in ("fajr","adhan") or not isinstance(url,str) or len(url)>1000 or not valid_media(url) or any(c.isspace() for c in url):
+        raise ValueError("Ongeldige audiobron")
+    if url.startswith("media-source://mawaqit/"):
+        raise ValueError("Kies een Assabile-opname of eigen audiobron")
+    return url
+
+
+def validate_adhan_favorites(value,kind=None):
+    """Two independent lists of explicitly configured user media sources."""
+    if not isinstance(value,list) or len(value)>30:
+        raise ValueError("Maximaal 30 favorieten per lijst")
+    result=[]
+    for item in value:
+        if not isinstance(item,dict) or set(item)!={"name","url"}:
+            raise ValueError("Ongeldige adhanfavoriet")
+        name,url=item["name"],item["url"]
+        if not isinstance(name,str) or not 1<=len(name.strip())<=80 or any(ord(c)<32 for c in name):
+            raise ValueError("Geef de adhan een naam van maximaal 80 tekens")
+        if not isinstance(url,str) or not 1<=len(url)<=1000 or not valid_media(url) or any(c.isspace() for c in url):
+            raise ValueError("Ongeldige audio-URL of media-ID")
+        if kind is not None: validate_adhan_source(kind,url)
+        if any(x["url"]==url for x in result):
+            raise ValueError("Deze adhan staat al in deze lijst")
+        result.append({"name":name.strip(),"url":url})
+    return result
+
+
+def toggle_catalog_favorite(settings, value):
+    if not isinstance(value, dict) or set(value) != {"id", "kind"} or value["kind"] not in ("fajr", "adhan"):
+        raise ValueError("Ongeldige adhanfavoriet")
+    row = catalog_adhan(value["id"])
+    kind = value["kind"]
+    key = kind + "_favorites"
+    items = settings.get(key, [])
+    if any(entry["url"] == row["url"] for entry in items):
+        return {key: [entry for entry in items if entry["url"] != row["url"]]}
+    other_kind = "adhan" if kind == "fajr" else "fajr"
+    other_key = other_kind + "_favorites"
+    patch = {key: validate_adhan_favorites([*items, {"name": row["name"], "url": row["url"]}], kind)}
+    other = settings.get(other_key, [])
+    if any(entry["url"] == row["url"] for entry in other):
+        patch[other_key] = [entry for entry in other if entry["url"] != row["url"]]
+    return patch
+
+
+def choose_adhan(settings, kind, chooser=random.choice, previous=None):
+    if kind not in ("adhan","fajr"):
+        raise ValueError("Onbekend adhantype")
+    favorites=validate_adhan_favorites(settings.get(kind+"_favorites",[]),kind)
+    if not favorites:
+        return validate_adhan_source(kind,settings.get(kind+"_url",""))
+    candidates=[x for x in favorites if x["url"]!=previous] or favorites
+    return chooser(candidates)["url"]
+
+
+def prune_adhan_choices(raw,now):
+    if not isinstance(raw,dict): return {}
+    result={}
+    for key,value in raw.items():
+        if not isinstance(key,str) or not re.fullmatch(r"adhan:(fajr|dhuhr|asr|maghrib|isha):\d{4}-\d{2}-\d{2}",key): continue
+        if not isinstance(value,dict) or set(value)!={"url","at"}: continue
+        at=value["at"]
+        if type(at) not in (int,float) or not now-7*86400<=at<=now: continue
+        kind="fajr" if key.split(":")[1]=="fajr" else "adhan"
+        try:
+            url=validate_adhan_source(kind,value["url"])
+            if url: result[key]={"url":url,"at":at}
+        except ValueError: continue
+    return dict(sorted(result.items(),key=lambda x:x[1]["at"])[-40:])
+
+
+def select_adhan_for_event(settings,kind,key,history,now,chooser=random.choice):
+    """Pure event selection. Persist returned history BEFORE sending HA commands.
+    One choice for all targets, avoid the most recent track of the same kind.
+    The separate existing execution ledger prevents repeated playback/retries.
+    """
+    history=prune_adhan_choices(history,now)
+    expected="fajr" if key.startswith("adhan:fajr:") else "adhan"
+    if kind!=expected or not re.fullmatch(r"adhan:(fajr|dhuhr|asr|maghrib|isha):\d{4}-\d{2}-\d{2}",key):
+        raise ValueError("Ongeldig adhanmoment")
+    if key in history: return history[key]["url"],history
+    previous=max((v for k,v in history.items() if ("fajr" if k.split(":")[1]=="fajr" else "adhan")==kind),key=lambda v:v["at"],default={})
+    url=choose_adhan(settings,kind,chooser,previous.get("url"))
+    if not url: raise ValueError("Geen bron voor dit adhantype ingesteld")
+    history[key]={"url":url,"at":now}
+    return url,prune_adhan_choices(history,now)
+
+
+def validate_theme(value):
+    """Strict, full theme object; only known enums and six-digit hex colors."""
+    if not isinstance(value, dict) or set(value) != set(THEME_DEFAULT):
+        raise ValueError("Ongeldig themapalet")
+    if value["preset"] not in THEME_PRESETS or value["mode"] not in ("light", "dark", "auto"):
+        raise ValueError("Onbekend thema of weergavemodus")
+    for key in set(THEME_DEFAULT) - {"preset", "mode"}:
+        if not isinstance(value[key], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value[key]):
+            raise ValueError(f"Ongeldige themakleur: {key}")
+    return {k: v.lower() if k not in ("preset", "mode") else v for k,v in value.items()}
+
+
+def validate_wall_layout(value):
+    if not isinstance(value, list) or len(value) > len(WALL_MODULES):
+        raise ValueError("Ongeldige wandindeling")
+    seen = set()
+    for block in value:
+        if not isinstance(block, dict) or set(block) != {"kind", "width", "height"}:
+            raise ValueError("Ongeldige wandbouwsteen")
+        kind = block["kind"]
+        if not isinstance(kind, str) or kind not in WALL_MODULES or kind in seen:
+            raise ValueError("Onbekende of dubbele wandbouwsteen")
+        if any(type(block[key]) is not int or not 1 <= block[key] <= 3 for key in ("width", "height")):
+            raise ValueError("Kies een afmeting van 1 tot 3")
+        seen.add(kind)
+    return [dict(block) for block in value]
+
+
+def validate_settings(current, patch, catalog):
+    """Only allow known config keys, allowed discovered entities and bounded values."""
+    if not isinstance(patch, dict) or set(patch)-set(DEFAULTS):
+        raise ValueError("Onbekende instelling")
+    result = copy.deepcopy(current)
+    domains = {"calendar":"calendars", "hijri_month":"sensors", "hijri_day":"sensors", "hijri_year":"sensors", "tv":"tvs", "scene":"scenes", "tts":"tts"}
+    domains.update(fast_alarm_speaker="speakers", kahf_speaker="speakers", kahf_voice_speaker="speakers", kahf_notify="notifications")
+    for key,value in patch.items():
+        default = DEFAULTS[key]
+        if key == "verse_schedule":
+            raise ValueError("Gebruik de versplanning in Quran Studio.")
+        elif key == "wall_layout":
+            value = validate_wall_layout(value)
+        elif key in ("jumua_time", "kahf_time", "kahf_push_time", "kahf_voice_time", "kahf_quiet_start", "kahf_quiet_end"):
+            optional = key in ("jumua_time","kahf_quiet_start", "kahf_quiet_end")
+            if not isinstance(value, str) or not ((optional and value == "") or re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value)):
+                raise ValueError("Kies een geldige tijd")
+        elif key == "sadaqah_projects":
+            if not isinstance(value,list) or any(project not in default for project in value):
+                raise ValueError("Onbekend project")
+            value = [project for project in default if project in value]
+        elif key == "fast_alarm_dates":
+            if not isinstance(value,list) or len(value)>366 or not all(isinstance(d,str) and date.fromisoformat(d).isoformat()==d for d in value):
+                raise ValueError("Ongeldige wekdatum")
+            value = sorted(set(value))
+        elif key == "kahf_topic":
+            if value not in ("kahf","salawat","both"):
+                raise ValueError("Onbekend onderwerp")
+        elif key == "kahf_track":
+            if not isinstance(value, str) or value not in KAHF_TRACKS:
+                raise ValueError("Onbekende Al-Kahf-opname")
+        elif key == "calendar_anchor":
+            value = validate_anchor(value)
+        elif key == "calendar_method":
+            if value not in METHODS: raise ValueError("Ongeldige Hijri-rekenmethode")
+        elif key == "theme":
+            value = validate_theme(value)
+        elif key == "language":
+            if not isinstance(value,str) or value not in LANGUAGES: raise ValueError("Ongeldige taal")
+        elif key == "currency":
+            if not isinstance(value,str) or value not in CURRENCIES: raise ValueError("Ongeldige valuta")
+        elif isinstance(default,bool):
+            if type(value) is not bool: raise ValueError(key)
+        elif key in domains:
+            if not isinstance(value,str) or (value and value not in {e["id"] for e in catalog[domains[key]]}): raise ValueError(f"Ongeldig apparaat: {key}")
+        elif key in ("adhan_favorites","fajr_favorites"):
+            value=validate_adhan_favorites(value,key.removesuffix("_favorites"))
+        elif key == "tvs":
+            known={e["id"] for e in catalog["tvs"]} | set(current.get("tvs",[]))
+            if not isinstance(value,list) or len(value)>20 or any(not isinstance(x,str) or x not in known for x in value): raise ValueError("Ongeldige televisies")
+            value=list(dict.fromkeys(value))
+        elif key == "prayer_scenes":
+            known={e["id"] for e in catalog["scenes"]} | set(current.get("prayer_scenes",{}).values())
+            if not isinstance(value,dict) or any(k not in PRAYERS or not isinstance(v,str) or (v and v not in known) for k,v in value.items()): raise ValueError("Ongeldige gebedsscènes")
+            value={k:v for k,v in value.items() if v}
+        elif key in ("speaker_menu","tv_menu"):
+            domain="tvs" if key=="tv_menu" else "speakers"
+            known={row["id"] for row in catalog[domain]} | set(current.get(key) or [])
+            if not isinstance(value,list) or any(not isinstance(i,str) or i not in known for i in value):
+                raise ValueError("Ongeldige speakerkeuze")
+            value=list(dict.fromkeys(value))
+        elif key == "fast_alarm_volumes":
+            known={row["id"] for row in catalog["speakers"]} | set(current.get(key,{}))
+            if not isinstance(value,dict) or any(i not in known or type(v) is not int or not 0<=v<=100 for i,v in value.items()):
+                raise ValueError("Kamervolume moet tussen 0 en 100 liggen")
+        elif key == "multiroom":
+            from .multiroom import validate_routes
+            value=validate_routes(value,current.get(key,{}),catalog["speakers"])
+        elif key in ("speakers","kahf_speakers","suhoor_speakers","tahajjud_speakers","fast_alarm_speakers"):
+            known = {e["id"] for e in catalog["speakers"]} | set(current.get(key, []))
+            if not isinstance(value,list) or len(value)>30 or any(not isinstance(x,str) or x not in known for x in value): raise ValueError("Ongeldige speakers")
+            value = list(dict.fromkeys(value))
+        elif key == "modules":
+            if not isinstance(value,list) or any(type(x) is not int or x not in {m[0] for m in MODULES} for x in value): raise ValueError("Ongeldige modules")
+            value = sorted(set(value)|{20})
+        elif isinstance(default,int):
+            lo,hi = {"suhoor_minutes":(1,180),"fast_alarm_minutes":(1,180),"prayer_minutes":(0,30),"tahajjud_offset":(0,120),"scene_transition":(0,120),"scene_restore_minutes":(0,180)}.get(key,(0,100))
+            if type(value) is not int or not lo<=value<=hi: raise ValueError(key)
+        elif isinstance(default,str):
+            if not isinstance(value,str) or len(value)>1000: raise ValueError(key)
+            if key.endswith("_url") and not valid_media(value) and not (key in ("suhoor_url","fast_alarm_url","tahajjud_url") and (managed_name(value) or re.fullmatch(r"alarm:(?:0[1-9]|10)",value))): raise ValueError("Gebruik een geldige audio-URL of MAWAQIT media-ID")
+            if key in ("fajr_url","adhan_url"): value=validate_adhan_source(key.removesuffix("_url"),value)
+            if key == "scene_mode" and value not in ("shared","per_prayer"): raise ValueError(key)
+            if key == "ramadan_mode" and value not in ("auto","on","off"): raise ValueError(key)
+            if key == "name" and not (1<=len(value.strip())<=60): raise ValueError(key)
+        result[key] = value
+    if result.get("calendar_anchor") and result["calendar_anchor"]["method"] != result["calendar_method"]:
+        raise ValueError("De lokale maandstart hoort bij een andere rekenmethode")
+    if "tvs" in patch:
+        result["tv"]=result["tvs"][0] if result["tvs"] else ""
+    elif "tv" in patch:
+        result["tvs"]=[result["tv"]] if result["tv"] else []
+    if result.get("tv_menu") is not None:
+        if "tv_menu" not in patch and ("tvs" in patch or "tv" in patch) and any(tv not in result["tv_menu"] for tv in result["tvs"]):
+            raise ValueError("Kies eerst de televisie in de algemene instellingen.")
+        result["tvs"]=[tv for tv in result["tvs"] if tv in result["tv_menu"]]
+        result["tv"]=next(iter(result["tvs"]),"")
+    if not result.get("tvs"):
+        result["tv_manual"]=result["tv_prayer"]=False
+    if not any(scene_for(result,p) for p in PRAYERS):
+        result["scene_enabled"]=False
+    # Never leave background actions armed after their module is switched off.
+    for module,keys in {1:["adhan_enabled"],2:["suhoor_enabled"],5:["tv_manual","tv_prayer"],10:["tahajjud_enabled"],11:["scene_enabled"],15:["fast_alarm_enabled"],14:["kahf_enabled","kahf_push","kahf_voice"]}.items():
+        if module not in result["modules"]:
+            for key in keys: result[key]=False
+    if result["fast_alarm_enabled"] and not (result["fast_alarm_dates"] and result["fast_alarm_speaker"] and (result["tts"] or result["fast_alarm_url"])):
+        raise ValueError("Kies een wekdatum, speaker en wekbron")
+    if "kahf_speakers" in patch:
+        result["kahf_speaker"] = next(iter(result["kahf_speakers"]), "")
+        if not result["kahf_speakers"]:
+            result["kahf_enabled"] = False
+    elif "kahf_speaker" in patch:
+        result["kahf_speakers"] = [result["kahf_speaker"]] if result["kahf_speaker"] else []
+        if not result["kahf_speakers"]:
+            result["kahf_enabled"] = False
+    if result["kahf_enabled"] and not result["kahf_speaker"]:
+        raise ValueError("Kies een speaker voor Al-Kahf")
+    if result["kahf_push"] and not result["kahf_notify"]:
+        raise ValueError("Kies een bestemming voor de melding")
+    if result["kahf_voice"] and not ((result["kahf_voice_speaker"] or result["kahf_speakers"]) and result["tts"]):
+        raise ValueError("Kies een speaker en een TTS-stem")
+    return result

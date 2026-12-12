@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NoorHub",
+        "description": "NoorHub’ı oluşturun ve cami, hoparlör ve modülleri seçmek için kenar çubuğunda açın. Otomatik ses varsayılan olarak kapalıdır."
+      }
+    },
+    "abort": {
+      "already_configured": "NoorHub zaten yapılandırılmış."
+    }
+  }
+}

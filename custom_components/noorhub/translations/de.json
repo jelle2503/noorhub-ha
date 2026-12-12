@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NoorHub",
+        "description": "NoorHub erstellen und in der Seitenleiste öffnen, um Moschee, Lautsprecher und Module auszuwählen. Automatisches Audio ist standardmäßig deaktiviert."
+      }
+    },
+    "abort": {
+      "already_configured": "NoorHub ist bereits eingerichtet."
+    }
+  }
+}
