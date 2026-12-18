@@ -34,9 +34,9 @@ Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer N
 
 ² Family includes the quiz module permission. The pilot question bank is excluded, so you cannot play the quiz in this build. A paid code does not add either content pack.
 
-**Getting a plan.** Basic works without a store account. Optional plans are available on [Noormarket](https://shop.noorhubhome.com/). Never post an installation ID, licence code or order details in a public issue.
+**Getting a plan.** Basic works without a store account. [Noormarket](https://shop.noorhubhome.com/) lists the optional plans. If a product says “Coming soon”, the price is for information and you cannot order it yet. Never post an installation ID, licence code or order details in a public issue.
 
-1. Choose Plus ([monthly](https://shop.noorhubhome.com/products/noorhub-plus) or [annual](https://shop.noorhubhome.com/products/noorhub-plus-jaar)) or Family ([monthly](https://shop.noorhubhome.com/products/noorhub-family) or [annual](https://shop.noorhubhome.com/products/noorhub-family-jaar)). Check the price and term in the store. NoorHub does not take payments in Home Assistant.
+1. Once ordering opens, choose Plus ([monthly](https://shop.noorhubhome.com/products/noorhub-plus) or [annual](https://shop.noorhubhome.com/products/noorhub-plus-jaar)) or Family ([monthly](https://shop.noorhubhome.com/products/noorhub-family) or [annual](https://shop.noorhubhome.com/products/noorhub-family-jaar)). Check the price and term in the store. NoorHub does not take payments in Home Assistant.
 2. As an administrator, open **NoorHub → Subscription** and copy your **Installation ID**. Sign in to the [Noormarket licence portal](https://shop.noorhubhome.com/apps/noorhub) with the account used for the order. Enter the ID and confirm the installation.
 3. Paste the signed code into **Activate license** and enable the desired modules under **Modules**. Verification uses the public key bundled with the integration and works offline. The code only works for the linked installation. Private pilot codes are not valid here.
 4. When a code expires, Basic stays available. Retrieve a new code for a renewed term and re-enable any paid automation you still want. Removing a code locally does not cancel a store contract.
@@ -45,7 +45,7 @@ Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer N
 
 **Basic is gratis.** De tabel hierboven noemt alle modules per pakket. Plus bevat ook Basic. Family bevat ook Plus. De aanvullende Dua- en Adhkar-bronnen en de vragenbank voor de Gezinsquiz ontbreken in deze openbare versie. Een licentie voegt die inhoud niet toe.
 
-Voor Basic heb je geen winkelaccount nodig. Kies voor een betaald pakket via de links hierboven Plus of Family per maand of per jaar bij [Noormarket](https://shop.noorhubhome.com/). Open als beheerder **NoorHub → Abonnement** en kopieer je **Installatie-ID**. Meld je met je bestelaccount aan bij het [licentieportaal](https://shop.noorhubhome.com/apps/noorhub), koppel die installatie en plak de ondertekende code bij **Licentie activeren**. Zet daarna de gewenste modules aan onder **Modules**.
+Voor Basic heb je geen winkelaccount nodig. [Noormarket](https://shop.noorhubhome.com/) toont de pakketten en prijzen. Bij “Binnenkort beschikbaar” kun je nog niet bestellen. Zodra de verkoop opent, kies je via de links hierboven Plus of Family per maand of per jaar. Open als beheerder **NoorHub → Abonnement** en kopieer je **Installatie-ID**. Meld je met je bestelaccount aan bij het [licentieportaal](https://shop.noorhubhome.com/apps/noorhub), koppel die installatie en plak de ondertekende code bij **Licentie activeren**. Zet daarna de gewenste modules aan onder **Modules**.
 
 NoorHub controleert de code lokaal. Bij afloop blijft Basic werken. Haal na verlenging een nieuwe code op en schakel de gewenste betaalde functies opnieuw in. Een licentie lokaal verwijderen beëindigt je abonnement in de winkel niet. Deel je code en installatie-ID nooit in een openbaar issue.
 
