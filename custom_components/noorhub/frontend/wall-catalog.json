@@ -75,6 +75,11 @@
       "group": "fasting",
       "icon": "◷"
     },
+    "journey": {
+      "module": 29,
+      "group": "quran",
+      "icon": "◫"
+    },
     "ayah": {
       "module": 19,
       "group": "quran",
@@ -286,6 +291,17 @@
       "Alarma de suhur",
       "Alarm sahur",
       "سحری کا الارم"
+    ],
+    "journey": [
+      "Quran Journey",
+      "Quran Journey",
+      "رحلة القرآن",
+      "Parcours du Coran",
+      "Koran-Leseplan",
+      "Kur’an yolculuğu",
+      "Lectura del Corán",
+      "Perjalanan Al-Qur’an",
+      "قرآن کا سفر"
     ],
     "ayah": [
       "Ayah van de dag",

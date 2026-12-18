@@ -3,7 +3,6 @@ const version = new URL(import.meta.url).searchParams.get('v');
 const suffix = version.replaceAll('.', '-');
 const views = {
   home: ['NoorHub', './panel.js?v=' + encodeURIComponent(version), 'noorhub-panel-' + suffix],
-  kids: ['NoorHub Kids', './kids.js', 'noorhub-kids'],
   lezen: ['Lezen', './content-reader.js', 'noorhub-content-reader'],
   tablet: ['Wanddisplay', './wall.js', 'noorhub-wall'],
 };
@@ -13,45 +12,105 @@ class NoorHub extends HTMLElement {
     super();
     this.attachShadow({mode:'open'});
     this.generation = 0;
-    this.shadowRoot.innerHTML = '<style>:host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100%}nav,p{font:inherit;margin:0;padding:1rem}a,button{font:inherit;color:var(--primary-color);margin-inline-end:1rem}nav{border-bottom:1px solid var(--divider-color)}[hidden]{display:none}</style><nav hidden></nav><p role="status">NoorHub…</p><main></main>';
+    this.shadowRoot.innerHTML = '<style>:host{display:block;color:var(--primary-text-color,#f3f6f7);background:var(--primary-background-color,#172f27);min-height:100%}nav,p{font:inherit;margin:0;padding:1rem}a,button{font:inherit;color:var(--primary-color);margin-inline-end:1rem}nav{border-bottom:1px solid var(--divider-color)}p[role=status]{background:#172f27;color:#f3f6f7;line-height:1.55;padding:1.25rem}p button{color:#172f27;background:#f1d49a;border:0;border-radius:12px;padding:12px;margin:6px;cursor:pointer}[hidden]{display:none}</style><nav hidden></nav><p role="status">NoorHub…</p><main></main>';
     this.main = this.shadowRoot.querySelector('main');
     this.nav = this.shadowRoot.querySelector('nav');
     this.status = this.shadowRoot.querySelector('[role=status]');
     this.open = this.open.bind(this);
+    this.resume = () => {
+      clearTimeout(this.resumeTimer);
+      if (document.hidden) return;
+      // A restored tab can fire pageshow, online and visibilitychange together.
+      this.resumeTimer = setTimeout(() => {
+        if (!this.isConnected || document.hidden || !this._hass?.user || this._hass.connected === false) return;
+        if (!this.current) this.open();
+        else if (this.current === 'home') this.main.firstElementChild?.resumeDashboard?.();
+      }, 120);
+    };
   }
   connectedCallback() {
     window.addEventListener('hashchange', this.open);
+    window.addEventListener('pageshow', this.resume);
+    window.addEventListener('online', this.resume);
+    document.addEventListener('visibilitychange', this.resume);
     this.open();
   }
   disconnectedCallback() {
     ++this.generation;
+    clearTimeout(this.openTimer);
+    clearTimeout(this.resumeTimer);
     this.nav.replaceChildren();
     window.removeEventListener('hashchange', this.open);
+    window.removeEventListener('pageshow', this.resume);
+    window.removeEventListener('online', this.resume);
+    document.removeEventListener('visibilitychange', this.resume);
   }
   set hass(value) {
-    const changed = this._hass?.user?.id !== value.user?.id || this._hass?.connected !== value.connected;
+    const identity = value?.user ? JSON.stringify([value.user.id, !!value.user.is_admin, !!value.user.is_owner]) : null;
+    const accountChanged = identity !== this.identity;
+    const connected = value?.connected !== false;
+    const changed = accountChanged || this.connected !== connected;
+    this.identity = identity;
+    this.connected = connected;
     this._hass = value;
+    if (accountChanged) {
+      this.returnPage = undefined;
+      this.current = null;
+    }
+    const panel = this.main.firstElementChild;
+    // A Home Assistant transport reconnect must not destroy an independent
+    // live video stream. Never keep a panel across identity or role changes.
+    if (changed && this.isConnected && !accountChanged && this.current === 'home'
+        && value.user?.is_admin && (panel?.livePlayer?.viewer || panel?.livePlayer?.session)) {
+      panel.hass = value;
+      if (connected) panel.resumeDashboard();
+      else panel.cancelRead?.();
+      return;
+    }
     if (changed && this.isConnected) this.open();
-    else if (this.main.firstElementChild) this.main.firstElementChild.hass = value;
+    else if (panel) panel.hass = value;
+  }
+  notice(text, reload = false) {
+    this.status.hidden = false;
+    this.status.textContent = text;
+    const retry = document.createElement('button');
+    retry.textContent = reload ? 'Opnieuw laden' : 'Opnieuw proberen';
+    retry.onclick = reload ? () => location.reload() : this.open;
+    this.status.append(' ', retry);
   }
   async open() {
     const key = ++this.generation, hass = this._hass;
+    clearTimeout(this.openTimer);
     if (!this.isConnected) return;
-    if (this.current === 'home') this.returnPage = this.main.firstElementChild?.page;
+    if (this.current === 'home' && this.main.firstElementChild?.data) this.returnPage = this.main.firstElementChild.page;
     this.current = null;
     this.main.replaceChildren();
     this.nav.replaceChildren();
     this.nav.hidden = true;
     this.status.hidden = false;
     this.status.textContent = 'NoorHub…';
+    if (hass?.connected === false) {
+      this.notice('NoorHub wacht op de verbinding met Home Assistant.');
+      return;
+    }
     if (!hass?.user) return;
+    this.openTimer = setTimeout(() => {
+      if (key !== this.generation) return;
+      ++this.generation;
+      this.notice('Het openen van NoorHub duurt langer dan verwacht.');
+    }, 15000);
     try {
       const admin = hass.user.is_admin;
       const access = admin ? {views:Object.keys(views)} : await hass.callWS({type:'noorhub/views'});
-      const allowed = access.views;
+      if (key !== this.generation) return;
+      const allowed = access.views.filter(id=>Object.hasOwn(views,id));
       const requested = location.hash.slice(1);
       if(admin&&requested==='manager')this.returnPage='settings';
       const view = allowed.includes(requested) ? requested : allowed[0];
+      if (!view) {
+        this.notice('Er is geen NoorHub-pagina beschikbaar voor dit account.');
+        return;
+      }
       const [,file,tag] = views[view];
       await import(file);
       if (key !== this.generation) return;
@@ -85,11 +144,9 @@ class NoorHub extends HTMLElement {
       }
     } catch (error) {
       if (key !== this.generation) return;
-      this.status.textContent = 'NoorHub kon niet openen. ' + (error.message || '');
-      const retry = document.createElement('button');
-      retry.textContent = 'Opnieuw laden';
-      retry.onclick = () => location.reload();
-      this.status.append(' ', retry);
+      this.notice('NoorHub kon niet openen. Controleer de verbinding met Home Assistant.', true);
+    } finally {
+      if (key === this.generation) clearTimeout(this.openTimer);
     }
   }
 }

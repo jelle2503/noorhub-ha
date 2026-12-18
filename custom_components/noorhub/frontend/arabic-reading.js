@@ -50,7 +50,7 @@
   if(!row)return '';
   const escape=s=>s.replace(/[&<>"']/g,c=>escapes[c]);
   const label='Letterweergave volgens de Arabische spelling';
-  return '<div data-phonetic dir="ltr" lang="ar-Latn" data-i18n-skip>'+escape(row.text)+(row.spelling?' <small dir="auto" lang="'+(window.NoorHubI18n?.language||'nl')+'">('+escape(window.NoorHubI18n?.tr(label)||label)+')</small>':'')+'</div>';
+  return '<div data-phonetic dir="ltr" lang="ar-Latn" style="overflow-wrap:anywhere;white-space:normal;line-height:1.6;text-align:start" data-i18n-skip>'+escape(row.text)+(row.spelling?' <small dir="auto" lang="'+(window.NoorHubI18n?.language||'nl')+'">('+escape(window.NoorHubI18n?.tr(label)||label)+')</small>':'')+'</div>';
  }
  function after(node,enabled,arabic,supplied){
   const previous=node.nextElementSibling;

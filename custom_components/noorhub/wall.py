@@ -1,4 +1,6 @@
 """Read-only module blocks for one explicitly paired HA account."""
+import logging
+
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.helpers.storage import Store
@@ -11,6 +13,7 @@ except ImportError:
 from .const import DOMAIN, PRAYERS, WALL_MODULES
 from .engine import events_today, next_event, next_tahajjud_window, timestamp, NIGHT
 from .learning import DUAS
+from .start_screen import StartScreenError, restore_display, start_screen
 
 
 def eligible(user):
@@ -93,8 +96,12 @@ def ws_wall(hass, connection, msg):
     if "verse_plan" in kinds:
         values["verse_plan"] = sorted(({"verse": row["verse"], "time": row["time"]} for row in settings["verse_schedule"]
                                       if row["enabled"] and now.weekday() in row["days"]), key=lambda row: row["time"])
+    profile=getattr(runtime,"house_profile",None) or user.id
+    if "journey" in kinds:
+        from .journey import shared
+        values["journey"] = shared(runtime.profiles.get(profile, {}).get("journey"), "wall")
     for kind in kinds & {"ayah", "hadith", "dhikr"}:
-        values[kind] = {"phonetic": bool(runtime.profiles.get(user.id, {}).get("phonetic"))}
+        values[kind] = {"phonetic": bool(runtime.profiles.get(profile, {}).get("phonetic"))}
     if "ramadan" in kinds:
         values["ramadan"] = {name:(next_event(events, now, [name]) or {}).get("start") for name in ("fajr", "maghrib")}
     if "night" in kinds:
@@ -108,10 +115,29 @@ def ws_wall(hass, connection, msg):
     if "dua" in kinds:
         dua = DUAS[now.date().toordinal() % len(DUAS)]
         values["dua"] = {key:dua[key] for key in ("arabic", "source")}
-        if runtime.profiles.get(connection.user.id, {}).get("phonetic"):
+        if runtime.profiles.get(profile, {}).get("phonetic"):
             values["dua"]["transliteration"] = dua["transliteration"]
+    screen=getattr(runtime,"screen_time",None)
     connection.send_result(msg["id"], {"timezone":hass.config.time_zone, "date":now.date().isoformat(),
+        "screen_time":screen.view(now) if screen and screen.enabled else None,
         "language":settings["language"], "theme":settings["theme"], "layout":layout, "values":values})
+
+
+@websocket_api.websocket_command({"type":"noorhub/tv_time",vol.Required("action"):vol.In(("unlock","lock")),vol.Optional("code"):str})
+@websocket_api.async_response
+async def ws_tv_time(hass,connection,msg):
+    runtime=get_runtime(hass,connection,msg)
+    if runtime is None:
+        return
+    user=connection.user
+    if not (runtime.active(17) and eligible(user) and runtime.wall.user_id==user.id):
+        connection.send_error(msg["id"],"unauthorized","Display unavailable")
+        return
+    try:
+        result=await runtime.screen_time.command(msg["action"],msg.get("code"))
+        connection.send_result(msg["id"],result)
+    except ValueError as exc:
+        connection.send_error(msg["id"],"tv_time",str(exc))
 
 
 @websocket_api.websocket_command({"type": "noorhub/wall_access", vol.Optional("user_id"): vol.Any(str, None)})
@@ -124,6 +150,10 @@ async def ws_wall_access(hass, connection, msg):
     runtime = get_runtime(hass, connection, msg)
     if runtime is None:
         return
+    from .profile_access import allowed
+    if not allowed(runtime, connection):
+        connection.send_error(msg["id"], "unauthorized", "Beheer vereist")
+        return
     accounts = {user.id: user.name for user in await hass.auth.async_get_users() if eligible(user)}
     if "user_id" in msg:
         selected = msg["user_id"]
@@ -134,7 +164,40 @@ async def ws_wall_access(hass, connection, msg):
             if selected and any(row["user"] == selected for row in runtime.kids.profiles.values()):
                 connection.send_error(msg["id"], "invalid_user", "Choose an account without a child profile")
                 return
+            previous = runtime.wall.user_id
             await runtime.wall.select(selected)
+            if previous and previous != selected:
+                # A failed preference cleanup must never prevent revoking access.
+                try:
+                    await restore_display(hass, previous)
+                except Exception:
+                    logging.getLogger(__name__).warning("Could not restore former tablet start panel")
     child_accounts = {row["user"] for row in runtime.kids.profiles.values()}
     connection.send_result(msg["id"], {"selected": runtime.wall.user_id,
                            "accounts": {uid: name for uid,name in accounts.items() if uid not in child_accounts}})
+
+
+@websocket_api.websocket_command({
+    "type": "noorhub/start_screen",
+    vol.Optional("action"): vol.In(["status", "set", "restore"]),
+    vol.Optional("user_id"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_start_screen(hass, connection, msg):
+    """Never use the owner's default panel as a fallback for an unpaired tablet."""
+    from .profile_access import allowed
+
+    runtime = get_runtime(hass, connection, msg)
+    if runtime is None:
+        return
+    try:
+        result = await start_screen(hass, runtime, connection, msg, allowed=allowed, eligible=eligible)
+    except PermissionError:
+        connection.send_error(msg["id"], "unauthorized", "Administrator access required")
+    except StartScreenError:
+        connection.send_error(msg["id"], "account_changed", "Check the selected account")
+    except Exception:
+        connection.send_error(msg["id"], "unavailable", "Home Assistant start panel unavailable")
+    else:
+        connection.send_result(msg["id"], result)

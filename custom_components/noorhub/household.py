@@ -1,4 +1,5 @@
 """Local household profiles, voluntary scores and personal alarm preferences."""
+from copy import deepcopy
 from datetime import date, timedelta
 from uuid import uuid4
 
@@ -6,9 +7,74 @@ ACTIVITIES = {"fajr": 1, "dhuhr": 1, "asr": 1, "maghrib": 1, "isha": 1,
               "ramadan": 2, "tahajjud": 10, "kahf": 14, "khutbah": 14, "fast": 15}
 BASE = "self"
 PRAYERS = tuple(name for name, module in ACTIVITIES.items() if module == 1)
+ACTIVITIES.update(read=25, listen=25, live=25, radio=25, hadith=25, hifz=25,
+                  dhikr=25, dua=25, sierah=25, sadaqah=25, lesson=25, wudu_lesson=25, salah_lesson=25, other=25)
 
-ALARM_DEFAULTS = {"fast_alarm_dates": [], "fast_alarm_speakers": [], "fast_alarm_url": "alarm:03",
+# Milestones are linked to a base activity and cannot be submitted as checkboxes.
+MILESTONES = {"dhikr_goal": "dhikr", "adhkar_done": "dhikr", "hifz_recall": "hifz",
+              "reading_goal": "read"}
+MEDIA_EVENTS = {"listen", "radio", "live"}
+
+ALARM_DEFAULTS = {"fast_alarm_program": {}, "fast_alarm_dates": [], "fast_alarm_speakers": [], "fast_alarm_url": "alarm:03",
                   "fast_alarm_minutes": 45, "fast_alarm_volume": 25, "fast_alarm_volumes": {}}
+
+# These belong to the installation. Keep one list of devices, one wizard and
+# one set of locally recorded audio files even when the dashboard changes.
+SHARED_SETTINGS = {"wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_projects", "kahf_track"}
+AVATAR_COUNT = 40
+
+
+def setup(settings):
+    return {k: deepcopy(v) for k, v in settings.items() if k not in SHARED_SETTINGS}
+
+
+def initialise(family, settings):
+    """Provide existing members an independent starting point, without touching scores."""
+    saved = family.setdefault("setups", {})
+    for key in [BASE, *family.get("members", {})]:
+        if key not in saved:
+            saved[key] = setup(settings)
+            if key != BASE:
+                for kind, sound in (("suhoor","alarm:01"),("tahajjud","alarm:02"),("fast_alarm","alarm:03")):
+                    saved[key].update({kind+"_enabled": False, kind+"_speakers": [], kind+"_url": sound})
+                saved[key].update(fast_alarm_dates=[], fast_alarm_speaker="")
+
+
+def selected_member(account, selected):
+    if not selected:
+        return None
+    owner, _, member = selected.partition("/")
+    return (member or BASE) if account == owner else None
+
+
+def switch(families, selected, account, member, settings):
+    """Prepare a copy. Nothing becomes active until the runtime commits it."""
+    target = identity(account, member, families)
+    if target == selected:
+        return families, settings
+    changed = deepcopy(families)
+    previous = selected or account
+    owner, _, old = previous.partition("/")
+    prior = changed.setdefault(owner, {})
+    initialise(prior, settings)
+    prior["setups"][old or BASE] = setup(settings)
+    family = changed.setdefault(account, {})
+    initialise(family, settings)
+    return changed, {**settings, **setup(family["setups"][member])}
+
+
+def avatars(family):
+    keys = [BASE, *family.get("members", {})]
+    result = {}
+    for key in keys:
+        choice = family.get("avatars", {}).get(key)
+        if type(choice) is int and 0 <= choice < AVATAR_COUNT and choice not in result.values():
+            result[key] = choice
+    for key in keys:
+        if key not in result:
+            result[key] = next(n for n in range(AVATAR_COUNT) if n not in result.values())
+    return result
+
 
 def identity(account, member, families):
     if member == BASE:
@@ -24,27 +90,155 @@ def prayer_marks(value):
     return {kind: bool((value or {}).get(kind)) for kind in ("fard", "sunnah")}
 
 
+def daily_breakdown(days, stamp):
+    events = days[stamp]
+    result = {}
+    for key, value in events.items():
+        if key == "media_seconds":
+            result[key] = min(2, value // 900) / 4
+        elif key in PRAYERS:
+            if isinstance(value, dict):
+                for kind, checked in prayer_marks(value).items():
+                    if checked:
+                        result[kind] = result.get(kind, 0) + 1
+            else:
+                result["fard"] = result.get("fard", 0) + 1
+                result["sunnah"] = result.get("sunnah", 0) + value
+        else:
+            result[key] = 1 + value
+    if any(isinstance(events.get(name), dict) for name in PRAYERS):
+        marks = [prayer_marks(events.get(name)) for name in PRAYERS]
+        if all(any(row.values()) for row in marks):
+            result["prayer_bonus"] = 2 + 3 * all(row["fard"] for row in marks)
+    day = date.fromisoformat(stamp)
+    if "fast" in events and day.weekday() in (0, 3):
+        result["fast_bonus"] = 2
+    if "ramadan" in events and "ramadan" in days.get((day - timedelta(days=1)).isoformat(), {}):
+        result["ramadan_bonus"] = 1
+    if {"read", "hifz"} <= events.keys():
+        result["quran_mix"] = 2
+    if {"hadith", "sierah", "lesson"} <= events.keys():
+        result["study_mix"] = 2
+    if "read" in events:
+        # Look back across month and week boundaries. Award only on the current day.
+        streak = 1
+        while streak < 7 and "read" in days.get((day - timedelta(days=streak)).isoformat(), {}):
+            streak += 1
+        if streak >= 3:
+            result["reading_streak"] = 3 if streak == 7 else 1
+    return result
+
+
 def points(days):
-    total = 0
-    for stamp, events in days.items():
-        for value in events.values():
-            total += sum(prayer_marks(value).values()) if isinstance(value, dict) else 1 + value
-        # Keep the scores of past days that use only the original count-based entries.
-        if any(isinstance(events.get(name), dict) for name in PRAYERS):
-            marks = [prayer_marks(events.get(name)) for name in PRAYERS]
-            if all(any(row.values()) for row in marks): total += 2
-            if all(row["fard"] for row in marks): total += 3
-        if "ramadan" in events:
-            previous = (date.fromisoformat(stamp) - timedelta(days=1)).isoformat()
-            total += int("ramadan" in days.get(previous, {}))
-    return total
+    return sum(sum(daily_breakdown(days, stamp).values()) for stamp in days)
+
+
+def standings(family, today):
+    """Only share aggregate points, never another profile's registration history."""
+    starts = {"day": today.isoformat(), **quiz_periods(today), "all": ""}
+    quiz = quiz_board(family, True, today)
+    if not quiz:
+        return {}
+    result = {}
+    participants = [BASE, *family["members"]]
+    readers = {}
+    for member in participants:
+        for stamp, events in family.get("scores", {}).get(member, {}).items():
+            if "read" in events:
+                readers[stamp] = readers.get(stamp, 0) + 1
+    for member in participants:
+        days = family.get("scores", {}).get(member, {})
+        buckets = result[member] = {period: {} for period in starts}
+        for stamp in days:
+            if stamp > starts["day"]:
+                continue
+            values = daily_breakdown(days, stamp)
+            if "read" in values and readers.get(stamp, 0) >= 2:
+                values["family_read"] = 2
+            for period, start in starts.items():
+                if stamp >= start:
+                    for key, amount in values.items():
+                        row = buckets[period]
+                        row[key] = row.get(key, 0) + amount
+        for period, row in buckets.items():
+            row["quiz"] = quiz[period].get(member, {}).get("points", 0)
+    return result
+
+
+def quiz_periods(today):
+    return {"week": (today - timedelta(days=today.weekday())).isoformat(),
+            "month": today.replace(day=1).isoformat()}
+
+
+def quiz_board(family, enabled, today):
+    """Expose the current two periods and lifetime totals to this household."""
+    members = family.get("members", {})
+    if not enabled or not family.get("competition") or not members:
+        return None
+
+    def visible_rows(totals):
+        return {key: dict(row) for key, row in totals.items() if key == BASE or key in members}
+
+    # Scores stored before period tracking lack dates and belong to 'all' only.
+    starts = quiz_periods(today)
+    board = {"all": visible_rows(family.get("quiz_totals", {})), "starts": starts}
+    for period, start in {"day": today.isoformat(), **starts}.items():
+        bucket = family.get("quiz_periods", {}).get(period, {})
+        board[period] = visible_rows(bucket.get("totals", {})) if bucket.get("start") == start else {}
+    return board
+
+
+def record_quiz(family, value, today, *, available):
+    """Apply one completed, equally divided round to the caller's private family copy."""
+    if not family.get("competition") or not family.get("members"):
+        raise ValueError("Registratie voor de gezinscompetitie staat uit.")
+    if not isinstance(value, dict) or set(value) != {"round", "players", "awards"}:
+        raise ValueError("Ongeldige quizronde.")
+    token, players, awards = value["round"], value["players"], value["awards"]
+    if not isinstance(token, str) or len(token) != 32 or any(c not in "0123456789abcdef" for c in token):
+        raise ValueError("Ongeldig rondenummer.")
+    if not isinstance(players, list) or not 2 <= len(players) <= 6:
+        raise ValueError("Ongeldig aantal spelers.")
+    # Guests participate in determining the winner but have no identity in storage.
+    ids = [key for key in players if key is not None]
+    if (not ids or any(not isinstance(key, str) or key != BASE and key not in family["members"] for key in ids)
+            or len(set(ids)) != len(ids)):
+        raise ValueError("Controleer de gezinsprofielen.")
+    count = len(players)
+    if (not isinstance(awards, list) or not count <= len(awards) <= available
+            or len(awards) % count
+            or any(type(n) is not int or n not in (0, 1, 2) for n in awards)):
+        raise ValueError("Ongeldige quizpunten.")
+    recent = family.get("quiz_rounds", [])
+    if token in recent:
+        return False
+    scores = [sum(awards[i::count]) for i in range(count)]
+    best = max(scores)
+    # Roll each period independently. A week may span a month or year boundary.
+    buckets = family.setdefault("quiz_periods", {})
+    targets = [family.setdefault("quiz_totals", {})]
+    for period, start in {"day": today.isoformat(), **quiz_periods(today)}.items():
+        if buckets.get(period, {}).get("start") != start:
+            buckets[period] = {"start": start, "totals": {}}
+        targets.append(buckets[period]["totals"])
+    for key, score in zip(players, scores):
+        if key is not None:
+            for totals in targets:
+                row = totals.setdefault(key, {"points": 0, "wins": 0, "played": 0})
+                row["points"] += score
+                row["wins"] += int(best > 0 and score == best)
+                row["played"] += 1
+    family["quiz_rounds"] = [*recent[-255:], token]
+    return True
+
 
 def visible(family, member, competition_available=True):
     names = {BASE: family.get("name", "Mijn profiel"), **family.get("members", {})}
     enabled = competition_available and len(names) > 1 and family.get("competition", False)
     personal = family.get("preferences", {}).get(member, {})
-    return {"members": names, "active": member, "competition": enabled, "preferences": personal,
+    return {"members": names, "avatars": avatars(family), "active": member, "competition": enabled, "preferences": personal,
             "own_scores": family.get("scores", {}).get(member, {}),
+            "automatic_scores": family.get("automatic_scores", {}).get(member, {}) if enabled else {},
             "today_scores": family.get("scores", {}).get(member, {}) if enabled else {},
             "board": sorted(({"name": name, "points": points(family.get("scores", {}).get(key, {}))}
                              for key, name in names.items()), key=lambda row: -row["points"]) if enabled else []}
@@ -71,11 +265,16 @@ def update(family, member, action, value, today, active):
         if type(value) is not bool or (value and (not family.get("members") or not active(25))):
             raise ValueError("Activeer de module en maak minstens twee profielen")
         family["competition"]=value
+        if value:
+            # Existing profiles keep their own devices and modules, plus the shared board.
+            for profile in family.get("setups", {}).values():
+                if "modules" in profile and 25 not in profile["modules"]:
+                    profile["modules"] = sorted([*profile["modules"], 25])
     elif action=="family_score":
         if not active(25) or not family.get("competition") or not family.get("members") or not isinstance(value,dict):
             raise ValueError("Gezinscompetitie is uitgeschakeld")
         event=value.get("event")
-        if event not in ACTIVITIES or not active(ACTIVITIES[event]) or type(value.get("enabled")) is not bool:
+        if not isinstance(event, str) or event not in ACTIVITIES or type(value.get("enabled")) is not bool:
             raise ValueError("Onbekende activiteit")
         if event in ("kahf","khutbah") and today.weekday()!=4: raise ValueError("Alleen op vrijdag")
         stamp=today.isoformat()
@@ -87,8 +286,21 @@ def update(family, member, action, value, today, active):
             raise ValueError("Ongeldige registratie")
         if kind is not None and (event not in PRAYERS or kind not in ("fard","sunnah") or "units" in value):
             raise ValueError("Kies Fard of Sunnah.")
+        milestone = value.get("milestone")
+        if milestone is not None and (not isinstance(milestone, str) or not enabled
+                                      or MILESTONES.get(milestone) != event):
+            raise ValueError("Ongeldige bonus")
         scores=family.setdefault("scores",{}).setdefault(member,{})
         events=scores.setdefault(stamp,{})
+        if event in MEDIA_EVENTS:
+            seconds = value.get("seconds")
+            if not enabled or type(seconds) is not int or not 1 <= seconds <= 1800:
+                raise ValueError("Ongeldige afspeelduur")
+            if not MEDIA_EVENTS.intersection(events):
+                events["media_seconds"] = max(events.get("media_seconds", 0), seconds)
+            return
+        if enabled and event in ("fast", "ramadan"):
+            events.pop("fast" if event == "ramadan" else "ramadan", None)
         if event in PRAYERS:
             if kind is None:  # Previous dashboard versions sent one button and a rakaat count.
                 marks={"fard":enabled,"sunnah":enabled and units>0}
@@ -99,9 +311,61 @@ def update(family, member, action, value, today, active):
             else: events.pop(event,None)
         elif enabled: events[event]=0
         else: events.pop(event,None)
+        if milestone:
+            events[milestone] = 1  # Stored as 1 + value, i.e. two bonus points.
+        if not enabled:
+            for bonus, base in MILESTONES.items():
+                if base == event:
+                    events.pop(bonus, None)
+        # Keep provenance separate from the point totals. Only the current
+        # profile sees it, and only the latest day is needed for the card.
+        records = family.setdefault("automatic_scores", {})
+        record = records.get(member, {})
+        automatic = set(record.get("events", ())) if record.get("day") == stamp else set()
+        if event not in PRAYERS and value.get("automatic") is True and enabled:
+            automatic.add(event)
+        automatic.intersection_update(events)
+        if automatic:
+            records[member] = {"day": stamp, "events": sorted(automatic)}
+        else:
+            records.pop(member, None)
         if not events: scores.pop(stamp,None)
+    elif action=="family_avatar":
+        choices=avatars(family)
+        if (not isinstance(value,dict) or set(value)!={"member","icon"}
+                or not isinstance(value["member"],str) or value["member"] not in choices
+                or type(value["icon"]) is not int or not 0 <= value["icon"] < AVATAR_COUNT
+                or any(k!=value["member"] and n==value["icon"] for k,n in choices.items())):
+            raise ValueError("Kies een vrij profielicoon")
+        family["avatars"]={**choices,value["member"]:value["icon"]}
+    elif action=="family_overview":
+        if (not isinstance(value,list) or len(value)>32 or
+                any(key!="live" and (type(key) is not int or key in (17,20,25) or not active(key)) for key in value)
+                or len(set(value))!=len(value)):
+            raise ValueError("Ongeldige selectie voor Overzicht")
+        family.setdefault("preferences",{}).setdefault(member,{})["overview"]=list(value)
     elif action=="family_dhikr":
         if not active(7) or value not in ("tasbih","tahmid","takbir","tahlil"):
             raise ValueError("Onbekende dhikr")
         family.setdefault("preferences",{}).setdefault(member,{})["dhikr"]=value
     else: raise ValueError("Onbekende gezinsactie")
+
+
+def pause_alarms(families, modules, selected=None):
+    """Keep previous dates for reference, but require a new explicit activation."""
+    if 15 in modules:
+        return families
+    result=families
+    for account,family in families.items():
+        for member,prefs in family.get("preferences",{}).items():
+            if selected and selected_member(account, selected) != member:
+                continue
+            dates=prefs.get("alarm",{}).get("fast_alarm_dates")
+            if not dates: continue
+            if result is families: result=dict(families)
+            account_copy=result[account]
+            preferences=dict(account_copy["preferences"])
+            preferences[member]={**prefs,"paused_alarm_dates":list(dates),
+                                 "alarm":{**prefs["alarm"],"fast_alarm_dates":[]}}
+            result[account]={**account_copy,"preferences":preferences}
+    return result

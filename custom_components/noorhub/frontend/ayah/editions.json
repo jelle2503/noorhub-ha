@@ -33,13 +33,13 @@
     "language": "de",
     "direction": "ltr",
     "title": "German Translation - Frank Bubenheim",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "browse_url": "https://quranenc.com/en/browse/german_bubenheim/",
     "terms_url": "https://quranenc.com/en/home/api",
-    "sha256": "84e47c93b693d61cfdfaf107e6a0f4e53373ae2c303802f7016165de250dccee",
+    "sha256": "afae4954a73ffad6e3ba5051e413249591e5edbcb1b108c6ff2f0dde1b8bc8c7",
     "source_url": "https://quranenc.com/downloads/sqlite/german_bubenheim.zip",
-    "mirror": "https://raw.githubusercontent.com/risan/quran-json/6523a9ad3b73bb7e8cb3a9cdf0ea774b8bab3123/data/quranenc/german_bubenheim.json",
-    "terms": "QuranEnc.com permits download and re-publication of translation contents on 7 conditions: no modification/addition/deletion; credit the publisher and QuranEnc.com; state the version number; keep the transcript information; report notes back; keep up to date with the latest version; no inappropriate advertising."
+    "terms": "QuranEnc.com permits download and re-publication of translation contents on 7 conditions: no modification/addition/deletion; credit the publisher and QuranEnc.com; state the version number; keep the transcript information; report notes back; keep up to date with the latest version; no inappropriate advertising.",
+    "source_sha256": "a3df0c82929fd41d9719e8c4b20626f893ea89fab27d1583c7a96259cd3cd1dd"
   },
   "tr": {
     "provider": "quranenc",

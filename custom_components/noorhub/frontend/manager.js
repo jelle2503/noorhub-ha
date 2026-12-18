@@ -25,7 +25,7 @@ class NoorHubUpdates extends HTMLElement {
     this.el('#backup summary').textContent=this.t('Home Assistant-back-up');
     this.el('#backup-now').textContent=this.t('Back-up maken met mijn HA-instellingen');
     this.el('#backup a').textContent=this.t('Back-ups beheren');
-    this.el('[role=status]').textContent='NoorHub 0.8.0 · Marketplace';
+    this.el('[role=status]').textContent='NoorHub 0.8.7 · Marketplace';
   }
   async backup(create) {
     const hass=this._hass, generation=this.generation;

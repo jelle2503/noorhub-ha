@@ -62,7 +62,9 @@ class AssabileKoranCard extends HTMLElement {
         <header><h1></h1><span lang="ar" dir="rtl">القرآن الكريم</span></header>
         <section class="hero" aria-label="Gekozen reciteur">
           <div class="portrait"><span id="initials" aria-hidden="true"></span><img id="photo" alt="" hidden></div>
-          <div><h2 id="name"></h2><p class="sub" id="summary"></p></div>
+          <div class="reciter-info"><div class="reciter-title"><h2 id="name"></h2>
+            <button type="button" class="icon-btn" id="favorite" hidden></button></div><p class="sub" id="summary"></p></div>
+          <button type="button" class="icon-btn" id="libraryToggle" hidden></button>
         </section>
         <div class="fields">
           <label>Zoek reciteur<input id="search" type="search" placeholder="Naam van reciteur" autocomplete="off"></label>
@@ -86,20 +88,7 @@ class AssabileKoranCard extends HTMLElement {
           <input id="volume" type="range" min="0" max="100" step="1" value="0">
           <span id="volumeValue" aria-hidden="true"></span>
         </div>
-        <details id="library" hidden>
-          <summary>Afspeellijsten en favorieten</summary>
-          <label>Lijst<select id="lists"></select></label>
-          <div class="fields"><label>Nieuwe afspeellijst<input id="listName" maxlength="60"></label>
-          <button type="button" data-library="create">Lijst maken</button></div>
-          <button type="button" data-library="add">Voeg gekozen opname toe</button>
-          <label>Opnamen<select id="queue"></select></label>
-          <div class="fields">
-            <button type="button" data-library="up">Omhoog</button><button type="button" data-library="down">Omlaag</button>
-            <button type="button" data-library="remove">Verwijder opname</button><button type="button" data-library="remember">Luisterplek bewaren</button>
-            <button type="button" data-library="resume">Lijst afspelen of hervatten</button><button type="button" data-library="delete">Verwijder lege lijst</button>
-          </div>
-          <p id="libraryStatus" role="status"></p>
-        </details>
+        <section id="library" hidden></section>
         <audio id="audio" preload="none" hidden></audio>
         <p id="status" role="status"></p>
         <footer><a id="origin" href="https://www.assabile.com/quran" target="_blank" rel="noopener noreferrer">Catalogus van Assabile ↗</a> <a id="rights" target="_blank" rel="noopener noreferrer" hidden></a></footer>
@@ -135,12 +124,6 @@ class AssabileKoranCard extends HTMLElement {
       });
     }
     this.ui.photo.addEventListener('error', () => { this.ui.photo.hidden = true; });
-    this.ui.library.addEventListener('click', event => {
-      const action = event.target.closest('[data-library]')?.dataset.library;
-      if (action) this.libraryAction(action);
-    });
-    this.ui.lists.onchange = () => this.libraryAction('open');
-    this.ui.queue.onchange = () => this.libraryAction('select');
     this.ui.audio.addEventListener('ended', () => {
       if (this.ui.speaker.value === LOCAL) this.advanceQueue();
     });
@@ -154,7 +137,7 @@ class AssabileKoranCard extends HTMLElement {
     }
     this.ui.audio.addEventListener('error', () => {
       if (this.ui.speaker.value === LOCAL && this.ui.audio.getAttribute('src')) {
-        this.error = 'De recitatie kon hier niet worden afgespeeld.';
+        this.localPlaybackFailed();
         this.refresh();
       }
     });
@@ -182,7 +165,23 @@ class AssabileKoranCard extends HTMLElement {
     this.config = config;
     const banner=this.shadowRoot.querySelector('header [lang=ar]');
     if(banner)window.NoorHubReading?.after(banner,config.phonetic,banner.textContent,'Al-Qurʾān al-Karīm');
-    this.ui.library.hidden = !config.saveLibrary;
+    const t=text=>this.config.translate?.(text)||text;
+    if(config.RecitationPlayer)this.wave??=new config.RecitationPlayer(this.ui,t);
+    if(config.RecitationLibrary&&config.saveLibrary){
+      this.collections??=new config.RecitationLibrary(this.ui,{
+        t, read:()=>this.libraryState(),save:data=>this.config.saveLibrary(data),
+        current:()=>this.selectedTrack?this.chosen.path+'#'+this.selectedTrack[0]:null,
+        resolve:id=>{
+          const item=this.resolveTrack(id);
+          return item&&{title:item.track[1],sub:item.reciter.name};
+        },
+        play:list=>this.playListTrack(list),
+        position:id=>{
+          const state=this.playerState(this.ui.speaker.value),item=this.resolveTrack(id);
+          if(item&&normalizeUrl(state?.attributes?.media_content_id)===audioUrl(item.track[4]))return state.attributes.media_position;
+        }
+      });
+    }
     this.catalog = CATALOG.concat((config.recordings || []).map(r => ({
       path:r.id, name:r.reciter+' · '+r.style, recording:r,
       tracks:[[r.surah,'Al-Kahf','الكهف',r.seconds,r.url]]
@@ -288,7 +287,7 @@ class AssabileKoranCard extends HTMLElement {
       this.sessions?.delete(preferred);
       this.scrubbing = false;
       this.adjustingVolume = false;
-      this.error = '';
+      this.error = this.config.translate?.('Speaker niet beschikbaar') || 'Speaker niet beschikbaar';
     }
   }
 
@@ -305,90 +304,7 @@ class AssabileKoranCard extends HTMLElement {
   }
 
   libraryMessage(text) {
-    this.ui.libraryStatus.textContent = this.config.translate?.(text) || text;
-  }
-
-  renderLibrary() {
-    const data = this.libraryState();
-    if (this.libraryRevision === data.revision) return;
-    this.libraryRevision = data.revision;
-    const label = text => this.config.translate?.(text) || text;
-    const row = data.lists.find(item => item.name === data.open) || data.lists[0];
-    this.ui.lists.replaceChildren(...data.lists.map(l => new Option(l.name || label('Favorieten'),l.name)));
-    this.ui.lists.value = row.name;
-    this.ui.queue.replaceChildren(...row.tracks.map(ref => {
-      const item = this.resolveTrack(ref);
-      return new Option(item ? item.reciter.name+' · '+item.track[1] : label('Opname niet beschikbaar'),ref);
-    }));
-    this.ui.queue.value = row.cursor;
-    const index = row.tracks.indexOf(row.cursor);
-    for (const button of this.ui.library.querySelectorAll('[data-library]')) {
-      const op = button.dataset.library;
-      button.disabled = (op==='delete' && (!row.name || row.tracks.length>0)) ||
-        (['remove','resume','remember'].includes(op) && index<0) ||
-        (op==='up' && index<=0) || (op==='down' && (index<0 || index===row.tracks.length-1));
-    }
-  }
-
-  async libraryAction(action) {
-    if (this.editingLibrary) return;
-    this.editingLibrary = true;
-    try {
-      const data = structuredClone(this.libraryState());
-      const list = data.lists.find(row => row.name===data.open);
-      const ref = this.chosen?.path+'#'+this.selectedTrack?.[0];
-      const index = list.tracks.indexOf(list.cursor);
-      if (action === 'resume') {
-        await this.playListTrack(list);
-        return;
-      }
-      if (action === 'create') {
-        const name = this.ui.listName.value.trim();
-        if (!name || data.lists.length>=16 || data.lists.some(row=>row.name.toLowerCase()===name.toLowerCase())) {
-          this.libraryMessage('Kies een unieke lijstnaam');
-          return;
-        }
-        data.lists.push({name,tracks:[],cursor:'',seconds:0});
-        data.open = name;
-      } else if (action === 'delete' && list.name && !list.tracks.length) {
-        data.lists = data.lists.filter(row=>row!==list);
-        data.open = '';
-      } else if (action === 'open') {
-        data.open = this.ui.lists.value;
-      } else if (action === 'add' && this.resolveTrack(ref)) {
-        if (list.tracks.includes(ref)) {this.libraryMessage('Opname staat al in deze lijst');return;}
-        list.tracks.push(ref);
-        if (!list.cursor) list.cursor = ref;
-      } else if (action === 'remove' && index>=0) {
-        list.tracks.splice(index,1);
-        list.cursor = list.tracks[index] || list.tracks[index-1] || '';
-        list.seconds = 0;
-      } else if (action === 'select') {
-        list.cursor = this.ui.queue.value;
-        list.seconds = 0;
-      } else if (action === 'up' || action === 'down') {
-        const next = index + (action==='up' ? -1 : 1);
-        if (index<0 || next<0 || next>=list.tracks.length) return;
-        [list.tracks[index],list.tracks[next]] = [list.tracks[next],list.tracks[index]];
-      } else if (action === 'remember') {
-        const state = this.playerState(this.ui.speaker.value);
-        const item = this.resolveTrack(list.cursor);
-        if (!item || normalizeUrl(state?.attributes?.media_content_id)!==audioUrl(item.track[4])) {
-          this.libraryMessage('Speel eerst deze opname af');
-          return;
-        }
-        list.seconds = Math.floor(Math.max(0,Number(state.attributes.media_position)||0));
-      } else return;
-      if (await this.config.saveLibrary(data)) {
-        if (action==='create') this.ui.listName.value='';
-        if (action!=='remember') this.listPlayback=null;
-        this.libraryMessage(action==='remember'?'Luisterplek opgeslagen':'Lijst opgeslagen');
-      }
-    } finally {
-      this.editingLibrary=false;
-      this.libraryRevision=undefined;
-      this.renderLibrary();
-    }
+    this.collections?.message(text);
   }
 
   async playListTrack(list) {
@@ -419,7 +335,7 @@ class AssabileKoranCard extends HTMLElement {
   async advanceQueue() {
     const playing = this.listPlayback;
     this.listPlayback=null;
-    if (!playing || !this.isConnected || this.editingLibrary) return;
+    if (!playing || !this.isConnected || this.collections?.busy) return;
     const data=structuredClone(this.libraryState());
     const list=data.lists.find(row=>row.name===playing.name);
     if (!list || list.cursor!==playing.ref || data.open!==playing.name || this.ui.speaker.value!==playing.entity) return;
@@ -451,6 +367,12 @@ class AssabileKoranCard extends HTMLElement {
     };
   }
 
+  localPlaybackFailed() {
+    this.listPlayback = null;
+    this.stopLocal();
+    this.error = 'De recitatie kon niet worden afgespeeld. Probeer opnieuw.';
+  }
+
   stopLocal() {
     const audio = this.ui.audio;
     if (!audio.getAttribute('src')) return;
@@ -476,6 +398,7 @@ class AssabileKoranCard extends HTMLElement {
         if (audio.src !== url) audio.src = url;
         else if (audio.readyState > 0) audio.currentTime = 0;
         await audio.play();
+        this.config.trackListening?.(audio);
         return;
       }
       if (this.config.remotePlayback) {
@@ -491,8 +414,10 @@ class AssabileKoranCard extends HTMLElement {
       },{entity_id:entity});
     } catch (error) {
       this.sessions.delete(entity);
-      if (entity === LOCAL && error.name !== 'AbortError') this.stopLocal();
-      if (this.ui.speaker.value === entity && error.name !== 'AbortError') this.error = 'Afspelen mislukt. '+(error.message ?? error);
+      if (this.ui.speaker.value === entity && error.name !== 'AbortError') {
+        if (entity === LOCAL) this.localPlaybackFailed();
+        else this.error = 'Afspelen mislukt. '+(error.message ?? error);
+      }
     } finally {
       this.busy = false;
       this.refresh();
@@ -502,6 +427,7 @@ class AssabileKoranCard extends HTMLElement {
   showSeekTime(seconds) {
     const time = formatTime(seconds);
     this.ui.elapsed.textContent = time;
+    this.wave?.progress(seconds,+this.ui.seek.max);
     this.ui.seek.setAttribute('aria-valuetext',time);
   }
 
@@ -580,7 +506,7 @@ class AssabileKoranCard extends HTMLElement {
 
   refresh() {
     const {ui} = this;
-    if (this.config?.saveLibrary) this.renderLibrary();
+    this.collections?.render();
     const entity = ui.speaker.value;
     const state = this.playerState(entity);
     const available = state && !['unavailable','unknown'].includes(state.state);
@@ -639,7 +565,7 @@ class AssabileKoranCard extends HTMLElement {
       this.showVolume(percent);
     }
     ui.pause.hidden = !active || (state?.state === 'paused' ? !(features & 16384) : !(features & 1));
-    ui.pause.textContent = state?.state === 'paused' ? 'Hervatten' : 'Pauzeren';
+    if(!this.wave)ui.pause.textContent = state?.state === 'paused' ? 'Hervatten' : 'Pauzeren';
     ui.stop.hidden = !active || !(features & 4096);
     ui.track.textContent = shown ? `${shown[1]}${shown[2] ? ' · '+shown[2] : ''}${active ? ' · '+session.reciter : ''}` : '';
     const canSeek = active && duration > 0 && (features & 2) !== 0 &&
@@ -658,12 +584,14 @@ class AssabileKoranCard extends HTMLElement {
     else ui.progress.value = elapsed;
     if (!this.scrubbing && !this.seeking) ui.elapsed.textContent = active && !position ? '—' : formatTime(elapsed);
     ui.duration.textContent = duration ? formatTime(duration) : '—';
+    this.wave?.studio(state?.state==='paused',active&&shown[4]===track?.[4],elapsed,duration);
     const status = this.error || (!state ? 'Kies een beschikbare mediaspeler.' :
       !available ? 'Deze speaker is momenteel niet beschikbaar.' :
       active ? (state.state === 'paused' ? 'Gepauzeerd' : state.state === 'buffering' ? 'Audio laden…' : !position ? 'Deze speaker geeft geen afspeelpositie door.' : 'Speelt af') :
       requested && !requested.seen && (this.busy || Date.now()-requested.requested < 12000) ? 'Wachten op de speaker…' :
       requested && !requested.seen ? 'Geen afspeelbevestiging ontvangen. Controleer de speaker.' : '');
-    if (ui.status.textContent !== status) ui.status.textContent = status;
+    const message = this.config?.translate?.(status) || status;
+    if (ui.status.textContent !== message) ui.status.textContent = message;
   }
 }
 

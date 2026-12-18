@@ -33,6 +33,11 @@ def remap_speaker(settings, families, old, new):
             if new:
                 levels[new] = volume
 
+    remap_list(settings, "tv_menu")
+    if remap_list(settings, "tvs"):
+        settings["tv"]=next(iter(settings["tvs"]),"")
+        if not settings["tvs"]:
+            settings["tv_manual"]=settings["tv_prayer"]=False
     remap_list(settings, "speaker_menu")
     remap_list(settings, "speakers")
     routes = settings["multiroom"]
@@ -49,12 +54,6 @@ def remap_speaker(settings, families, old, new):
             settings[key] = new or next(iter(settings[route + "_speakers"]), "")
             if not settings[key]:
                 settings[route + "_enabled"] = False
-    if settings.get("kahf_voice_speaker") == old:
-        settings["kahf_voice_speaker"] = new or ""
-        if not new:
-            settings["kahf_voice"] = False
-    if not settings["kahf_speakers"] and not settings["kahf_voice_speaker"]:
-        settings["kahf_voice"] = False
 
     for rule in settings["verse_schedule"]:
         if rule["speaker"] == old:
@@ -62,6 +61,12 @@ def remap_speaker(settings, families, old, new):
             if not new:
                 rule["enabled"] = False
     for family in families.values():
+        assignments = family.get("wake_speakers", {})
+        for member, entity in assignments.items():
+            if entity == old:
+                assignments[member] = new or ""
+        for saved in family.get("setups", {}).values():
+            remap_speaker(saved, {}, old, new)
         for prefs in family.get("preferences", {}).values():
             alarm = prefs.get("alarm", {})
             remap_list(alarm, "fast_alarm_speakers")
@@ -165,11 +170,7 @@ def module_speaker_patch(speakers, settings, route, change, personal=None):
     elif route in ("adhan","quran"):
         config[route]=value
     else:
-        patch={route+"_speakers":value}
-        if route=="kahf":
-            patch["kahf_voice_speaker"]=""
-            if not value: patch["kahf_voice"]=False
-        return patch
+        return {route+"_speakers":value}
     return {"multiroom":config}
 
 

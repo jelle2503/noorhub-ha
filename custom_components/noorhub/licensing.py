@@ -1,4 +1,4 @@
-"""Offline pilot entitlement verification. No payment credentials or signing key on client.
+"""Offline entitlement verification. No payment credentials or signing key on client.
 
 Signed, installation-bound, time-limited Ed25519 tokens. This is not tamper-proof DRM:
 owners of a local HA installation can modify its software and clock.
@@ -13,9 +13,9 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from .const import PLANS, FREE_THEMES, STANDARD_PALETTES, THEME_FIELDS
 
-ISSUER = "noorhub-pilot"
-MAX_LIFETIME = 45 * 86400
-FLAGS = {1:("adhan_enabled",),2:("suhoor_enabled",),5:("tv_manual","tv_prayer"),10:("tahajjud_enabled",),11:("scene_enabled",),15:("fast_alarm_enabled",),14:("kahf_enabled","kahf_push","kahf_voice")}
+ISSUER = "noorhub"
+MAX_LIFETIME = 366 * 86400
+FLAGS = {1:("adhan_enabled",),2:("suhoor_enabled",),5:("tv_manual","tv_prayer"),10:("tahajjud_enabled",),11:("scene_enabled",),15:("fast_alarm_enabled",),14:("kahf_enabled",)}
 
 
 def encode(data):
@@ -43,7 +43,7 @@ def verify_token(token, public_key, installation_id, now=None):
     """Verify signature and claims; permit inspection of expired signed claims."""
     if not isinstance(token,str) or len(token)>4096 or token.count(".")!=1:
         raise ValueError("Ongeldige licentiecode")
-    if not public_key: raise ValueError("Geen publieke licentiesleutel ingesteld voor deze pilot")
+    if not public_key: raise ValueError("Geen publieke licentiesleutel ingesteld")
     try:
         body,signature=token.split(".")
         key=serialization.load_pem_public_key(public_key)
@@ -62,7 +62,7 @@ def verify_token(token, public_key, installation_id, now=None):
         return claims
     except Exception as exc:
         # Never log or reflect the submitted bearer token.
-        raise ValueError("Licentie ongeldig, niet voor deze installatie of niet ondertekend door de pilot-uitgever") from exc
+        raise ValueError("Licentie ongeldig, niet voor deze installatie of niet ondertekend door de licentie-uitgever") from exc
 
 
 def entitlement(claims=None, now=None, invalid=False):
@@ -89,6 +89,10 @@ def restrict_settings(settings, allowed, allowed_themes=FREE_THEMES):
     if theme["preset"] in STANDARD_PALETTES:
         theme.update(zip(THEME_FIELDS, STANDARD_PALETTES[theme["preset"]]))
     result["modules"]=sorted(set(result["modules"]) & set(allowed) | {20})
+    for rule in result.get("verse_schedule",[]):
+        menu=result.get("speaker_menu")
+        if 3 not in result["modules"] or (menu is not None and rule.get("speaker") not in menu):
+            rule["enabled"]=False
     for module,keys in FLAGS.items():
         if module not in result["modules"]:
             for key in keys: result[key]=False

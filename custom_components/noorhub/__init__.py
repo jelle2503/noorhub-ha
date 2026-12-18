@@ -1,4 +1,5 @@
 """NoorHub Home Assistant integration: one local entry point with account-specific views."""
+import logging
 from pathlib import Path
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
@@ -10,7 +11,10 @@ except ImportError:
 from homeassistant.helpers import config_validation as cv
 from .const import DOMAIN, VERSION
 from .runtime import Runtime
-from .wall import WallAccess, ws_wall, ws_wall_access
+from .casting import CastSession
+from .live_tv import CHANNELS, live_video
+from . import profile_access as access
+from .wall import WallAccess, ws_wall, ws_wall_access, ws_tv_time, ws_start_screen
 from .kids import KidsLibrary
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -39,20 +43,129 @@ async def ws_feedback(hass,connection,msg):
     except ValueError as exc:
         connection.send_error(msg["id"],"feedback_error",str(exc))
 
-@websocket_api.websocket_command({"type":"noorhub/usage",vol.Optional("enabled"):bool})
+@websocket_api.websocket_command({"type":"noorhub/usage",vol.Optional("enabled"):bool,
+                                  vol.Optional("modules"):bool,vol.Optional("hit"):int})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_usage(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
-    if runtime is None or runtime.closed or "enabled" in msg and not connection.user.is_owner:
+    owner = bool(runtime and not runtime.closed and connection.user.is_owner
+                 and access.active(runtime,connection.user.id) == "self" and access.allowed(runtime,connection))
+    if (runtime is None or runtime.closed or any(k in msg for k in ("enabled","modules","hit")) and not owner
+            or "hit" in msg and (type(msg["hit"]) is not int or "enabled" in msg or "modules" in msg)):
         connection.send_error(msg["id"],"access","Geen toegang")
         return
     try:
-        await runtime.usage.update(msg.get("enabled"))
+        if "enabled" in msg and not getattr(runtime,"usage_chosen",False):
+            async with runtime.lock:
+                runtime.usage_chosen=True
+                try:
+                    await runtime.save()
+                except Exception:
+                    runtime.usage_chosen=False
+                    connection.send_error(msg["id"],"save_failed","Opslaan mislukt")
+                    return
+        if "hit" not in msg:
+            await runtime.usage.update(msg.get("enabled"), modules=msg.get("modules"))
         sent=True
     except ValueError:
         sent=False
-    connection.send_result(msg["id"],{"enabled":runtime.usage.enabled,"sent":sent})
+    if owner and runtime.usage.modules_enabled and access.allowed(runtime,connection) and access.active(runtime,connection.user.id) == "self":
+        await runtime.usage.record_modules(runtime.effective_settings()["modules"], msg.get("hit"))
+    connection.send_result(msg["id"],{"enabled":runtime.usage.enabled,"sent":sent,
+                                      "modules":runtime.usage.modules_enabled})
+
+
+@websocket_api.websocket_command({
+    "type": "noorhub/cast",
+    vol.Required("action"): vol.In(("list", "play", "stop", "listen", "connect", "answer", "poll", "end")),
+    vol.Optional("channel"): vol.In(tuple(CHANNELS)),
+    vol.Optional("entity"): str,
+    vol.Optional("mode"): vol.In(("board", "screen")),
+    vol.Optional("pin"): str,
+    vol.Optional("sdp"): str,
+})
+@websocket_api.async_response
+async def ws_cast(hass, connection, msg):
+    from aiohttp import ClientError
+    from homeassistant.exceptions import HomeAssistantError
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from .wall import eligible
+
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    user, action = connection.user, msg["action"]
+
+    def manager():
+        return bool(rt and rt.running and not rt.closed and access.allowed(rt, connection)
+                    and access.role(rt.families.get(user.id, {}), access.active(rt, user.id)))
+
+    display = bool(rt and rt.running and not rt.closed and eligible(user) and rt.wall.user_id == user.id and rt.active(17))
+    if not (display or manager()):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    try:
+        if action in ("list", "play", "stop"):
+            if display:
+                raise ValueError
+            result = await rt.cast.playback(rt, user.id, action, msg, async_get_clientsession(hass), manager)
+        else:
+            if action != "end" and not rt.active(17):
+                raise ValueError
+            result = rt.cast.signal(connection, display, action, msg)
+        connection.send_result(msg["id"], result)
+    except (TimeoutError, ClientError, OSError, ValueError, HomeAssistantError):
+        connection.send_error(msg["id"], "cast_unavailable", "Cast unavailable")
+
+
+@websocket_api.websocket_command({"type": "noorhub/live_video", vol.Required("channel"): vol.In(tuple(CHANNELS))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_live_video(hass, connection, msg):
+    from aiohttp import ClientError
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    if hass.data.get(DOMAIN, {}).get("runtime") is None:
+        connection.send_error(msg["id"], "not_ready", "NoorHub is nog niet gestart")
+        return
+    try:
+        stream = await live_video(async_get_clientsession(hass), msg["channel"])
+    except (TimeoutError, ClientError, OSError, ValueError):
+        connection.send_error(msg["id"], "unavailable", "Uitzending niet beschikbaar")
+        return
+    connection.send_result(msg["id"], {"url": stream})
+
+
+@websocket_api.websocket_command({"type":"noorhub/radio", vol.Required("station"):vol.In(("all","warsh","mujawwad"))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_radio(hass,connection,msg):
+    from aiohttp import ClientError
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    runtime = hass.data.get(DOMAIN,{}).get("runtime")
+    if runtime is None or not runtime.active(26):
+        connection.send_error(msg["id"], "not_ready", "Live Quran Radio is uitgeschakeld")
+        return
+    try:
+        guide = await runtime.radio.station(async_get_clientsession(hass),msg["station"])
+    except (TimeoutError, ClientError, OSError, ValueError):
+        connection.send_error(msg["id"], "unavailable", "Assabile is tijdelijk niet bereikbaar")
+        return
+    connection.send_result(msg["id"], guide)
+
+
+@websocket_api.websocket_command({"type":"noorhub/dua_state"})
+@websocket_api.require_admin
+@callback
+def ws_dua_state(hass,connection,msg):
+    from . import dua_audio
+    from .household import identity
+    rt=hass.data.get(DOMAIN,{}).get("runtime")
+    if rt is None:
+        connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart")
+        return
+    account=connection.user.id
+    user=identity(account,access.active(rt,account),rt.families)
+    connection.send_result(msg["id"],dua_audio.current(rt,user))
 
 
 @websocket_api.websocket_command({"type":"noorhub/quran_state"})
@@ -73,6 +186,7 @@ async def ws_updates(hass,connection,msg):
     if runtime is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart"); return
     try:
+        if not access.allowed(runtime,connection): raise ValueError(access.LOCKED)
         state=await runtime.update_action(msg["action"],msg.get("value"))
         connection.send_result(msg["id"],state)
     except (ValueError,OSError) as exc:
@@ -87,7 +201,8 @@ def ws_get(hass,connection,msg):
     if runtime is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart")
     else:
-        try: connection.send_result(msg["id"],runtime.family_snapshot(connection.user.id,msg.get("profile","self"),connection.user.is_owner))
+        member=access.active(runtime,connection.user.id)
+        try: connection.send_result(msg["id"],access.snapshot(runtime,connection,member))
         except ValueError as exc: connection.send_error(msg["id"],"invalid_profile",str(exc))
 
 @websocket_api.websocket_command({"type": "noorhub/change",vol.Required("action"):str,vol.Optional("profile",default="self"):str,vol.Optional("value"):object})
@@ -97,20 +212,46 @@ async def ws_change(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
     if runtime is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart"); return
+    async with runtime.profile_lock:
+        await _profile_change(hass,connection,msg,runtime)
+
+
+async def _profile_change(hass,connection,msg,runtime):
     action=msg["action"]; value=msg.get("value")
     try:
         from .household import identity
         member=msg.get("profile","self")
         account=connection.user.id
         user=identity(account,member,runtime.families)
-        if action.startswith("family_"): await runtime.family_change(account,member,action,value)
+        access.check(runtime,connection,member,action,value)
+        if action=="claim_news":
+            connection.send_result(msg["id"], await runtime.claim_news(user, value))
+            return
+        if action=="profile_unlock":
+            await access.unlock(runtime,connection,member,value)
+        elif action=="profile_lock":
+            runtime.profile_grant=None
+        elif action=="profile_manage":
+            await access.manage(runtime,connection,value)
+        elif action=="profile_edit":
+            identity(account,value,runtime.families)
+            expiry=runtime.profile_grant[2]
+            await runtime.configure({},activate=(account,value))
+            member=value
+            runtime.profile_grant=(connection,(account,member),expiry)
+        elif action=="select_profile":
+            await runtime.configure({},activate=(account,member))
+            runtime.profile_grant=None
+        elif getattr(runtime,"house_profile",None) not in (None,user):
+            raise ValueError("Kies eerst je profiel in de zijbalk")
+        elif action.startswith("family_"): await runtime.family_change(account,member,action,value)
         elif action=="alarm_voice":
             audio=await runtime.edit_alarm_voice(account,member,value)
             if value.get("op")=="read":
                 connection.send_result(msg["id"],{"audio":audio}); return
         elif action in ("speaker_menu","tv_menu"):
             if not isinstance(value,dict): raise ValueError("Ongeldige speakerkeuze")
-            await runtime.configure({},menu_change=(action,value))
+            await runtime.configure({},actor=user,menu_change=(action,value))
         elif action in ("module_speaker","module_speaker_test"):
             if not isinstance(value,dict) or not isinstance(value.get("route"),str): raise ValueError("Ongeldige speakerkeuze")
             route=value["route"]
@@ -123,10 +264,21 @@ async def ws_change(hass,connection,msg):
                                          alarm=prefs.get("alarm",{}) if route=="fast_alarm" else None)
             elif route=="fast_alarm":
                 await runtime.family_change(account,member,"family_alarm_speaker",change)
-            else: await runtime.configure({},module_speaker=(route,change))
+            else: await runtime.configure({},actor=user,module_speaker=(route,change))
+        elif action=="screen_movie":
+            await runtime.screen_time.movie(connection,value)
+        elif action=="screen_config":
+            await runtime.screen_time.configure(connection,value)
+        elif action in ("screen_unlock","screen_lock"):
+            await runtime.screen_time.command(action.removeprefix("screen_"),value)
+        elif action=="verse_alarm":
+            from .verse_alarm import save
+            await save(runtime,account,member,value)
+        elif action=="verse_alarm_stop":
+            from .verse_alarm import stop
+            async with runtime.lock: await stop(runtime)
         elif action=="verse_schedule": await runtime.edit_verse_schedule(value)
-        elif action=="configure": await runtime.configure(value)
-        elif action=="set_madhhab": await runtime.set_madhhab(user, value)
+        elif action=="configure": await runtime.configure(value,actor=user)
         elif action=="sierah_mark": await runtime.set_sierah_mark(user,value)
         elif action=="sierah_bookmark": await runtime.set_sierah_bookmark(user,value)
         elif action=="guide_position": await runtime.save_guide_position(user,value)
@@ -136,15 +288,18 @@ async def ws_change(hass,connection,msg):
         elif action=="license_remove": await runtime.change_license(None)
         elif action=="refresh": await runtime.refresh()
         elif action in ("suhoor_voice_save","suhoor_voice_read","suhoor_voice_delete"):
-            recording=await runtime.edit_suhoor_voice(action,value)
+            if member=="self":
+                recording=await runtime.edit_suhoor_voice(action,value)
+            else:
+                recording=await runtime.edit_alarm_voice(account,member,{"kind":"suhoor","op":action.split("_")[-1],"audio":value})
             if action=="suhoor_voice_read":
                 connection.send_result(msg["id"],{"audio":recording})
                 return
-        elif action == "adhan_speaker": await runtime.configure({},adhan_speaker=value)
+        elif action == "adhan_speaker": await runtime.configure({},actor=user,adhan_speaker=value)
         elif action == "adhan_speaker_test":
             if not isinstance(value,str): raise ValueError("Ongeldige speakerkeuze")
             async with runtime.lock: await runtime.output("test",test_speaker=value)
-        elif action == "kahf_target": await runtime.configure({},kahf_target=value)
+        elif action == "kahf_target": await runtime.configure({},actor=user,kahf_target=value)
         elif action == "fast_alarm_day": await runtime.set_fast_alarm_day(value)
         elif action in ("fast_wake_stop","suhoor_stop","tahajjud_stop"):
             async with runtime.lock: await runtime.stop_audio(action.removesuffix("_stop"), user=user)
@@ -161,6 +316,20 @@ async def ws_change(hass,connection,msg):
             async with runtime.lock: await runtime.activate_scene(value)
         elif action=="test":
             async with runtime.lock: await runtime.output("test")
+        elif action in ("dua_play", "dua_pause", "dua_resume", "dua_stop"):
+            from . import dua_audio
+            async with runtime.lock:
+                access.check(runtime,connection,member,action,value)
+                if action == "dua_play":
+                    await dua_audio.play(runtime, value, user)
+                else:
+                    await dua_audio.control(runtime, action, value, user)
+        elif action == "hifz_play":
+            async with runtime.lock:
+                await runtime.play_hifz_verse(value, user)
+        elif action == "hifz_stop":
+            async with runtime.lock:
+                await runtime.stop_audio("hifz", user=user)
         elif action=="quran_play":
             async with runtime.lock:
                 if isinstance(value,dict) and set(value)=={"url","speaker"} and isinstance(value["speaker"],str):
@@ -186,7 +355,7 @@ async def ws_change(hass,connection,msg):
                 speakers=[x for x in runtime.settings["speakers"] if hass.states.get(x)]
                 if speakers: await hass.services.async_call("media_player","media_stop",{"entity_id":speakers},blocking=True)
         else: await runtime.personal_action(user, action, value, owner=connection.user.is_owner and member=="self")
-        connection.send_result(msg["id"],runtime.family_snapshot(account,member,connection.user.is_owner))
+        connection.send_result(msg["id"],access.snapshot(runtime,connection,member))
     except Exception as exc:
         connection.send_error(msg["id"],"noorhub_error",str(exc)[:300])
 
@@ -194,26 +363,34 @@ async def ws_change(hass,connection,msg):
 @websocket_api.async_response
 async def ws_kids(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
-    if runtime is None or not runtime.active(13):
-        connection.send_error(msg["id"],"unavailable","NoorHub Kids is niet ingeschakeld.")
-        return
     user, action, value = connection.user, msg["action"], msg.get("value", {})
-    if not user.is_admin and runtime.wall.user_id == user.id:
-        connection.send_error(msg["id"], "unauthorized", "Dit account is aan het wanddisplay gekoppeld.")
+    # Keep the existing quiz protocol for dashboards. The child-mode API is retired.
+    if not user.is_admin or action not in ("quiz", "quiz_result", "quiz_board"):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang tot deze functie.")
+        return
+    if runtime is None or not runtime.active(30):
+        connection.send_error(msg["id"], "unavailable", "Module uitgeschakeld")
         return
     try:
-        if action in ("create", "edit"):
-            async with runtime.lock:
-                if value.get("user") and value["user"] == runtime.wall.user_id:
-                    raise ValueError("Kies een apart account voor de kindermodus.")
-                result = await runtime.kids.request(user, action, value)
-        else:
-            result = await runtime.kids.request(user, action, value)
-        if action == "home":
-            result = {**result, "phonetic": runtime.profiles.get(user.id, {}).get("phonetic", False)}
-        connection.send_result(msg["id"],result)
+        if action == "quiz_board":
+            board = runtime.quiz_board(user.id) if runtime.kids.quiz_for(user) else None
+            connection.send_result(msg["id"], {"quiz_board": board})
+            return
+        if action == "quiz_result":
+            connection.send_result(msg["id"], await runtime.record_quiz(user, value))
+            return
+        result = await runtime.kids.request(user, "quiz", value)
+        if result.get("quiz"):
+            from .household import visible
+            family = visible(runtime.families.get(user.id, {}), "self")
+            result["quiz_profiles"] = [{"id": key, "name": name, "avatar": family["avatars"][key]}
+                                       for key, name in family["members"].items()]
+            result["quiz_board"] = runtime.quiz_board(user.id)
+        connection.send_result(msg["id"], result)
     except (ValueError,TypeError) as exc:
         connection.send_error(msg["id"],"invalid_request",str(exc))
+    except OSError:
+        connection.send_error(msg["id"],"storage_error","De gegevens konden niet worden opgeslagen.")
 
 @websocket_api.websocket_command({"type":"noorhub/content",vol.Optional("bookmark"):str,vol.Optional("phonetic"):bool})
 @websocket_api.async_response
@@ -246,8 +423,7 @@ def ws_views(hass, connection, msg):
     if runtime.wall.user_id == user.id and not user.is_admin:
         views = ["tablet"]
     else:
-        child = runtime.active(13) and any(p["user"] == user.id for p in runtime.kids.profiles.values())
-        views = ["kids", "lezen"] if child else ["lezen"]
+        views = ["lezen"]
     connection.send_result(msg["id"], {"views": views, "inbox": _personal_inbox_allowed(runtime, user)})
 
 
@@ -263,21 +439,28 @@ async def async_setup(hass,config):
     websocket_api.async_register_command(hass, ws_views)
     websocket_api.async_register_command(hass,ws_wall)
     websocket_api.async_register_command(hass,ws_wall_access)
+    websocket_api.async_register_command(hass,ws_start_screen)
+    websocket_api.async_register_command(hass,ws_tv_time)
     websocket_api.async_register_command(hass,ws_content)
     websocket_api.async_register_command(hass,ws_kids)
     websocket_api.async_register_command(hass,ws_get)
     websocket_api.async_register_command(hass,ws_change)
     websocket_api.async_register_command(hass,ws_updates)
+    websocket_api.async_register_command(hass,ws_radio)
+    websocket_api.async_register_command(hass,ws_live_video)
+    websocket_api.async_register_command(hass,ws_cast)
     websocket_api.async_register_command(hass,ws_quran_state)
+    websocket_api.async_register_command(hass,ws_dua_state)
     return True
 
 async def async_setup_entry(hass,entry):
     pending = Path(hass.config.path(".noorhub-manager", "pending.json"))
     if await hass.async_add_executor_job(pending.exists):
         from homeassistant.exceptions import ConfigEntryError
-        raise ConfigEntryError("Restore your pilot backup and finish the pending NoorHub update or rollback before migrating.")
+        raise ConfigEntryError("Restore your NoorHub backup and finish the pending NoorHub update or rollback before migrating.")
     from .feedback import Feedback
     runtime=Runtime(hass,entry)
+    runtime.cast=CastSession()
     runtime.feedback=Feedback(hass,entry.entry_id)
     from .usage import Usage
     runtime.usage=Usage(hass,entry,runtime.feedback)
@@ -299,7 +482,6 @@ async def async_setup_entry(hass,entry):
         try:
             for path, tag, asset in (
                 ("noorhub-wall", "noorhub-wall", "wall.js"),
-                ("noorhub-kids", "noorhub-kids", "kids.js"),
                 ("noorhub-lezen", "noorhub-content-reader", "content-reader.js"),
             ):
                 await panel_custom.async_register_panel(
@@ -318,10 +500,11 @@ async def async_setup_entry(hass,entry):
 async def async_unload_entry(hass,entry):
     if not await hass.config_entries.async_unload_platforms(entry,["sensor","binary_sensor"]): return False
     runtime=hass.data[DOMAIN].pop("runtime",None)
-    if runtime: await runtime.close()
+    if runtime:
+        runtime.cast.clear()
+        await runtime.close()
     frontend.async_remove_panel(hass,"noorhub-wall")
     frontend.async_remove_panel(hass,"noorhub-lezen")
-    frontend.async_remove_panel(hass,"noorhub-kids")
     frontend.async_remove_panel(hass,"noorhub")
     return True
 
@@ -333,4 +516,5 @@ async def async_remove_entry(hass,entry):
     await Store(hass,1,f"noorhub_kids.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.feedback.{entry.entry_id}").async_remove()
+    await Store(hass,1,f"noorhub.screen_time.{entry.entry_id}").async_remove()
     await WallAccess(hass,entry.entry_id).store.async_remove()

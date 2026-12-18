@@ -2,13 +2,20 @@
 import asyncio
 import copy
 import json
+import logging
 from pathlib import Path
 from uuid import UUID
 
 from homeassistant.helpers.storage import Store
 
+from .kids_catalog import load_quiz
+
 BANDS = ("4-6", "7-9", "10-12", "13-16")
 TOPICS = ("letters", "samen", "sierah", "koran", "dua")
+
+
+def quiz_topic(q):
+    return "samen" if q["topic"] == "sunnah" else "koran"
 
 
 def load_lessons():
@@ -60,22 +67,41 @@ class KidsLibrary:
         self.lock = asyncio.Lock()
         self.profiles = {}
         self.lessons = []
+        self.quiz = []
 
-    async def load(self):
-        self.lessons = await self.hass.async_add_executor_job(load_lessons)
+    async def load(self, *, include_lessons=False):
+        # Only the standalone lesson review uses the archived learning material.
+        self.lessons = await self.hass.async_add_executor_job(load_lessons) if include_lessons else []
+        try:
+            self.quiz = await self.hass.async_add_executor_job(load_quiz)
+        except (ValueError, OSError):
+            self.quiz = []
+            logging.getLogger(__name__).exception("Gezinsquiz niet geladen.")
         self.profiles = await self.store.async_load() or {}
+
+    def quiz_for(self, user):
+        if user.is_admin:
+            return self.quiz
+        child = next((p for p in self.profiles.values() if p["user"] == user.id), None)
+        return self.profile_questions(child) if child else []
+
+    def profile_questions(self, profile):
+        return [q for q in self.quiz if quiz_topic(q) in profile["topics"]]
 
     async def request(self, user, action, value):
         admin = user.is_admin
         if not isinstance(value, dict):
             raise ValueError("Ongeldige aanvraag.")
+        if action == "quiz":
+            return {"quiz": self.quiz_for(user)}
         if action == "home":
             if admin:
                 users = await self.hass.auth.async_get_users()
                 return {"admin": True, "profiles": list(self.profiles.values()),
                         "users": [{"id": u.id, "name": u.name or "Gebruiker"} for u in users
                                   if u.is_active and not u.is_admin and not u.system_generated],
-                        "topics": sorted({l["topic"] for l in self.lessons})}
+                        "quiz": self.quiz,
+                        "topics": sorted({l["topic"] for l in self.lessons} | {quiz_topic(q) for q in self.quiz})}
             child = next((p for p in self.profiles.values() if p["user"] == user.id), None)
             return self.view(child) if child else {"unlinked": True}
         async with self.lock:
@@ -127,4 +153,5 @@ class KidsLibrary:
             return {"saved": True} if action in ("create","edit","delete") else self.view(profile)
 
     def view(self, profile):
-        return {"profile": profile, "lessons": available(self.lessons, profile)}
+        return {"profile": profile, "lessons": available(self.lessons, profile),
+                "quiz": self.profile_questions(profile)}
