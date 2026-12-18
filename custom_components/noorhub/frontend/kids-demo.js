@@ -5,8 +5,9 @@ function makeKidsDemoService(lessons) {
     const profiles=JSON.parse(localStorage.getItem(storageKey)||'{}');
     const p=profiles[value.id];
     const visible=profile=>lessons.filter(l=>l.band===profile.band&&profile.topics.includes(l.topic));
-    const view=profile=>({profile,lessons:visible(profile)});
-    if(action==='home')return {admin:true,profiles:Object.values(profiles),users:[],topics:[...new Set(lessons.map(l=>l.topic))]};
+    const quiz=window.noorhubFamilyQuiz||[],topic=q=>q.topic==='sunnah'?'samen':'koran';
+    const view=profile=>({profile,lessons:visible(profile),quiz:quiz.filter(q=>profile.topics.includes(topic(q)))});
+    if(action==='home')return {admin:true,profiles:Object.values(profiles),users:[],quiz,topics:[...new Set([...lessons.map(l=>l.topic),...quiz.map(topic)])]};
     if(action!=='create'&&!p)throw Error('Dit profiel bestaat niet meer.');
     if(action==='view')return view(p);
     if(p&&value.revision!==p.revision)throw Error('Het profiel is gewijzigd. Open het opnieuw.');

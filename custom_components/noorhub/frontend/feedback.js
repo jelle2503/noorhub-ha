@@ -2,12 +2,79 @@ const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const states={open:'Open',answered:'Beantwoord',closed:'Afgehandeld'};
 const errors={rate:'Te veel verzoeken. Probeer het later opnieuw.',invalid:'Controleer de ingevulde velden.',missing:'Deze melding is niet meer beschikbaar.',closed:'Deze melding is afgehandeld.'};
+// Release notes are signed text. Only recognise a bold title and its separator.
+// No remote links, markup or actions are evaluated.
+function changeParts(line){
+ const match=/^\*\*([^*]{1,100})\*\*\s*[-–—]\s*(.+)$/u.exec(line);
+ return match?{title:match[1],body:match[2]}:{title:'',body:line};
+}
+function localizedChanges(notes,locale){
+ const lines=lang=>Array.isArray(notes?.[lang])?notes[lang].filter(s=>typeof s==='string'&&s.trim()):[];
+ const dutch=lines('nl'),english=lines('en'),chosen=lines(locale);
+ // A legacy translation may describe just the first three items. Keep the
+ // matching language and direction for each of the remaining entries.
+ const fallback=english.length&&(dutch.length<=3||english.length>=dutch.length)?'en':'nl';
+ const base=fallback==='en'?english:dutch;
+ const source=chosen.length&&(base.length<=3||chosen.length>=base.length)?chosen:base;
+ return source.map((line,i)=>({
+  text:chosen[i]||line,lang:chosen[i]?locale:fallback,source:dutch[i]||line
+ }));
+}
 const style=`
+.release{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.9rem 0;padding:1rem;border-radius:.9rem;background:var(--nh-card-soft,#e9f1ed);border:1px solid var(--nh-line,#aaa);border-inline-start:4px solid var(--nh-primary,#18483b)}
+.release svg{color:var(--nh-card-primary-ink,inherit);flex-shrink:0}
+.release div{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
+.release small{display:block;margin-top:.25rem}
+.release .changes{flex:1 0 100%;min-width:0;padding-block-start:.7rem;border-top:1px solid var(--nh-line,#aaa)}
+.changes strong{font-size:.92em}
+.changes ul{margin:.45rem 0 0;padding-inline-start:1.2rem;line-height:1.45;font-size:.95em}
+.changes li+li{margin-block-start:.3rem}
+.changes li::marker{color:var(--nh-card-primary-ink,inherit)}
+.changes+.primary{margin-inline-start:auto}
+.release .primary{flex:0 1 auto;min-width:0;white-space:normal}
+.release [role=status]{flex-basis:100%;margin:0}
+.release [role=status]:empty{display:none}
 .list button.unread{background:var(--nh-card-soft,#e9f1ed);border-inline-start:4px solid var(--nh-primary,#18483b)}
 .unread em{color:var(--nh-card-primary-ink,#18483b);font-style:normal;font-weight:650;font-size:.85em}
 :host{color:inherit;font:inherit}dialog{font:inherit;color:var(--nh-card-text,inherit);background:var(--nh-card,#fff);border:1px solid var(--nh-line,#aaa);border-radius:16px;width:min(38rem,94vw);max-height:88dvh;box-sizing:border-box;padding:clamp(1rem,3vw,1.8rem);box-shadow:0 12px 50px #0004}dialog::backdrop{background:#12221ed0}*{box-sizing:border-box}[hidden]{display:none!important}
 header,.actions,.meta{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}header{justify-content:space-between}h2,h3,p{margin:.5rem 0}h2{font-size:1.35rem}.actions{margin:1rem 0}.meta,small{font-size:.84em}.messages{list-style:none;padding:0}.messages li{border-inline-start:3px solid var(--nh-accent,#a58242);padding:.5rem .85rem;margin:.75rem 0}.messages p{white-space:pre-wrap;overflow-wrap:anywhere}
 label{display:grid;gap:.2rem;margin:.8rem 0;font-weight:600}input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{width:100%;background:var(--nh-card,#fff);border:1px solid var(--nh-line,#aaa);border-radius:.5rem;padding:.54rem}textarea{resize:vertical;min-height:6rem}button{background:transparent;border:1px solid var(--nh-line,#aaa);border-radius:.5rem;min-height:40px;padding:.45rem .8rem;cursor:pointer}button:disabled{opacity:.55}button.primary{background:var(--nh-primary,#18483b);color:var(--nh-on-primary,#fff)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}.list{display:grid;gap:.4rem}.list button{display:grid;text-align:start;gap:.15rem;overflow-wrap:anywhere}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:.15rem .8rem}.notice{font-size:.9em}.error{color:var(--nh-danger,#b33)}
+.changes .all-changes{display:flex;align-items:center;gap:.45rem;margin-top:.7rem;font-weight:650;color:var(--nh-card-primary-ink,inherit);border-color:var(--nh-card-line,#aaa)}
+.changes .all-changes[aria-expanded=true]{background:var(--nh-card,transparent)}
+dialog.release-view{padding:0;width:min(912px,96vw);max-width:96vw;max-height:94dvh;border-radius:22px;border-color:var(--nh-card-line,#49546c);border-top:2px solid var(--nh-accent,#ddbd77);background:var(--nh-bg,#f8faf9);color:var(--nh-text,inherit);overflow:hidden;box-shadow:0 20px 96px #0006}
+.release-view[open]{display:flex;flex-direction:column}
+.release-view::backdrop{background:#070e20a3;backdrop-filter:blur(4px)}
+.release-view header{display:block;position:relative;isolation:isolate;padding:22px 28px 0;background:linear-gradient(112deg,color-mix(in srgb,var(--nh-primary,#25365a) 18%,var(--nh-card,#fff)),var(--nh-card,#fff));color:var(--nh-card-text,inherit);border-bottom:1px solid var(--nh-card-line,#49546c)}
+.release-view header::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--art,none) right 10% center/auto 112% no-repeat;opacity:.38;mask-image:linear-gradient(to right,transparent 30%,black 78%)}
+.release-view header small{display:block;padding-inline-end:44px;font-size:.74rem;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--nh-card-accent-ink,inherit)}
+.release-view h2{margin:8px 0 16px;padding-inline-end:44px;font:500 clamp(1.7rem,4vw,2.2rem)/1.14 Georgia,serif}
+.release-view .x{position:absolute;inset-inline-end:18px;top:17px;border-radius:50%;width:40px;height:40px;padding:0;font:22px/1 system-ui;background:var(--nh-card,#fff);border-color:var(--nh-card-line,#aaa)}
+.release-view nav{display:flex;align-items:stretch;gap:clamp(12px,3vw,24px)}
+.release-view nav button{border:0;border-bottom:3px solid transparent;border-radius:0;font-size:.94rem;font-weight:650;padding:7px 0 10px;overflow-wrap:anywhere;min-height:44px;color:var(--nh-card-muted,inherit)}
+.release-view nav [aria-pressed=true]{color:var(--nh-card-accent-ink,inherit);border-color:currentColor}
+.release-view .release-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 26px 26px;scrollbar-width:thin}
+.release-view .release-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.release-view .change-card{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-content:start;align-items:center;gap:8px;overflow-wrap:anywhere;border:1px solid var(--nh-card-line,#aaa);border-radius:15px;background:var(--nh-card,#fff);color:var(--nh-card-text,inherit);padding:16px;text-align:start}
+.change-card svg,.change-card b{color:var(--nh-card-accent-ink,inherit)}
+.change-card span{grid-column:1/-1;font-size:.92rem;line-height:1.5}
+.change-card b{font-size:1.2rem;line-height:1}
+.change-card:dir(rtl) b{transform:rotate(180deg)}
+.release-view button.change-card:hover,.release-view .x:hover{border-color:var(--nh-card-accent-ink,currentColor)}
+.release-view button:focus-visible{outline-offset:-3px}
+.release-view footer{border-top:1px solid var(--nh-line,#aaa);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 26px}
+.release-view footer div{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
+.release-view footer .primary{border:0;border-radius:11px;padding:10px 19px;font-weight:700;min-height:45px;background:var(--nh-action,#18483b);color:var(--nh-on-action,#fff)}
+.release-view footer p{margin:0;font-size:.86em}
+@media(max-width:680px){
+ .release-view header{padding:16px 16px 0}.release-view .release-body,.release-view footer{padding:14px}
+ .release-view .release-grid{grid-template-columns:1fr}.release-view .change-card{padding:14px}
+ .release-view .x{top:12px;inset-inline-end:12px}.release-view nav button{font-size:.86rem}
+ .release-view header::before{opacity:.2}
+}
+@media(max-height:500px){
+ .release-view header{padding-block-start:8px}.release-view header small{display:none}.release-view h2{font-size:1.3rem;margin:5px 0}
+ .release-view footer{padding-block:7px}
+}
 `;
 class NoorHubFeedback extends HTMLElement{
  constructor(){
@@ -25,9 +92,149 @@ class NoorHubFeedback extends HTMLElement{
   this.get('[data-do=close]').setAttribute('aria-label',this.t('Sluiten'));
   this.dialog.showModal();
   if(config.inbox){
+   if(config.mailbox){
+    this.release=document.createElement('section');
+    this.release.className='release';this.release.hidden=true;
+    this.get('main').before(this.release);
+    config.mailbox.updateMailbox();
+   }
+   if(config.reading){
+    const note=document.createElement('button');
+    note.type='button';note.className='primary';note.dataset.do='journey';
+    note.textContent='Quran Journey · '+config.reading.text;
+    this.get('main').before(note);
+   }
    this.show('<div class="actions">'+this.button('new','Nieuwe melding')+this.button('own','Vernieuwen')+'</div>');
    this.listing();
   }else this.compose();
+ }
+ showRelease(item){
+  if(!this.release||!this.dialog.open)return;
+  const content=item&&JSON.stringify([item.key,item.changes,item.previous,this.locale]);
+  this.installing=!!this.mailbox.installing;
+  if(this.releaseKey===content){
+   for(const button of this.shadowRoot.querySelectorAll('[data-do=install-update]')){
+    button.disabled=this.installing;
+    button.textContent=this.t(this.installing?'Even geduld…':'Update installeren');
+   }
+   return;
+  }
+  this.view?.close();
+  this.releaseKey=content;
+  this.releaseItem=item;
+  this.release.hidden=!item;
+  this.release.replaceChildren();
+  if(!item)return;
+  const title=item.restart?'Update geïnstalleerd':'Update beschikbaar';
+  const detail=item.restart?this.caption('Herstart Home Assistant en controleer de nieuwe versie.'):
+   '<bdi>NoorHub '+html(item.version)+'</bdi> · '+this.caption(item.channel==='beta'?'Vroege updates':'Stabiel');
+  this.release.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'+
+   '<div><b>'+this.caption(title)+(item.restart?' · <bdi>'+html(item.version)+'</bdi>':'')+'</b><small>'+detail+'</small></div>'+
+   (item.restart?'':this.button('install-update',this.installing?'Even geduld…':'Update installeren',true))+'<p role="status"></p>';
+  const install=this.release.querySelector('button');
+  if(install&&item.changes.length){
+   const section=document.createElement('section');
+   section.className='changes';
+   const label=document.createElement('strong');
+   label.textContent=this.t('Wat is er nieuw?');
+   const list=document.createElement('ul');
+   list.lang=item.changes[0].lang;
+   list.dir=['ar','ur'].includes(list.lang)?'rtl':'ltr';
+   for(const {text} of item.changes.slice(0,3)){
+    const row=document.createElement('li');
+    const {title,body}=changeParts(text);
+    if(title){
+     const bold=document.createElement('b');
+     bold.textContent=title;
+     row.append(bold,' — ');
+    }
+    row.append(body);
+    list.append(row);
+   }
+   section.append(label,list);
+   if(item.changes.length>3){
+    const more=document.createElement('button');
+    more.type='button';more.className='all-changes';more.dataset.do='all-changes';
+    more.setAttribute('aria-haspopup','dialog');more.setAttribute('aria-expanded','false');
+    more.textContent=this.t('Alle wijzigingen bekijken')+' ('+item.changes.length+')';
+    section.append(more);
+   }
+   install.before(section);
+  }
+  if(install){install.disabled=this.installing;install.dataset.release=item.key;}
+ }
+ openInstalled(config,news){
+  Object.assign(this,config);
+  const changes=localizedChanges(news.notes,this.locale);
+  if(!changes.length)changes.push({text:this.t('Er is geen toelichting bij deze versie.'),lang:this.locale});
+  const prior=news.notes?.previous;
+  this.openChanges({version:this.version,channel:news.channel,changes,
+   prior:prior?.version,previous:localizedChanges(prior,this.locale)});
+ }
+ openChanges(installed=null){
+  const item=installed||this.mailbox.currentUpdate();
+  if(!item||item.restart||!installed&&item.key!==this.releaseItem?.key||this.view?.open)return;
+  const view=this.view=document.createElement('dialog');
+  view.className='release-view';
+  view.setAttribute('aria-labelledby','changes-heading');
+  if(this.releaseArt)view.style.setProperty('--art','url("'+this.releaseArt+'")');
+  view.innerHTML='<header><small></small><h2 id="changes-heading" tabindex="-1" autofocus>'+this.caption('Wat is er nieuw?')+'</h2>'+
+   '<button type="button" class="x" data-do="close-changes" aria-label="'+this.caption('Sluiten')+'">×</button><nav></nav></header>'+
+   '<div class="release-body"><div class="release-grid"></div></div>'+
+   '<footer><div><small></small><p role="status"></p></div>'+(installed?this.button('close-changes','Sluiten',true):this.button('install-update','Update installeren',true))+'</footer>';
+  this.release?.querySelector('.all-changes')?.setAttribute('aria-expanded','true');
+  view.querySelector('header small').textContent=['NoorHub',this.planName,'·',this.t(item.channel==='beta'?'Vroege updates':'Stabiel')].filter(Boolean).join(' ');
+  view.querySelector('footer small').textContent=this.t('Geïnstalleerde versie')+' · '+this.version;
+  if(!installed)view.querySelector('button.primary').dataset.release=item.key;
+  const tabs=view.querySelector('nav');
+  const select=(tab,changes)=>{
+   for(const btn of tabs.children)btn.setAttribute('aria-pressed',String(btn===tab));
+   const grid=view.querySelector('.release-grid');
+   grid.replaceChildren();
+   changes.forEach((change,i)=>{
+    const {title,body}=changeParts(change.text);
+    const link=this.releaseLink?.(changeParts(change.source).title);
+    const card=document.createElement(link?'button':'article');
+    card.className='change-card';
+    card.lang=change.lang;
+    card.dir=['ar','ur'].includes(change.lang)?'rtl':'ltr';
+    card.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+     (link?.icon||'<path d="M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13"/>')+'</svg><strong></strong><span></span>';
+    card.querySelector('strong').textContent=title||this.t('Wijziging')+' '+(i+1);
+    card.querySelector('span').textContent=body;
+    if(link){
+     card.type='button';
+     card.querySelector('strong').insertAdjacentHTML('afterend','<b aria-hidden="true">›</b>');
+     card.onclick=()=>{
+      if(!installed&&(this.installing||this.mailbox.currentUpdate()?.key!==item.key))return;
+      (installed?view:this.dialog).addEventListener('close',link.open,{once:true});
+      view.close();
+      if(!installed)this.dialog.close();
+     };
+    }
+    grid.append(card);
+   });
+   grid.parentElement.scrollTop=0;
+  };
+  const tab=(label,version,entries)=>{
+   const button=document.createElement('button');
+   button.type='button';button.textContent=this.t(label)+' · '+version;
+   button.onclick=()=>select(button,entries);
+   tabs.append(button);
+  };
+  tab(installed?'Geïnstalleerde versie':'Update beschikbaar',item.version,item.changes);
+  if(item.previous.length)tab(installed?'Vorige versie':'Geïnstalleerde versie',installed?item.prior:this.version,item.previous);
+  tabs.firstElementChild.click();
+  view.addEventListener('close',()=>{
+   view.remove();
+   if(installed){this.remove();this.opener?.focus();}
+   if(this.view===view){
+    this.view=null;
+    this.release?.querySelector('.all-changes')?.setAttribute('aria-expanded','false');
+   }
+  },{once:true});
+  this.shadowRoot.append(view);
+  view.showModal();
  }
  note(message,error=false){const n=this.get('.notice');n.textContent=message;n.classList.toggle('error',error);}
  button(action,label,primary=false){return '<button type="button" data-do="'+action+'" class="'+(primary?'primary':'')+'">'+this.caption(label)+'</button>';}
@@ -59,7 +266,7 @@ class NoorHubFeedback extends HTMLElement{
  }
  async listing(page=0){
   await this.run('list',{page},result=>{
-   this.page=page;this.show('<h3>'+this.caption('Mijn meldingen')+'</h3><div class="actions">'+this.button('new','Nieuwe melding')+this.button('refresh-list','Vernieuwen')+'</div><div class="list">'+result.items.map(t=>this.item(t)).join('')+'</div>'+(!result.items.length?'<p>'+this.caption('Nog geen meldingen')+'</p>':'')+'<div class="actions">'+(page?this.button('previous','Vorige'):'')+(result.more?this.button('next','Volgende'):'')+'</div>');
+   this.page=page;this.show('<h3>'+this.caption('Mijn meldingen')+'</h3><div class="actions">'+this.button('new','Nieuwe melding')+this.button('refresh-list','Vernieuwen')+'</div><div class="list">'+result.items.map(t=>this.item(t)).join('')+'</div>'+(!result.items.length&&(!this.release||this.release.hidden)?'<p>'+this.caption('Nog geen meldingen')+'</p>':'')+'<div class="actions">'+(page?this.button('previous','Vorige'):'')+(result.more?this.button('next','Volgende'):'')+'</div>');
   });
  }
  detail(t){
@@ -79,7 +286,14 @@ class NoorHubFeedback extends HTMLElement{
   const button=event.target.closest('button');
   if(!button||button.disabled)return;
   const op=button.dataset.do;
+  if(op==='all-changes'){this.openChanges();return;}
+  if(op==='close-changes'){this.view?.close();return;}
+  if(op==='journey'){this.dialog.close();this.openReading?.();return;}
   if(op==='close'){this.dialog.close();return;}
+  if(op==='install-update'){
+   await this.mailbox.installUpdate(button.dataset.release);
+   return;
+  }
   if(this.busy)return;
   if(button.dataset.notice){
    await this.run('notice',{id:button.dataset.notice},item=>{
@@ -117,6 +331,7 @@ if(!customElements.get('noorhub-feedback'))customElements.define('noorhub-feedba
 export class Mailbox{
  static button=`<button type="button" class="inbox-envelope" data-action="inbox_open"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3.3 6 7.3 6a2.3 2.3 0 0 0 2.8 0l7.3-6"/></svg><span data-mail-count aria-hidden="true" hidden></span></button>`;
  static css=`.inbox-envelope{position:relative;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;border:1px solid var(--nh-line);border-radius:50%;background:var(--nh-card);color:var(--nh-card-muted)}
+.inbox-envelope.has-update{border-color:var(--nh-accent);color:var(--nh-card-primary-ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--nh-accent) 22%,transparent)}
 .inbox-envelope:hover{color:var(--nh-card-primary-ink);border-color:currentColor}
 .inbox-envelope.has-mail{color:var(--nh-on-primary);background:var(--nh-primary);border-color:var(--nh-primary);box-shadow:0 0 0 5px color-mix(in srgb,var(--nh-primary) 14%,transparent)}
 .inbox-envelope [data-mail-count]{position:absolute;inset-block-start:-6px;inset-inline-end:-7px;background:var(--nh-accent);color:var(--nh-on-accent);border:2px solid var(--nh-bg);border-radius:16px;min-width:20px;padding:2px 4px;font:700 11px/1.2 system-ui}
@@ -133,11 +348,73 @@ export class Mailbox{
   clearInterval(this.timer);
   document.removeEventListener('visibilitychange',this.refreshMailbox);
  }
+ // Local release alerts stay independent of the remote feedback service.
+ currentUpdate(){
+  const p=this.host, s=p.data?.system;
+  if(p.demo||!p._hass?.user?.is_admin||!p.profilesUI?.admin||!s||!['stable','beta'].includes(s.channel))return null;
+  const restart=!!s.pending&&s.status==='pending_operator_test';
+  if(!restart&&(s.pending||s.status!=='available'))return null;
+  const version=restart?s.installed_version:s.latest_version;
+  if(!/^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(version)||!p.data.version)return null;
+  const current=p.data.version.split('.').map(Number);
+  const delta=version.split('.').map((part,i)=>Number(part)-current[i]).find(diff=>diff!==0);
+  if(!(delta>0))return null;
+  const notes=(!restart&&s.release_notes)||{};
+  const locale=String(p.locale||'nl').toLowerCase().split(/[-_]/)[0];
+  const changes=localizedChanges(notes,locale);
+  const previous=notes.previous?.version===p.data.version?localizedChanges(notes.previous,locale):[];
+  return {version,channel:s.channel,restart,changes,previous,key:[s.channel,version,restart?'restart':'available'].join('/')};
+ }
+ async installUpdate(key){
+  const item=this.currentUpdate();
+  if(!item||item.restart||key!==item.key||this.installing||this.closed)return;
+  if(!window.confirm('NoorHub '+item.version+' · '+this.translate('Deze versie installeren?')))return;
+  this.installing=true;this.updateMailbox();
+  const p=this.host;
+  let failed=false;
+  try{
+   const state=await p._hass.callWS({type:'noorhub/updates',action:'install',value:{version:item.version,channel:item.channel}});
+   if(!this.closed)p.applyUpdateState(state,true);
+  }catch{
+   failed=true;
+   // The server might have withdrawn the release or changed the rollout.
+   try{
+    const state=await p._hass.callWS({type:'noorhub/updates',action:'status'});
+    if(!this.closed)p.applyUpdateState(state,true);
+   }catch{/* Preserve the message so an offline admin can try again. */}
+  }finally{
+   this.installing=false;this.updateMailbox();
+   if(failed&&!this.closed){
+    const message=this.translate('Installatie mislukt. Controleer opnieuw op updates.');
+    const dialog=p.shadowRoot.querySelector('noorhub-feedback');
+    if(dialog?.release&&!dialog.release.hidden){
+      dialog.release.querySelector('[role=status]').textContent=message;
+      if(dialog.view?.open)dialog.view.querySelector('[role=status]').textContent=message;
+     }
+    else if(dialog?.release)dialog.note(message,true);
+    else p.toast(message,true);
+   }
+  }
+ }
  updateMailbox(){
   const button=this.host.shadowRoot.querySelector('.inbox-envelope');
   if(!button)return;
-  const count=this.mailUnread||0,badge=button.querySelector('[data-mail-count]');
-  const label=this.translate('Berichten')+(count?' · '+this.translate('Ongelezen')+' '+count:'');
+  const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback');
+  dialog?.showRelease?.(item);
+  let unread=false;
+  if(item&&!item.restart){
+   const store='noorhub-update-read:'+this.host._hass.user.id+':'+this.host.data.household.active;
+   const displayed=dialog?.release&&!dialog.release.hidden&&dialog.dialog.open&&!document.hidden;
+   if(displayed)this.seenUpdate=store+item.key;
+   unread=this.seenUpdate!==store+item.key;
+   try{
+    if(displayed)localStorage.setItem(store,item.key);
+    else if(localStorage.getItem(store)===item.key)unread=false;
+   }catch{/* Session-only acknowledgement if storage is disabled. */}
+  }
+  button.classList.toggle('has-update',!!item&&!item.restart);
+  const count=(this.mailUnread||0)+(this.host.journey?.reminder?.unread?1:0)+(unread?1:0),badge=button.querySelector('[data-mail-count]');
+  const label=this.translate('Berichten')+(item?' · '+this.translate(item.restart?'Update geïnstalleerd':'Update beschikbaar')+' '+item.version:'')+(count?' · '+this.translate('Ongelezen')+' '+count:'');
   button.title=label;
   button.setAttribute('aria-label',label);
   button.classList.toggle('has-mail',count>0);
@@ -156,6 +433,7 @@ export class Mailbox{
  }
  refreshMailbox=async()=>{
   if(this.closed||!this.host.isConnected||document.hidden||this.mailPending)return;
+  this.updateMailbox();
   this.mailPending=true;
   try{await this.feedbackRequest('unread',{});}
   catch{ /* Keep the last known count while the support service is offline. */ }

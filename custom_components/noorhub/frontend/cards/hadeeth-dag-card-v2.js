@@ -104,8 +104,9 @@ class HadeethDagCard extends HTMLElement {
     let text=entry.hadith_text, actual='nl', mark=version;
     if(language==='ar'){text='';actual='ar';}
     else if(language!=='nl'){
-      const pack=await customElements.get('noorhub-hadith-library').wallEntry(language,entry.id);
-      if(pack){text=pack.entry.hadith_text;actual=language;mark=pack.version;}
+      const pack=await customElements.get('noorhub-hadith-library').reading(language,entry.id);
+      if(pack){text=pack.entry.hadith_text;actual=pack.language;mark=pack.version;}
+      else {text='';actual='ar';mark=window.NoorHubI18n?.tr('Vertaling niet beschikbaar')||'—';}
     }
     const arabic=entry.hadith_text_ar;
     return {arabic,text,language:actual,roman:phonetic?window.NoorHubReading.read(arabic)?.text:'',reference:'HadeethEnc · '+entry.id,credit:mark+' · '+actual.toUpperCase()};

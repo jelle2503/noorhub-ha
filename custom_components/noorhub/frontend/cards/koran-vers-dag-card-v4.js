@@ -19,31 +19,11 @@ function dayNumber(now) {
   return Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))/86400000;
 }
 
-const nurOrigin = 'https://www.ensarunnur.com';
+// The panel supplies tafsir services to the browser demo and Home Assistant.
 
-function readNurTafsir(html, verse) {
-  const parsed = document.createElement('template');
-  parsed.innerHTML = html;
-  const body = parsed.content.querySelector(`article[data-vers="${verse}"] .vers-uitleg-body`);
-  if (!body) return [];
-  const passages = [];
-  for (const paragraph of body.querySelectorAll('p.eyebrow')) {
-    if (paragraph.textContent.trim() !== 'In heldere taal') continue;
-    const text = paragraph.nextElementSibling?.textContent.trim();
-    if (text) passages.push({heading:'In heldere taal',text});
-  }
-  for (const paragraph of body.querySelectorAll('p[lang="nl"]')) {
-    const text = paragraph.textContent.trim();
-    if (!text || passages.some(item => item.text === text)) continue;
-    const heading = paragraph.parentElement.querySelector('p.font-display')?.textContent.trim();
-    passages.push({heading,text});
-  }
-  return passages;
-}
-
-function misharyAudioUrl(chapter,verse) {
+function verseAudioUrl(chapter,verse,reciter='Alafasy_128kbps') {
   const digits = number => String(number).padStart(3,'0');
-  return 'https://everyayah.com/data/Alafasy_128kbps/'+digits(chapter)+digits(verse)+'.mp3';
+  return 'https://everyayah.com/data/'+reciter+'/'+digits(chapter)+digits(verse)+'.mp3';
 }
 
 class KoranVersDagCard extends HTMLElement {
@@ -72,9 +52,16 @@ class KoranVersDagCard extends HTMLElement {
           line-height:1.5; white-space:pre-wrap; }
         details { margin-top:14px; border-top:1px solid var(--nh-card-line,#ffffff25); padding-top:12px; }
         summary { cursor:pointer; color:var(--nh-card-accent-ink,#ead29c); font-weight:600; }
-        .detail-text, #tafsirBody p { margin-top:8px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
-        #tafsirBody section + section { margin-top:14px; }
-        #tafsirBody h3 { margin:10px 0 0; color:var(--nh-card-accent-ink,#ead29c); font-size:14px; }
+        .detail-text { margin-top:8px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+        #tafsir .attribution {display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;
+          margin:13px 0 7px;font-size:14px;font-weight:600}
+        #tafsirRange {font-size:13px;color:var(--nh-card-accent-ink,#ead29c);font-variant-numeric:tabular-nums}
+        #tafsirBody {max-height:65vh;overflow-y:auto;padding-inline-end:6px;line-height:1.7;font-size:1rem;text-align:start;overflow-wrap:anywhere;white-space:pre-line}
+        #tafsirBody:dir(rtl) {font-size:1.12rem;line-height:2}
+        #tafsirBody p,#tafsirBody blockquote {margin:.75em 0;white-space:pre-line;font:inherit;text-align:start}
+        #tafsirBody h4 {font-size:1.03em;line-height:1.4;margin:1.15em 0 .45em;color:var(--nh-card-accent-ink,#ead29c)}
+        #tafsirStatus:not(:empty) {font-size:14px;line-height:1.5;margin:10px 0}
+        #tafsirLink {display:block;width:fit-content;margin-top:12px;overflow-wrap:anywhere;font-size:12px}
         .recitation { margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
         .recitation label { display:grid; gap:4px; width:100%; max-width:320px; font-size:13px; color:var(--nh-card-muted,#c5dacd); }
         .recitation select { min-height:38px; padding:6px 8px; border:1px solid var(--nh-card-line,#7a9a89);
@@ -98,50 +85,38 @@ class KoranVersDagCard extends HTMLElement {
             <p class="verse-arabic" id="arabic" lang="ar" dir="rtl"></p><div id="romanLine" hidden><p id="roman" lang="ar-Latn" dir="ltr" data-i18n-skip></p><small><a href="https://quran-json.risanb.com/#transliteration" target="_blank" rel="noopener noreferrer">Quran JSON</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></small></div><blockquote id="text"></blockquote><p class="reference" id="reference"></p>
           </div>
           <details id="details"><summary>Voetnoten bij de vertaling</summary><p class="detail-text" id="explanation"></p></details>
-          <details id="tafsir"><summary>Nederlandse tafsir · NÛR</summary><p id="tafsirStatus" role="status"></p><div id="tafsirBody"></div></details>
+          <details id="tafsir" data-i18n-skip>
+            <summary id="tafsirTitle"></summary>
+            <div class="attribution"><bdi id="tafsirName"></bdi><span id="tafsirRange" dir="ltr"></span></div>
+            <p id="tafsirStatus" role="status"></p>
+            <div id="tafsirBody" role="region" aria-labelledby="tafsirName" tabindex="0"></div>
+            <button type="button" class="secondary" id="tafsirRetry" hidden></button>
+            <a id="tafsirLink" target="_blank" rel="noopener noreferrer" dir="ltr"></a>
+          </details>
         </article>
         <div class="recitation">
           <label>Afspelen op<select id="output"><option value="local">Dit apparaat</option></select></label>
+          <div class="verse-reciter"><span id="reciterName">Mishary Rashid Alafasy</span>
+            <button type="button" class="icon-btn" id="favorite" hidden></button>
+            <button type="button" class="icon-btn" id="libraryToggle" hidden></button>
+          </div>
           <button id="listen" class="secondary">▶ Speel vers af</button>
-          <span>Mishary Rashid Alafasy</span>
           <span id="audioStatus" role="status"></span>
           <audio id="audio" preload="none" hidden></audio>
         </div>
+        <section id="library" hidden></section>
         <div class="buttons">
           <button id="another">Nieuw vers</button>
           <button class="secondary" id="daily" hidden>Vers van vandaag</button>
         </div>
-        <form id="practiceForm" hidden>
-          <label><span data-hifz-label="Soera"></span> <select id="chapter"></select></label>
-          <label><span data-hifz-label="Eerste vers"></span> <input id="firstVerse" type="number" min="1" required></label>
-          <label><span data-hifz-label="Laatste vers"></span> <input id="lastVerse" type="number" min="1" required></label>
-          <label><span data-hifz-label="Herhalen"></span> <select id="repeatMode"><option value="verse" data-hifz-label="Per vers"></option><option value="range" data-hifz-label="Hele versbereik"></option></select></label>
-          <label><span data-hifz-label="Aantal herhalingen"></span> <input id="repeatVerse" type="number" min="1" max="20" required></label>
-          <label><span data-hifz-label="Pauze in seconden"></span> <input id="pauseVerse" type="number" min="0" max="30" required></label>
-          <button type="submit" data-hifz-label="Oefenen op dit apparaat"></button>
-          <button id="endPractice" type="button" class="secondary" data-hifz-label="Stop"></button>
-          <span>Mishary Rashid Alafasy · EveryAyah</span>
-          <output id="practiceStatus" aria-live="polite"></output>
-        </form>
-        <div id="library" hidden>
-          <button class="secondary" id="favorite"></button>
-          <select id="savedVerses"></select>
-          <button class="secondary" id="studio">Open in Quran Studio</button>
-        </div>
         <footer><span>QuranEnc.com</span><span id="version"></span></footer>
       </main></ha-card>`;
     this.ui = Object.fromEntries([...this.shadowRoot.querySelectorAll('[id]')].map(el => [el.id,el]));
-    this.ui.favorite.addEventListener('click', async () => {
-      const id = this.verseId();
-      this.ui.favorite.disabled = true;
-      try { await this.library.save(id, !this.favorites.includes(id)); }
-      finally { this.ui.favorite.disabled = false; }
+    this.ui.tafsir.addEventListener('toggle',()=>{
+      if(this.ui.tafsir.open)this.loadTafsir();
+      else if(this.tafsirRequest)this.resetTafsir();
     });
-    this.ui.savedVerses.addEventListener('change', () => this.openVerse(this.ui.savedVerses.value));
-    this.ui.studio.addEventListener('click', () => this.library.openStudio(this.verseId()));
-    this.ui.tafsir.addEventListener('toggle', () => {
-      if (this.ui.tafsir.open) this.loadTafsir();
-    });
+    this.ui.tafsirRetry.addEventListener('click',()=>this.loadTafsir());
     this.audioGeneration = 0;
     this.ui.output.addEventListener('change', () => this.resetAudio());
     this.ui.listen.addEventListener('click', () => {
@@ -166,26 +141,53 @@ class KoranVersDagCard extends HTMLElement {
   setConfig(config) {
     this.ui.title.textContent = config.title ?? 'Koranvers van de dag';
     this.language=config.language || "nl";
+    this.tafsirChoice=config.tafsirChoice;
+    const reciter=Object.hasOwn(config.reciters||{},config.reciter)?config.reciter:'Alafasy_128kbps';
+    if(this.reciter&&reciter!==this.reciter)this.resetAudio();
+    this.reciter=reciter;
+    this.ui.reciterName.textContent=config.reciters?.[reciter]||'Mishary Rashid Alafasy';
+    this.tafsir=config.tafsir;
     this.phonetic=config.phonetic===true;
     const banner=this.shadowRoot.querySelector('header [lang=ar]');
     if(banner)window.NoorHubReading?.after(banner,config.phonetic,banner.textContent,'Al-Qurʾān');
-    this.library = config.library;
-    this.favorites = [];
-    this.updateDay();
-    if (config.practice) this.setupPractice(config.practice);
+    if(config.RecitationPlayer&&!this.wave){
+      this.wave=new config.RecitationPlayer(this.ui,config.translate);
+      this.ui.stop.onclick=()=>{this.resetAudio();this.ui.listen.focus({preventScroll:true});};
+      this.ui.audio.addEventListener('ended',()=>this.advanceVerse());
+      this.ui.audio.addEventListener('playing',()=>config.trackListening?.(this.ui.audio));
+    }
+    if(config.RecitationLibrary&&config.library){
+      this.collections??=new config.RecitationLibrary(this.ui,{
+        t:config.translate,read:config.library,save:config.saveLibrary,
+        current:()=>this.verseId(),
+        resolve:ref=>({title:names[Number(ref.split(':')[0])]+' · '+ref,sub:this.ui.reciterName.textContent}),
+        openVerse:ref=>this.openVerse(ref),play:list=>this.playVerseList(list),
+        position:id=>this.verseId()===id&&this.ui.audio.hasAttribute('src')?this.ui.audio.currentTime:null
+      });
+    }
+    this.practice = config.practice;
+    if (this.practice) this.practice.mount(this, names);
+    else this.updateDay();
     if (config.verse) this.openVerse(config.verse);
     this.updateLibrary();
   }
 
   static dailyIndex(day){return ((day*365%collection.length)+collection.length)%collection.length;}
   static async wallReading(day,language,phonetic){
-    const [chapter,verse,arabic,dutch]=collection[this.dailyIndex(day)];
+    return this.journeyReading(this.dailyIndex(day),language,phonetic);
+  }
+  static async journeyReading(index,language,phonetic){
+    const [chapter,verse,arabic,dutch]=collection[index];
     let text=language==='nl'?dutch:'', credit='QuranEnc · Nederlands Islamitisch Centrum · '+version;
     if(language!=='nl'&&language!=='ar'){
-      const {rows,edition}=await this.translationEdition(language);
-      const row=rows[chapter]?.[verse-1];
-      if(row?.verse!==verse||row.chapter!==chapter||edition.language!==language)throw Error('QuranEnc');
-      text=row.text;credit='QuranEnc · '+edition.title+' · '+edition.version;
+      const match=await this.translatedVerse(language,chapter,verse);
+      if(match){
+        const {row,edition}=match;
+        language=edition.language;
+        text=row.text;credit='QuranEnc · '+language.toUpperCase()+' · '+edition.title+' · '+edition.version;
+      }else{
+        language='ar';credit=window.NoorHubI18n?.tr('Vertaling niet beschikbaar')||'QuranEnc';
+      }
     }else if(language==='ar')credit='QuranEnc';
     const roman=phonetic?(await this.romanRows())[chapter-1]?.[verse-1]:'';
     return {arabic,text,roman,language,reference:names[chapter]+' · '+chapter+':'+verse,credit};
@@ -202,6 +204,19 @@ class KoranVersDagCard extends HTMLElement {
       }
       return KoranVersDagCard.romanEdition;
   }
+  static async translatedVerse(language,chapter,verse){
+    for(const code of new Set([language.split(/[-_]/)[0].toLowerCase(),'en'])){
+      if(!['en','fr','de','tr','es','id','ur'].includes(code))continue;
+      try{
+        const {rows,edition}=await this.translationEdition(code);
+        const row=rows[chapter]?.[verse-1];
+        if(row?.verse===Number(verse)&&row.chapter===Number(chapter)&&row.text?.trim()&&edition.language===code)
+          return {row,edition};
+      }catch{/* Only the same verse in a bundled edition may be substituted. */}
+    }
+    return null;
+  }
+
   static translationEdition(language){
       const cache=KoranVersDagCard.editions??=new Map();
       if(!cache.has(language)){
@@ -237,116 +252,35 @@ class KoranVersDagCard extends HTMLElement {
 
   verseId() { return collection[this.currentIndex].slice(0, 2).join(':'); }
 
-  setupPractice(config) {
-    const ui = this.ui;
-    this.practice = config;
-    const range = config.range || {chapter:1,start:1,end:1,cursor:1,repeats:1,pause:0};
-    ui.practiceForm.hidden = false;
-    ui.another.parentElement.hidden = true;
-    ui.output.closest('.recitation').hidden = true;
-    this.shadowRoot.querySelectorAll('[data-hifz-label]').forEach(el => {
-      el.textContent = window.NoorHubI18n?.tr(el.dataset.hifzLabel) || el.dataset.hifzLabel;
-    });
-    ui.chapter.replaceChildren(...Object.entries(names).map(([id,name]) => new Option(id+' · '+name,id)));
-    ui.chapter.value = String(range.chapter);
-    ui.firstVerse.value = range.start; ui.lastVerse.value = range.end;
-    ui.repeatVerse.value = range.repeats; ui.pauseVerse.value = range.pause;
-    ui.repeatMode.value = range.mode || 'verse';
-    this.practiceIteration = range.iteration || 1;
-    this.practiceCursor = range.cursor;
-    this.openVerse(range.chapter+':'+range.cursor);
-    const limits = () => {
-      const max = collection.filter(row => row[0] === Number(ui.chapter.value)).length;
-      ui.firstVerse.max = max; ui.lastVerse.max = max; ui.lastVerse.min = ui.firstVerse.value || '1';
-    };
-    limits();
-    ui.practiceForm.oninput = () => {
-      this.stopPractice();
-      this.practiceIteration = 1;
-      this.practiceCursor = Number(ui.firstVerse.value);
-      limits();
-    };
-    ui.endPractice.onclick = () => this.stopPractice();
-    ui.practiceForm.onsubmit = async event => {
-      event.preventDefault();
-      if (!ui.practiceForm.reportValidity()) return;
-      this.stopPractice();
-      const session = this.practiceGeneration;
-      const range = {chapter:Number(ui.chapter.value),start:Number(ui.firstVerse.value),end:Number(ui.lastVerse.value),
-        repeats:Number(ui.repeatVerse.value),pause:Number(ui.pauseVerse.value),mode:ui.repeatMode.value,
-        iteration:this.practiceIteration,cursor:this.practiceCursor};
-      const play = async () => {
-        if (session !== this.practiceGeneration || !this.isConnected) return;
-        const audio = new Audio(misharyAudioUrl(range.chapter, range.cursor));
-        this.practiceAudio = audio;
-        ui.practiceStatus.textContent = range.cursor+' · '+range.iteration+' / '+range.repeats;
-        audio.onerror = () => {
-          if (session === this.practiceGeneration) {
-            this.stopPractice();
-            ui.practiceStatus.textContent = window.NoorHubI18n?.tr('Audio niet beschikbaar') || 'Audio niet beschikbaar';
-          }
-        };
-        audio.onended = async () => {
-          if (session !== this.practiceGeneration) return;
-          const finished = range.cursor === range.end && range.iteration === range.repeats;
-          if (finished) {
-            range.cursor = range.start;
-            range.iteration = 1;
-          } else if (range.mode === 'range') {
-            if (range.cursor === range.end) { range.cursor = range.start; range.iteration++; }
-            else range.cursor++;
-          } else if (range.iteration < range.repeats) range.iteration++;
-          else { range.cursor++; range.iteration = 1; }
-          if (!await this.practice.save({...range}) || session !== this.practiceGeneration) return;
-          this.practiceCursor = range.cursor;
-          this.practiceIteration = range.iteration;
-          this.openVerse(range.chapter+':'+range.cursor);
-          if (finished) { this.stopPractice(); return; }
-          this.practiceTimer = setTimeout(play, range.pause*1000);
-        };
-        try { await audio.play(); } catch { audio.onerror?.(); }
-      };
-      if (!await this.practice.save({...range}) || session !== this.practiceGeneration) return;
-      this.openVerse(range.chapter+':'+range.cursor);
-      await play();
-    };
-  }
-
-  stopPractice() {
-    this.practiceGeneration = (this.practiceGeneration || 0) + 1;
-    clearTimeout(this.practiceTimer);
-    if (this.practiceAudio) {
-      this.practiceAudio.onended = this.practiceAudio.onerror = null;
-      this.practiceAudio.pause();
-      this.practiceAudio = null;
-    }
-    this.ui.practiceStatus.textContent = '';
-  }
-
   openVerse(id) {
     const index = collection.findIndex(row => row[0]+':'+row[1] === id);
     if (index >= 0) { this.currentIndex = index; this.render(); }
   }
 
-  setFavorites(values) {
-    if (JSON.stringify(this.favorites) === JSON.stringify(values)) return;
-    this.favorites = [...values];
-    this.updateLibrary();
+  updateLibrary() {
+    if(this.currentIndex!==undefined)this.collections?.render();
   }
 
-  updateLibrary() {
-    if (!this.library || this.currentIndex === undefined) return;
-    const t = text => window.NoorHubI18n?.tr(text) || text;
-    const id = this.verseId(), saved = this.favorites.includes(id);
-    this.ui.library.hidden = false;
-    this.ui.favorite.textContent = t(saved ? 'Favoriet verwijderen' : 'Favoriet opslaan');
-    this.ui.favorite.setAttribute('aria-pressed', String(saved));
-    this.ui.studio.hidden = !this.library.openStudio;
-    this.ui.studio.textContent = t('Open in Quran Studio');
-    const label = t('Opgeslagen verzen');
-    this.ui.savedVerses.setAttribute('aria-label', label);
-    this.ui.savedVerses.replaceChildren(new Option(label, ''), ...this.favorites.map(ref => new Option(ref, ref)));
-    this.ui.savedVerses.value = saved ? id : '';
+  async playVerseList(list) {
+    this.openVerse(list.cursor);
+    if(this.ui.output.value!=='local')return this.playOnSpeaker();
+    const generation=this.audioGeneration;
+    this.queue={name:list.name,ref:list.cursor};
+    await this.toggleAudio();
+    if(generation===this.audioGeneration&&list.seconds&&this.ui.audio.readyState){
+      this.ui.audio.currentTime=Math.min(list.seconds,this.ui.audio.duration||list.seconds);
+    }
+  }
+
+  async advanceVerse() {
+    const current=this.queue;
+    this.queue=null;
+    if(!current||!this.isConnected||this.ui.output.value!=='local')return;
+    const library=this.collections;
+    const list=library.read().lists.find(row=>row.name===current.name);
+    if(!list||list.cursor!==current.ref)return;
+    const next=list.tracks[list.tracks.indexOf(current.ref)+1];
+    if(next)await library.change('resume',next,current.name);
   }
 
   set hass(hass) {
@@ -387,15 +321,15 @@ class KoranVersDagCard extends HTMLElement {
   }
   disconnectedCallback() {
     this.translationRequest?.abort();
-    this.stopPractice();
+    this.practice?.stop();
     clearInterval(this.interval);
     this.resetAudio();
-    this.tafsirRequest?.abort();
+    this.resetTafsir();
     document.removeEventListener('visibilitychange',this.onVisibility);
   }
 
   updateDay(now = Date.now()) {
-    if (this.practice) return;
+    if (this.practice) return this.practice.refreshDay();
     const day = dayNumber(now);
     if (this.day === day) return;
     this.day = day;
@@ -414,6 +348,7 @@ class KoranVersDagCard extends HTMLElement {
   }
 
   resetAudio() {
+    this.queue=null;
     this.audioGeneration++;
     this.ui.audio.pause();
     this.ui.audio.removeAttribute('src');
@@ -429,6 +364,7 @@ class KoranVersDagCard extends HTMLElement {
     const speaker = this._hass?.states[output.value];
     listen.disabled = !local && (Boolean(this.speakerRequest) || !speaker ||
       ['unavailable','unknown'].includes(speaker.state));
+    if(this.wave)return this.wave.verse();
     listen.textContent = playing ? '❚❚ Pauzeren' : '▶ Speel vers af';
   }
 
@@ -443,7 +379,7 @@ class KoranVersDagCard extends HTMLElement {
     const stillSelected = () => request.generation === this.audioGeneration && entity === this.ui.output.value;
     try {
       await this._hass.callService('media_player','play_media',{
-        media_content_id:misharyAudioUrl(chapter,verse),
+        media_content_id:verseAudioUrl(chapter,verse,this.reciter),
         media_content_type:'audio/mpeg',
       },{entity_id:entity});
       if (stillSelected()) this.ui.audioStatus.textContent = 'Afspeelopdracht verstuurd.';
@@ -463,7 +399,7 @@ class KoranVersDagCard extends HTMLElement {
       this.updateListenButton();
       return;
     }
-    const url = misharyAudioUrl(chapter,verse);
+    const url = verseAudioUrl(chapter,verse,this.reciter);
     if (audio.src !== url) audio.src = url;
     if (audio.ended) audio.currentTime = 0;
     const generation = ++this.audioGeneration;
@@ -481,42 +417,70 @@ class KoranVersDagCard extends HTMLElement {
     }
   }
 
+  resetTafsir() {
+    this.tafsirRequest?.abort();
+    this.tafsirRequest=undefined;
+    this.tafsirLoaded=false;
+    const {ui}=this;
+    ui.tafsir.open=false;
+    ui.tafsirBody.replaceChildren();
+    ui.tafsirStatus.textContent='';
+    ui.tafsirRetry.hidden=true;
+    ui.tafsirBody.removeAttribute('aria-busy');
+  }
+
+  async renderTafsir(chapter,verse) {
+    this.resetTafsir();
+    const {ui}=this;
+    // Standalone card outside the panel. Ignore a late import for a previous verse.
+    if(!this.tafsir){
+      const index=this.currentIndex;
+      ui.tafsir.hidden=true;
+      try{this.tafsir=await import('../tafsir.js');}catch{return;}
+      if(index!==this.currentIndex)return;
+    }
+    ui.tafsir.hidden=false;
+    const language=this.language||'nl';
+    const source=this.source=this.tafsir.tafsirSource(language,this.tafsirChoice,chapter,verse);
+    const label=new Intl.DisplayNames([language],{type:'language'}).of(source.lang);
+    const t=key=>window.NoorHubI18n?.tr(key)||key;
+    ui.tafsirTitle.textContent=t('Tafsir')+' · '+label;
+    ui.tafsirName.textContent=source.name;
+    ui.tafsirName.lang=source.lang;
+    ui.tafsirRange.textContent=source.key;
+    ui.tafsirLink.href=source.href;
+    ui.tafsirLink.textContent=source.site+' ↗';
+    ui.tafsirLink.hreflang=source.lang;
+    ui.tafsirRetry.textContent=t('Opnieuw proberen');
+    ui.tafsirBody.lang=source.lang;
+    ui.tafsirBody.dir=['ar','ur'].includes(source.lang)?'rtl':'ltr';
+  }
+
   async loadTafsir() {
-    if (this.tafsirLoaded || this.tafsirRequest) return;
-    const [chapter,verse] = collection[this.currentIndex];
-    const request = new AbortController();
-    this.tafsirRequest = request;
-    this.ui.tafsirStatus.textContent = 'Tafsir wordt geladen…';
+    const {ui,source}=this;
+    if(!source||!this.isConnected||!ui.tafsir.open||this.tafsirLoaded||this.tafsirRequest)return;
+    const request=this.tafsirRequest=new AbortController();
+    const t=key=>window.NoorHubI18n?.tr(key)||key;
+    ui.tafsirStatus.textContent=t('Tafsir wordt geladen…');
+    ui.tafsirBody.setAttribute('aria-busy','true');
+    ui.tafsirRetry.hidden=true;
     try {
-      const response = await fetch(`${nurOrigin}/surah/${chapter}`,{
-        signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)]),
-        credentials:'omit',
-        referrerPolicy:'no-referrer',
-      });
-      if (!response.ok) throw new Error('NÛR: HTTP '+response.status);
-      const html = await response.text();
-      if (this.tafsirRequest !== request || request.signal.aborted) return;
-      const passages = readNurTafsir(html,verse);
-      this.ui.tafsirBody.replaceChildren(...passages.map(({heading,text}) => {
-        const section = document.createElement('section');
-        if (heading) {
-          const title = document.createElement('h3');
-          title.textContent = heading;
-          section.append(title);
-        }
-        const paragraph = document.createElement('p');
-        paragraph.textContent = text;
-        section.append(paragraph);
-        return section;
-      }));
-      this.ui.tafsirStatus.textContent = passages.length ? '' : 'NÛR biedt voor dit vers nog geen Nederlandse tafsir.';
-      this.tafsirLoaded = true;
+      const {passage,body}=await this.tafsir.fetchTafsir(source,request.signal);
+      if(this.tafsirRequest!==request||source!==this.source||!ui.tafsir.open)return;
+      ui.tafsirBody.replaceChildren(body);
+      ui.tafsirBody.scrollTop=0;
+      ui.tafsirRange.textContent=passage;
+      ui.tafsirStatus.textContent='';
+      this.tafsirLoaded=true;
     } catch {
-      if (!request.signal.aborted && this.tafsirRequest === request) {
-        this.ui.tafsirStatus.textContent = 'Tafsir kon niet worden geladen. Klap het onderdeel dicht en open het opnieuw om het nog eens te proberen.';
-      }
+      if(this.tafsirRequest!==request||request.signal.aborted)return;
+      ui.tafsirStatus.textContent=t('De uitleg kon niet worden geladen. Probeer het opnieuw of open de bron.');
+      ui.tafsirRetry.hidden=false;
     } finally {
-      if (this.tafsirRequest === request) this.tafsirRequest = undefined;
+      if(this.tafsirRequest===request){
+        this.tafsirRequest=undefined;
+        ui.tafsirBody.removeAttribute('aria-busy');
+      }
     }
   }
 
@@ -529,16 +493,16 @@ class KoranVersDagCard extends HTMLElement {
     ui.explanation.textContent='';ui.details.hidden=true;
     ui.version.textContent='QuranEnc · '+language.toUpperCase();
     try {
-      const {rows,edition}=await KoranVersDagCard.translationEdition(language);
+      const match=await KoranVersDagCard.translatedVerse(language,chapter,verse);
       if(this.translationRequest!==request||request.signal.aborted)return;
-      const row=rows[chapter]?.[verse-1];
-      if(!row||row.verse!==Number(verse)||row.chapter!==Number(chapter)||!row.text||edition.language!==language)throw Error('QuranEnc');
-      ui.text.textContent=row.text;ui.text.lang=language;
-      ui.explanation.textContent=row.footnotes||'';ui.explanation.lang=language;
+      if(!match)throw Error('QuranEnc');
+      const {row,edition}=match;
+      ui.text.textContent=row.text;ui.text.lang=edition.language;
+      ui.explanation.textContent=row.footnotes||'';ui.explanation.lang=edition.language;
       ui.details.hidden=!row.footnotes;
       const credit=document.createElement('a');
       credit.href=edition.browse_url;credit.target='_blank';credit.rel='noopener noreferrer';
-      credit.textContent=edition.title+' · '+edition.version;
+      credit.textContent=(edition.language!==language?'English · ':'')+edition.title+' · '+edition.version;
       ui.version.replaceChildren(credit);
     } catch(error) {
       if(!request.signal.aborted && this.translationRequest===request)ui.text.textContent=t('Vertaling niet beschikbaar')+' ('+language.toUpperCase()+')';
@@ -549,12 +513,6 @@ class KoranVersDagCard extends HTMLElement {
     const {ui} = this;
     this.translationRequest?.abort();
     this.resetAudio();
-    this.tafsirRequest?.abort();
-    this.tafsirRequest = undefined;
-    this.tafsirLoaded = false;
-    ui.tafsir.open = false;
-    ui.tafsirStatus.textContent = '';
-    ui.tafsirBody.replaceChildren();
     const [chapter,verse,arabic,translation,notes] = collection[this.currentIndex];
     ui.arabic.textContent = arabic;
     this.showRoman(chapter,verse);
@@ -566,14 +524,7 @@ class KoranVersDagCard extends HTMLElement {
     ui.daily.hidden = this.currentIndex === this.dailyIndex;
     ui.version.textContent = ' · Nederlands Islamitisch Centrum · '+version;
     const dutch=!this.language||this.language==="nl";
-    ui.tafsir.hidden=!dutch;
-    let availability=this.shadowRoot.getElementById('tafsir-availability');
-    if(!availability){
-      availability=document.createElement('small');availability.id='tafsir-availability';
-      ui.tafsir.after(availability);
-    }
-    availability.hidden=dutch;
-    availability.textContent=dutch?'':(window.NoorHubI18n?.tr('Geen tafsir beschikbaar',this.language)||'Geen tafsir beschikbaar')+' ('+this.language.toUpperCase()+')';
+    this.renderTafsir(chapter,verse);
     if(!dutch && this.language!=='ar')this.loadTranslation(chapter,verse);
     if(this.language==='ar'){ui.text.textContent='';ui.explanation.textContent='';ui.details.hidden=true;ui.version.textContent='القرآن الكريم';}
     this.updateLibrary();

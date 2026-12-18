@@ -6,10 +6,15 @@ def load_editions(root):
     def optional(path, default):
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
 
+    def common_guide(kind):
+        # A draft collection must never implicitly choose a variant for a reader.
+        editions = optional(root / f"{kind}.nl.json", {})
+        return {"general": editions["general"]} if "general" in editions else {}
+
     entries = optional(root / "frontend" / "dua-sources.json", {}).get("entries", [])
     return {"adhkar": [entry for entry in entries if entry.get("adhkar")],
-            "wudu": optional(root / "wudu.nl.json", {}),
-            "salah": optional(root / "salah.nl.json", {})}
+            "wudu": common_guide("wudu"),
+            "salah": common_guide("salah")}
 
 
 def index_passages(data):

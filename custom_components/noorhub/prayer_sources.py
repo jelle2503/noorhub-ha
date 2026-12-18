@@ -17,14 +17,15 @@ def ipt_events(now, sensors, windows=(), previous=()):
             start=stamp.astimezone(timezone.utc)
             events[name,day]={"name":name,"start":start.isoformat(),"iqama":None}
     for row in windows:
-        add(str(row.get("summary","")).strip().lower(),row.get("start"))
+        if isinstance(row,dict):
+            add(str(row.get("summary","")).strip().lower(),row.get("start"))
     for key,name in SENSOR_NAMES.items():
         stamp=timestamp(sensors.get(key))
         if stamp and stamp.astimezone(now.tzinfo).date()==today:
             add(name,sensors[key])
     if sensors.get("next_prayer") in PRAYERS:
         add(sensors["next_prayer"],sensors.get("next_prayer_starts"))
-    if not any(day>=today for _,day in events): return []
+    if not any(day>=today and name in PRAYERS for name,day in events): return []
     for row in previous:
         stamp=timestamp(row["start"])
         if row["name"]=="maghrib" and stamp and stamp.astimezone(now.tzinfo).date()==today-timedelta(days=1):

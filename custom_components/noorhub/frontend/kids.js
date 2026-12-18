@@ -1,4 +1,5 @@
 import './arabic-reading.js';
+import './family-quiz.js';
 const KIDS_BANDS = {'4-6':'4–6 jaar · Samen lezen','7-9':'7–9 jaar · Zelf ontdekken','10-12':'10–12 jaar · Toepassen','13-16':'13–16 jaar · Verdiepen'};
 const KIDS_TOPICS = {letters:'Arabische letters',samen:'Samen leven',sierah:'Sierah',koran:'Koran',dua:'Dua en dhikr'};
 const escapeKids = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,7 +32,7 @@ class NoorHubKids extends HTMLElement {
   disconnectedCallback(){this.clearSession();}
   clearSession(){
     this.session++;this.stopSpeech();this.loaded=false;this.loading=false;this.busy=false;
-    this.home=null;this.profile=null;this.lessons=[];this.formProfile=null;this.feedback='';this.notice='';this.mode='home';
+    this.home=null;this.profile=null;this.quiz=[];this.lessons=[];this.formProfile=null;this.feedback='';this.notice='';this.mode='home';
     this.render();
   }
   get storageKey(){return 'noorhub-kids-last-'+(this._hass?.user?.id||'demo');}
@@ -45,7 +46,7 @@ class NoorHubKids extends HTMLElement {
     const session=this.session;
     this.loading=true;this.notice='';
     try{
-      this.home=await this.request('home');this.loaded=true;this.mode='home';this.profile=null;
+      this.home=await this.request('home');this.quiz=this.home.quiz||[];this.loaded=true;this.mode='home';this.profile=null;
       if(this.home.admin){
         let key='';try{key=sessionStorage.getItem(this.storageKey);}catch{}
         if(key && this.home.profiles.some(p=>p.id===key))this.accept(await this.request('view',{id:key}));
@@ -53,7 +54,7 @@ class NoorHubKids extends HTMLElement {
     }catch(error){if(session===this.session){this.home=null;this.notice=error.message||String(error);}}
     finally{if(session===this.session){this.loading=false;this.render();}}
   }
-  accept(result){this.profile=result.profile;this.lessons=result.lessons;this.mode='library';}
+  accept(result){this.profile=result.profile;this.lessons=result.lessons;this.quiz=result.quiz||[];this.mode='library';}
   current(){return this.lessons?.find(l=>l.id===this.profile?.current);}
   async edit(action,extra={}){
     const data=await this.request(action,{id:this.profile.id,revision:this.profile.revision,lesson:this.current()?.id,...extra});
@@ -64,6 +65,26 @@ class NoorHubKids extends HTMLElement {
   async click(event){
     const button=event.target.closest('button[data-action]');if(!button||this.busy)return;
     const session=this.session,a=button.dataset.action,v=button.dataset.value;
+    if(a==='family_quiz'&&this.quiz?.length){
+      this.stopSpeech();
+      this.busy=true;
+      try{
+        const info=this.service?null:await this.request('quiz');
+        if(session!==this.session)return;
+        const board=this.service?window.noorhubDemoQuiz?.board():info.quiz_board;
+        const refreshBoard=this.service?window.noorhubDemoQuiz?.board:async()=>(await this.request('quiz_board')).quiz_board;
+        const saveRound=this.service?this.quizDemoSave:async value=>(await this.request('quiz_result',value)).quiz_board;
+        const allowed=info?new Set(info.quiz.map(q=>q.id)):null;
+        const rows=allowed?this.quiz.filter(q=>allowed.has(q.id)):this.quiz;
+        if(!rows.length)throw Error('Geen vragen beschikbaar.');
+        const game=document.createElement('noorhub-family-quiz');this.shadowRoot.append(game);
+        game.open({rows,profiles:this.quizProfiles||info?.quiz_profiles||[],board,saveRound,refreshBoard,
+          speech:!!this.profile?.speech});
+      }catch{
+        if(session===this.session){this.notice='De gezinsquiz kon niet worden geopend.';this.render();}
+      }finally{if(session===this.session)this.busy=false;}
+      return;
+    }
     this.busy=true;this.notice='';this.feedback='';
     if(a!=='speak')this.stopSpeech();
     try{
@@ -120,10 +141,13 @@ class NoorHubKids extends HTMLElement {
     const h=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
   }
   next(l){return l.questions.find(q=>!this.profile.progress[l.id]?.answered?.includes(q.id));}
+  familyQuiz(){
+    return this.quiz?.length?`<article><h2>Gezinsquiz</h2><p>Ontdek samen de antwoorden. Kies een thema of speel om de beurt.</p>${kidsButton('Speel de gezinsquiz','family_quiz','','primary')}</article>`:'';
+  }
   manager(){
     const profiles=this.home.profiles;
     return `<h1>Kinderprofielen</h1><p>Kies een roepnaam en een leesniveau. Elk kind heeft een eigen leesplek.</p>
-    <article><h2>Mijn gezin</h2>${profiles.map(p=>`<div class="item"><div><strong>${escapeKids(p.name)}</strong><br><small>${KIDS_BANDS[p.band]}</small></div><div class="actions">${kidsButton('Samen oefenen','child',p.id,'primary')}${kidsButton('Bewerken','edit',p.id)}</div></div>`).join('')}
+    ${this.familyQuiz()}<article><h2>Mijn gezin</h2>${profiles.map(p=>`<div class="item"><div><strong>${escapeKids(p.name)}</strong><br><small>${KIDS_BANDS[p.band]}</small></div><div class="actions">${kidsButton('Samen oefenen','child',p.id,'primary')}${kidsButton('Bewerken','edit',p.id)}</div></div>`).join('')}
     <footer>${kidsButton('Kinderprofiel toevoegen','new','','primary')}</footer></article>`;
   }
   form(){
@@ -140,7 +164,7 @@ class NoorHubKids extends HTMLElement {
   library(){
     const p=this.profile,done=this.lessons.filter(l=>p.progress[l.id]?.completed).length,cur=this.current();
     return `<h1>Leren met ${escapeKids(p.name)}</h1><p>${KIDS_BANDS[p.band]}</p>
-    ${cur?`<article><small>Je leesplek</small><h2>${escapeKids(cur.title)}</h2>${kidsButton('Verder gaan','resume','','primary')}</article>`:''}
+    ${this.familyQuiz()}${cur?`<article><small>Je leesplek</small><h2>${escapeKids(cur.title)}</h2>${kidsButton('Verder gaan','resume','','primary')}</article>`:''}
     <article><h2>Jouw lessen</h2><p>${done} van ${this.lessons.length} afgerond</p>
     ${this.lessons.map(l=>`<div class="item"><div><small>${KIDS_TOPICS[l.topic]}</small><br><strong>${escapeKids(l.title)}</strong></div>${kidsButton(p.progress[l.id]?.completed?'Terugkijken':'Open les','lesson',l.id)}</div>`).join('')}</article>
     ${this.home?.admin?kidsButton('Naar kinderprofielen','manage'):''}`;

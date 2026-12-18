@@ -22,6 +22,10 @@ const ink=color=>{
  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#151718':'#ffffff';
 };
 const css=`
+:host([data-tv]) .tools{display:none}
+:host([data-tv]) .canvas{grid-auto-rows:minmax(clamp(8rem,29vh,24rem),auto)}
+:host([data-tv]) .tile{font-size:clamp(1.05rem,2.1vw,2.25rem);pointer-events:none}
+:host([data-tv]) .tile h3{font-size:clamp(1rem,1.45vw,1.8rem)}
 :host{display:block;container-type:inline-size;color:var(--ink);font:1rem/1.45 system-ui,sans-serif}:host(:fullscreen){overflow:auto;background:var(--bg);padding:clamp(12px,3vw,44px)}
 *{box-sizing:border-box}[hidden]{display:none!important}.tools,.inspector,.library{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}.tools{justify-content:flex-end;margin-bottom:1rem}
 button,select{font:inherit;color:inherit;min-height:40px;padding:.4rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}button:disabled,select:disabled{opacity:.55;cursor:default}
@@ -132,6 +136,12 @@ class WallBoard extends HTMLElement {
   }
   const day=new Date(this.state.date+'T12:00Z'),ordinal=Math.floor(day.getTime()/86400000);
   if(kind==='date')return large(new Intl.DateTimeFormat(this.lang,{timeZone:'UTC',calendar:'gregory',day:'numeric',month:'long'}).format(day))+sub(new Intl.DateTimeFormat(this.lang,{timeZone:'UTC',weekday:'long',year:'numeric',calendar:'gregory'}).format(day));
+  if(kind==='journey'){
+   const j=v.journey;
+   if(!j)return large('—');
+   const elapsed=Math.floor((Date.parse(this.state.date)-Date.parse(j.start))/86400000);
+   return large(j.percent+'%')+sub(Math.min(j.days,Math.max(0,elapsed+1))+' / '+j.days);
+  }
   if(kind==='ayah'||kind==='hadith')return '<div data-reading="'+kind+'">'+this.readingText(kind)+'</div>';
   if(kind==='countdown'||kind==='iftar_countdown'){
    const item=v[kind];

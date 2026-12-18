@@ -229,6 +229,20 @@ const CERTAINTY = {
 const METHOD_NAMES = { 'islamic-umalqura':'Umm al-Qura', 'islamic-civil':'Tabular (civil)' };
 const LANGUAGE_IDS = ['nl','en','ar','fr','de','tr','es','id','ur'];
 const UI = {
+  dates:['Komende feestdagen en bijzondere datums','Upcoming holidays and dates','الأعياد والمناسبات القادمة','Fêtes et dates à venir','Kommende Feiertage und wichtige Termine','Yaklaşan bayramlar ve önemli günler','Festividades y fechas próximas','Hari raya dan tanggal mendatang','آنے والی عیدیں اور اہم تاریخیں'],
+  dayUnit:['dag','day','يوم','jour','Tag','gün','día','hari','دن'],
+  daysUnit:['dagen','days','أيام','jours','Tage','gün','días','hari','دن'],
+  israDate:['Isra en Mi’raj','Isra and Mi’raj','الإسراء والمعراج','Isra et Mi’raj','Isrā und Miʿrādsch','Miraç Kandili','Isra y Mi’raj','Isra Mikraj','اسراء و معراج'],
+  shabanDate:['Midden van Sha‘ban','Mid-Sha‘ban','منتصف شعبان','Mi-Chaabane','Mitte des Schaʿbān','Şaban ayının ortası','Mediados de Sha‘ban','Nisfu Syakban','نصف شعبان'],
+  ramadanDate:['Begin Ramadan','Start of Ramadan','بداية رمضان','Début du Ramadan','Beginn des Ramadan','Ramazan başlangıcı','Inicio de Ramadán','Awal Ramadan','آغاز رمضان'],
+  qadrDate:['Laylat al-Qadr · 27e nacht¹','Laylat al-Qadr · 27th night¹','ليلة القدر · ليلة ٢٧¹','Laylat al-Qadr · 27ᵉ nuit¹','Lailat al-Qadr · 27. Nacht¹','Kadir Gecesi · 27. gece¹','Laylat al-Qadr · noche 27¹','Lailatulqadar · malam ke-27¹','لیلۃ القدر · ۲۷ویں رات¹'],
+  fitrDate:['Eid al-Fitr','Eid al-Fitr','عيد الفطر','Aïd al-Fitr','Eid al-Fitr','Ramazan Bayramı','Eid al-Fitr','Idulfitri','عید الفطر'],
+  arafahDate:['Dag van Arafah','Day of Arafah','يوم عرفة','Jour de Arafat','Tag von Arafat','Arefe günü','Día de Arafah','Hari Arafah','یوم عرفہ'],
+  adhaDate:['Eid al-Adha','Eid al-Adha','عيد الأضحى','Aïd al-Adha','Eid al-Adha','Kurban Bayramı','Eid al-Adha','Iduladha','عید الاضحیٰ'],
+  newYearDate:['Islamitisch nieuwjaar','Islamic New Year','رأس السنة الهجرية','Nouvel An hégirien','Islamisches Neujahr','Hicri yılbaşı','Año Nuevo islámico','Tahun baru Hijriah','اسلامی نیا سال'],
+  ashuraDate:['Ashura','Ashura','عاشوراء','Achoura','Aschura','Aşure günü','Ashura','Asyura','عاشورہ'],
+  mawlidDate:['Mawlid','Mawlid','المولد النبوي','Mawlid','Maulid','Mevlid Kandili','Mawlid','Maulid Nabi','میلاد النبی'],
+  dateNote:['Aftellen tot de kalenderdatum. Lokale datums kunnen afwijken. ¹ De 27e nacht is een mogelijke nacht voor Laylat al-Qadr.','Countdown to the calendar date. Local dates may vary. ¹ The 27th night is one possible night for Laylat al-Qadr.','العد التنازلي للتاريخ الميلادي. قد تختلف التواريخ محليًا. ¹ ليلة ٢٧ من الليالي المحتملة لليلة القدر.','Compte à rebours avant la date civile. Les dates locales peuvent varier. ¹ La 27ᵉ nuit est une possibilité pour Laylat al-Qadr.','Der Countdown läuft bis zum Kalendertag. Lokale Daten können abweichen. ¹ Die 27. Nacht ist ein möglicher Termin für Lailat al-Qadr.','Takvim tarihine kalan süre. Yerel tarihler değişebilir. ¹ Kadir Gecesi 27. gece olabilir.','Cuenta atrás hasta la fecha del calendario. Las fechas locales pueden variar. ¹ La noche 27 es una posible fecha de Laylat al-Qadr.','Hitung mundur ke tanggal kalender. Tanggal setempat bisa berbeda. ¹ Malam ke-27 adalah salah satu kemungkinan Lailatulqadar.','تقویمی تاریخ تک الٹی گنتی۔ مقامی تاریخیں مختلف ہو سکتی ہیں۔ ¹ شب قدر ۲۷ویں رات بھی ہو سکتی ہے۔'],
   today:['Vandaag','Today','اليوم','Aujourd’hui','Heute','Bugün','Hoy','Hari ini','آج'],
   previous:['Vorige maand','Previous month','الشهر السابق','Mois précédent','Vorheriger Monat','Önceki ay','Mes anterior','Bulan sebelumnya','پچھلا مہینہ'],
   next:['Volgende maand','Next month','الشهر التالي','Mois suivant','Nächster Monat','Sonraki ay','Mes siguiente','Bulan berikutnya','اگلا مہینہ'],
@@ -306,6 +320,62 @@ function renderBoundary(panel, context, selected, words) {
     <small>${sourceLinks(['night'])}</small>`;
 }
 
+// Assabile's calendar lists these recurring observances. Resolve their dates
+// from the same local Umm al-Qura table as the rest of the calendar.
+const occasions = new Map([
+  [727,'israDate'],[815,'shabanDate'],[901,'ramadanDate'],[927,'qadrDate'],
+  [1001,'fitrDate'],[1209,'arafahDate'],[1210,'adhaDate'],[101,'newYearDate'],
+  [110,'ashuraDate'],[312,'mawlidDate']
+]);
+export function upcomingDates(context) {
+  const result=[];
+  for(let n=0;n<550 && result.length<12;n++){
+    const key=shift(context.today,n);
+    if(key>MAX_DATE)break;
+    const h=context.date(key);
+    if(!h)continue;
+    const name=occasions.get(h.month*100+h.day);
+    if(name)result.push({key,h,name,days:n});
+  }
+  return result;
+}
+
+// First instant of this civil day in HA's zone, even across a DST change.
+export function calendarStart(key,zone){
+  let low=at(key)-DAY,high=at(key)+DAY;
+  while(high-low>1){
+    const mid=Math.floor((high+low)/2);
+    if(localKey(mid,zone)<key)low=mid;else high=mid;
+  }
+  return high;
+}
+export function tickDates(node,now,locale){
+  const timer=node.querySelector('[data-cal-countdown]');
+  if(!timer)return;
+  const seconds=Math.max(0,Math.ceil((Number(timer.dataset.calCountdown)-Number(now))/1000));
+  const days=Math.floor(seconds/86400);
+  const label=timer.previousElementSibling;
+  if(label.dataset.days!==String(days)){
+    label.dataset.days=String(days);
+    label.textContent=localeNumber(locale,days)+' '+strings(locale).ui(days===1?'dayUnit':'daysUnit');
+  }
+  const clock=[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':');
+  if(timer.textContent!==clock)timer.textContent=clock;
+}
+function datesMarkup(panel,context,ui){
+  const rows=upcomingDates(context),locale=panel.locale;
+  if(!rows.length)return '';
+  return `<section class="cal-upcoming"><h3>${e(ui('dates'))}</h3>
+    <div class="cal-occasions">${rows.map(({key,h,name,days},index)=>`
+      <button type="button" class="cal-occasion" data-cal-action="upcoming" data-cal-value="${key}" aria-pressed="${panel.calendarView.selected===key}">
+        <span class="cal-remaining"><strong>${days===0?e(ui('today')):localeNumber(locale,days)+' '+e(ui(days===1?'dayUnit':'daysUnit'))}</strong>${index===0&&days?`<bdi dir="ltr" role="timer" data-cal-countdown="${calendarStart(key,context.zone)}"></bdi>`:''}</span>
+        <b>${e(ui(name))}</b><time datetime="${key}">${e(fullDate(key,locale))}</time>
+        <bdi>${e(hijriLabel(h,locale))}</bdi>
+      </button>`).join('')}</div>
+    <p class="muted">${e(ui('dateNote'))} · <a href="https://www.assabile.com/calendar" target="_blank" rel="noopener noreferrer">Assabile ↗</a></p>
+  </section>`;
+}
+
 export function calendarMarkup(panel, context, settingsOnly=false) {
   if(settingsOnly) return renderSettings(context, strings(panel.locale));
   const { today, settings, anchor, zone, method } = context;
@@ -362,7 +432,8 @@ export function calendarMarkup(panel, context, settingsOnly=false) {
     </div>
     <div class="field"><label for="cal-date">${e(ui('date'))}</label>
       <input id="cal-date" type="date" data-cal-field="date" min="${MIN_DATE}" max="${MAX_DATE}" value="${selected}"></div>
-    <section aria-label="${e(ui('detail'))}" data-cal-detail>
+    <section aria-label="${e(ui('detail'))}" data-cal-detail tabindex="-1">
+      ${h&&occasions.has(h.month*100+h.day)?`<strong>${e(ui(occasions.get(h.month*100+h.day)))}</strong>`:''}
       <h4>${e(fullDate(selected,panel.locale))} · <bdi>${e(hijriLabel(h,panel.locale))}</bdi></h4>
       ${h ? `<span class="pill" data-cal-status>${e(datedStatus)}</span>` : `<span class="pill">${e(t('Hijri-methode niet beschikbaar in deze browser','Hijri method unavailable in this browser'))}</span>`}
       <p class="muted"><bdi>${e(METHOD_NAMES[method])} · ${e(zone)}</bdi> · ${sourceLinks([source])}
@@ -377,6 +448,7 @@ export function calendarMarkup(panel, context, settingsOnly=false) {
         <p class="muted">${e(hijriLabel(context.date(shift(selected,1)),panel.locale))} · ${e(datedStatusForNight())}</p>
         ${nextNightItems.map(entry => renderEntry(entry,words)).join('')}` : ''}
     </section>
+    ${datesMarkup(panel,context,ui)}
     <p class="muted">${e(t('Bron voor maanwaarneming','Source for moon sighting'))} · ${sourceLinks(['crescent'])}</p>
   </div>`;
 
@@ -397,6 +469,11 @@ export async function changeCalendar(panel, button) {
     panel.calendarView.selected = validDay(value) ? value : null;
   }
   panel.refreshCalendar(true, actionName === 'day' ? { actionName, value } : { actionName, value:null });
+  if(actionName==='upcoming'){
+    const detail=panel.shadowRoot.querySelector('[data-cal-detail]');
+    detail?.focus({preventScroll:true});
+    detail?.scrollIntoView({block:'start'});
+  }
 }
 
 export async function changeCalendarField(panel, field) {

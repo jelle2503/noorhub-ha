@@ -1,0 +1,282 @@
+"""Local family controls on top of authenticated Home Assistant admin sessions."""
+import asyncio
+import copy
+import hashlib
+import hmac
+import re
+import secrets
+from time import monotonic
+
+from . import household
+from .learning import LEARNING_GATES
+from .multiroom import visible_targets
+
+LOCKED = "Alleen een beheerder kan dit aanpassen"
+ASSIGN = "Laat een beheerder eerst een persoonlijke speaker toewijzen"
+HOME_MODULES = {1, 2, 3, 5, 10, 11, 13, 14, 15, 20, 25, 28}
+WAKE = {"suhoor", "tahajjud", "fast_alarm"}
+PREFERENCES = {"language", "currency", "theme", "wall_layout", "iqama_visible", "modules"}
+ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
+          "tahajjud_enabled", "tahajjud_offset", "tahajjud_url", "tahajjud_volume"}
+PERSONAL = set(LEARNING_GATES) | set("""
+    family_score family_dhikr family_overview sierah_mark sierah_bookmark
+    guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
+    dua_play dua_pause dua_resume dua_stop claim_news
+    suhoor_stop tahajjud_stop quran_pause quran_resume quran_stop beginner phonetic
+    zakat_reminder recitation_library ayah_library ayah_reciter tafsir_source ayah_favorite fast_plan deed_settings
+    dhikr_goal salah salah_period prayer_state journey hifz_stop hifz_clear_position hifz_forget hifz_range hifz_review hifz_goal hifz_done
+    fasting ramadan_day erase_profile dhikr dua_daily_mode
+""".split())
+
+
+def role(family, member):
+    return member == "self" or member in family.get("admins", [])
+
+
+def active(rt, account):
+    return household.selected_member(account, getattr(rt, "house_profile", None)) or "self"
+
+
+def allowed(rt, connection):
+    if not getattr(connection.user, "is_admin", False):
+        return False
+    account = connection.user.id
+    family = getattr(rt, "families", {}).get(account, {})
+    member = active(rt, account)
+    if getattr(rt, "house_profile", None) and not household.selected_member(account, rt.house_profile):
+        return False
+    if not family.get("pin") and not family.get("members"):
+        return member == "self"
+    grant = getattr(rt, "profile_grant", None)
+    return bool(grant and grant[0] is connection and grant[1] == (account, member) and grant[2] > monotonic())
+
+
+def assignment(rt, user=None):
+    """None preserves single-owner installations. Empty means no permitted output."""
+    user = user or getattr(rt, "house_profile", None)
+    if not user:
+        return None
+    account, _, member = user.partition("/")
+    family = getattr(rt, "families", {}).get(account, {})
+    return family.get("wake_speakers", {}).get(member or "self", "" if member else None)
+
+
+def individual(settings, speakers, entity):
+    if not entity or entity not in visible_targets(settings, [s["id"] for s in speakers]):
+        return False
+    row = next(s for s in speakers if s["id"] == entity)
+    return (not set(row.get("group") or []) - {entity} and row.get("platform") != "group"
+            and not row.get("is_group") and entity.startswith("media_player."))
+
+
+def wake_target(rt, user=None):
+    target = assignment(rt, user)
+    return target if target is None or individual(rt.settings, rt.catalog()["speakers"], target) else ""
+
+
+def configure_wake(settings, family, member, speaker):
+    """Project a single assignment onto all three existing alarm engines."""
+    if speaker is None:
+        return
+    ids = [speaker] if speaker else []
+    for kind in ("suhoor", "tahajjud", "fast_alarm"):
+        settings[kind + "_speakers"] = list(ids)
+        if not speaker:
+            settings[kind + "_enabled"] = False
+        settings["multiroom"].pop(kind + "_volumes", None)
+    settings["fast_alarm_speaker"] = speaker
+    settings["fast_alarm_volumes"] = {}
+    alarm = family.setdefault("preferences", {}).setdefault(member, {}).setdefault("alarm", {})
+    alarm.update(fast_alarm_speakers=ids, fast_alarm_volumes={})
+    if not speaker:
+        if "verse_alarm" in family["preferences"][member]:
+            family["preferences"][member]["verse_alarm"]["enabled"] = False
+    if not speaker and alarm.get("fast_alarm_dates"):
+        prefs = family["preferences"][member]
+        prefs["paused_alarm_dates"] = alarm.pop("fast_alarm_dates")
+
+
+def snapshot(rt, connection, member):
+    account = connection.user.id
+    family = rt.families.get(account, {})
+    user = household.identity(account, member, rt.families)
+    admin = allowed(rt, connection) and member == active(rt, account)
+    result = rt.family_snapshot(account, member, connection.user.is_owner and admin)
+    kids = getattr(rt, "kids", None)
+    if kids and getattr(kids, "quiz", None) and rt.active(30) and kids.quiz_for(connection.user):
+        result["has_family_quiz"] = True
+        if result["household"]["competition"] and rt.active(25):
+            result["household"]["quiz_board"] = rt.quiz_board(account)
+    info = result["household"]
+    if 29 in result["settings"]["modules"]:
+        from homeassistant.util import dt as dt_util
+        from .journey import shared
+        today = dt_util.now().date()
+        info["journeys"] = {}
+        for profile in info["members"]:
+            actor = household.identity(account, profile, rt.families)
+            row = shared(rt.profiles.get(actor, {}).get("journey"), "share", today)
+            if row:
+                info["journeys"][profile] = row
+    speaker = assignment(rt, user)
+    info.update(admin=admin, can_unlock=role(family, member), pin_set=bool(family.get("pin")),
+                wake_speaker=speaker, home_modules=sorted(HOME_MODULES))
+    if getattr(rt, "screen_time", None):
+        from homeassistant.util import dt as dt_util
+        devices = rt.screen_time.devices(result["catalog"]["tvs"])
+        result["screen_time"] = rt.screen_time.view(dt_util.now(), account, member, admin, devices)
+    if admin:
+        info.update(admins=["self", *family.get("admins", [])], wake_speakers=family.get("wake_speakers", {}))
+    else:
+        result.update(log=[], system={}, tv_results={}, adhan_entities=[], adhan_catalog=[])
+        result["catalog"] = {**result["catalog"], "tvs": [], "scenes": [], "calendars": []}
+        settings = result["settings"] = dict(result["settings"])
+        settings.update(verse_schedule=[], adhan_favorites=[], fajr_favorites=[], adhan_url="", fajr_url="",
+                        tvs=[], tv="", scene="", prayer_scenes={}, kahf_speakers=[], kahf_speaker="")
+    return result
+
+
+def digest(pin, salt):
+    return hashlib.pbkdf2_hmac("sha256", pin.encode(), bytes.fromhex(salt), 600_000).hex()
+
+
+async def unlock(rt, connection, member, code):
+    account = connection.user.id
+    async with rt.lock:
+        family = rt.families.get(account, {})
+        if not connection.user.is_admin or member != active(rt, account) or not role(family, member):
+            raise ValueError(LOCKED)
+        if not isinstance(code, str) or not re.fullmatch(r"[0-9]{6,12}", code):
+            raise ValueError("Gebruik 6 tot 12 cijfers")
+        if getattr(rt, "pin_retry", 0) > monotonic():
+            raise ValueError("Wacht even voor je opnieuw probeert")
+        stored = family.get("pin")
+        if not stored and member != "self":
+            raise ValueError(LOCKED)
+        salt = stored["salt"] if stored else secrets.token_hex(16)
+        check = await asyncio.to_thread(digest, code, salt)
+        if stored and not hmac.compare_digest(stored["hash"], check):
+            rt.pin_failures = min(9, getattr(rt, "pin_failures", 0) + 1)
+            rt.pin_retry = monotonic() + min(300, 2 ** rt.pin_failures)
+            raise ValueError("Onjuiste beheercode")
+        if not stored:
+            families = {**rt.families, account: {**family, "pin": {"hash": check, "salt": salt}}}
+            await rt.save(families=families)
+            rt.families = families
+        rt.pin_failures = 0
+        rt.profile_grant = (connection, (account, member), monotonic() + 600)
+
+
+async def manage(rt, connection, value):
+    async with rt.lock:
+        if not allowed(rt, connection) or not isinstance(value, dict) or set(value) not in (
+                {"member", "speaker"}, {"member", "admin"}):
+            raise ValueError(LOCKED)
+        account, target = connection.user.id, value["member"]
+        if not isinstance(target, str):
+            raise ValueError(LOCKED)
+        household.identity(account, target, rt.families)
+        families = copy.deepcopy(rt.families)
+        family = families.setdefault(account, {})
+        household.initialise(family, rt.settings)
+        settings = copy.deepcopy(rt.settings)
+        if "admin" in value:
+            if target == "self" or type(value["admin"]) is not bool or not family.get("pin"):
+                raise ValueError(LOCKED)
+            admins = set(family.get("admins", []))
+            (admins.add if value["admin"] else admins.discard)(target)
+            family["admins"] = sorted(admins)
+        else:
+            speaker = value["speaker"]
+            if not isinstance(speaker, str) or (speaker and not individual(settings, rt.catalog()["speakers"], speaker)):
+                raise ValueError(ASSIGN)
+            family.setdefault("wake_speakers", {})[target] = speaker
+            configure_wake(family["setups"][target], family, target, speaker)
+            if active(rt, account) == target:
+                configure_wake(settings, family, target, speaker)
+        previous = getattr(rt, "house_profile", None)
+        if previous is None:
+            rt.house_profile = account
+        try:
+            if "speaker" in value and target == active(rt, account) and getattr(rt, "verse_wake", None):
+                from .verse_alarm import stop
+                await stop(rt)
+            await rt.save(families=families, settings=settings)
+        except BaseException:
+            rt.house_profile = previous
+            raise
+        rt.settings, rt.families = settings, families
+        if target == active(rt, account) and value.get("admin") is False:
+            rt.profile_grant = None
+        rt.hass.bus.async_fire("noorhub_family_changed")
+
+def check(rt, connection, member, action, value):
+    """Reject writes from stale tabs and check individual fields, including mixed patches."""
+    account = connection.user.id
+    user = household.identity(account, member, rt.families)
+    family = rt.families.get(account, {})
+    if action == "select_profile":
+        if family.get("members") and not family.get("pin") and member != "self":
+            raise ValueError("Stel eerst een beheercode in")
+        return
+    if member != active(rt, account) or getattr(rt, "house_profile", None) not in (None, user):
+        raise ValueError("Kies eerst je profiel in de zijbalk")
+    if action in ("profile_unlock", "profile_lock") or action in PERSONAL:
+        return
+    if action == "family_add" and not family.get("pin"):
+        raise ValueError("Stel eerst een beheercode in")
+    admin = allowed(rt, connection)
+    target = assignment(rt, user)
+    if action == "configure" and isinstance(value, dict):
+        if not admin:
+            if value.keys() - PREFERENCES - ALARMS:
+                raise ValueError(LOCKED)
+            if "modules" in value and (set(value["modules"]) ^ set(rt.effective_settings()["modules"])) & HOME_MODULES:
+                raise ValueError(LOCKED)
+        if "tahajjud_speakers" in value or (target is not None and value.keys() & {"suhoor_speakers","fast_alarm_speakers","fast_alarm_speaker"}):
+            raise ValueError(LOCKED)
+        if not admin and target is None and value.keys() & ALARMS:
+            raise ValueError(ASSIGN)
+        if value.get("tahajjud_enabled") and not wake_target(rt, user):
+            raise ValueError(ASSIGN)
+        if value.get("suhoor_enabled") and wake_target(rt, user) == "":
+            raise ValueError(ASSIGN)
+        for key in ("suhoor_url", "tahajjud_url"):
+            if key in value and str(value[key]).startswith("media-source:") and value[key] != rt.settings.get(key):
+                kind=key.removesuffix("_url")
+                saved=rt.suhoor_voice if kind=="suhoor" and member=="self" else rt.wake_recordings.get(kind if member=="self" else kind+":"+user,{})
+                if value[key]!=saved.get("url"):
+                    raise ValueError(LOCKED)
+        return
+    if action in ("family_name", "family_avatar") and isinstance(value, dict) and value.get("member") == member:
+        return
+    if action in ("quran_play", "hifz_play") and isinstance(value, dict) and value.get("speaker") in rt.verse_speakers():
+        return
+    if action in ("verse_alarm", "verse_alarm_stop", "screen_unlock", "screen_lock"):
+        return
+    if action in ("alarm_voice", "suhoor_voice_save", "suhoor_voice_delete", "suhoor_voice_read"):
+        if admin or target is not None:
+            return
+    if action == "family_alarm" and isinstance(value, dict):
+        if "fast_alarm_url" in value and str(value["fast_alarm_url"]).startswith("media-source:") and value["fast_alarm_url"]!=rt.wake_recordings.get(user,{}).get("url"):
+            raise ValueError(LOCKED)
+        if admin and target is None:
+            return
+        if target is None or value.keys() - {"fast_alarm_program","fast_alarm_dates","fast_alarm_url","fast_alarm_minutes","fast_alarm_volume"}:
+            raise ValueError(LOCKED)
+        if value.get("fast_alarm_dates") and not wake_target(rt, user):
+            raise ValueError(ASSIGN)
+        return
+    if action in ("module_speaker", "module_speaker_test", "family_alarm_speaker"):
+        route = "fast_alarm" if action=="family_alarm_speaker" else value.get("route")
+        if route in WAKE and (route == "tahajjud" or target is not None or not admin):
+            if (action == "module_speaker_test" and target and value.get("id") == wake_target(rt, user)):
+                return
+            raise ValueError(LOCKED)
+    if action in ("suhoor", "tahajjud", "fast_wake"):
+        if wake_target(rt, user):
+            return
+        if target is not None or action == "tahajjud":
+            raise ValueError(ASSIGN)
+    if not admin:
+        raise ValueError(LOCKED)

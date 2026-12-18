@@ -6,6 +6,35 @@ from .const import PRAYERS, RECITATION_NUMBERS
 from .learning import LEARNING_GATES, apply, normalize, retained_salah
 
 
+# Previous speaker endpoint only. Keep its narrow allowlist independent of Hifz.
+HIFZ_RECITERS = ("Alafasy_128kbps", "Husary_128kbps")
+
+# Assabile verse editions. Preserve the two original profile IDs.
+HIFZ_VOICES = {
+    HIFZ_RECITERS[0]: "Mishary Rashid Alafasy",
+    HIFZ_RECITERS[1]: "Mahmoud Khalil Al-Hussary",
+    "assabile-2": "Mahmoud Khalil Al-Hussary · 2",
+    "assabile-3": "Mahmoud Khalil Al-Hussary · Mujawwad",
+    "assabile-4": "Mahmoud Khalil Al-Hussary · Mu’allim",
+    "assabile-5": "Ali Jaber",
+    "assabile-6": "Nasser Al-Qatami",
+    "assabile-7": "Yasser Al-Dosari",
+    "assabile-8": "Muhammad Jibreel",
+    "assabile-9": "Abu Bakr Al-Shatri",
+    "assabile-10": "Ahmed Al-Ajmi",
+    "assabile-12": "Abdullah ibn Ali Basfar",
+    "assabile-13": "Mustafa Ismail",
+    "assabile-14": "Abdul Basit Abdul Samad · 1",
+    "assabile-15": "Abdul Basit Abdul Samad · 2",
+    "assabile-16": "Fares Abbad",
+    "assabile-17": "Muhammad Ayyub",
+    "assabile-18": "Hani Ar-Rifai",
+    "assabile-19": "Abdullah Awad Al-Juhany",
+    "assabile-20": "Abdulmohsen Al-Qasim",
+    "assabile-21": "Mohamed Tablawi",
+    "assabile-22": "Khalifa Al-Tunaiji",
+}
+
 # Verse counts in the bundled QuranEnc edition, indexed by chapter minus one.
 VERSE_COUNTS = (
     7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98,
@@ -16,6 +45,10 @@ VERSE_COUNTS = (
     19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
 )
 
+TAFSIR_CHOICES = ("auto", "ibn-en", "maarif-en", "tazkirul-en", "ibn-ar", "ibn-ur",
+                  "mukhtasar-fr", "mukhtasar-es", "mukhtasar-tr", "mukhtasar-id")
+
+
 def valid_verse(ref):
     if not isinstance(ref, str) or not re.fullmatch(r"[1-9][0-9]{0,2}:[1-9][0-9]{0,2}", ref):
         return False
@@ -23,9 +56,43 @@ def valid_verse(ref):
     return chapter <= len(VERSE_COUNTS) and verse <= VERSE_COUNTS[chapter - 1]
 
 
+def hifz_ref(passage):
+    return f"{passage['chapter']}:{passage['start']}-{passage['end']}"
+
+
+def assess_hifz(progress, value, today):
+    passage = progress.get("hifz_range")
+    if (not passage or passage.get("step") != "check" or passage["cursor"] != passage["end"]
+            or not isinstance(value, dict) or set(value) != {"ref", "result"}
+            or value["ref"] != hifz_ref(passage) or value["result"] not in ("again", "remembered")):
+        raise ValueError("Controleer eerst de gekozen passage")
+    reviews = progress["hifz_reviews"] = dict(progress.get("hifz_reviews", {}))
+    ref = value["ref"]
+    previous = reviews.get(ref, {})
+    stage = previous.get("stage", 0)
+    if value["result"] == "again":
+        stage = 0
+    elif stage == 0 or previous["day"] != today.isoformat():
+        stage = min(3, stage + 1)
+    reviews[ref] = {"day": today.isoformat(), "stage": stage,
+                    "due": (today + timedelta(days=(0, 1, 3, 7)[stage])).isoformat()}
+    progress["hifz_range"] = {**passage, "step": "done", "cursor": passage["start"], "iteration": 1}
+    progress["hifz_done"] = min(10000, progress["hifz_done"] + 1)
+
+
+DEFAULT_AYAH_RECITER = "Alafasy_128kbps"
+
+
+def valid_ayah_reciter(value):
+    # The verse scheduler also imports valid_verse from this module.
+    from .verse_schedule import RECITERS
+    return isinstance(value, str) and value in RECITERS
+
+
 def new_progress():
     return {"dhikr": 0, "dhikr_goal": 33, "salah": {}, "hifz_goal": "",
-            "hifz_done": 0, "fasting": {}, "salah_periods": [], "period_exceptions": {}, "beginner": False, "phonetic": False, "ayah_favorites": []}
+            "hifz_done": 0, "fasting": {}, "salah_periods": [], "period_exceptions": {}, "beginner": False, "phonetic": False, "ayah_favorites": [],
+            "tafsir_source": "auto", "ayah_reciter": DEFAULT_AYAH_RECITER}
 
 
 def retained_periods(raw, today):
@@ -67,6 +134,16 @@ def profile_data(raw, today):
     if isinstance(raw, dict):
         p.update(raw)
     p = normalize(p, today)
+    # Fold the former single assessment into the same register as new sessions.
+    legacy = p.pop("hifz_review", None)
+    if isinstance(legacy, dict) and {"ref", "day", "stage", "due"} <= legacy.keys():
+        reviews = p["hifz_reviews"] = dict(p.get("hifz_reviews", {}))
+        reviews.setdefault(legacy["ref"], {key: legacy[key] for key in ("day", "stage", "due")})
+    p.pop("hifz_remember", None)
+    if p.get("tafsir_source") not in TAFSIR_CHOICES:
+        p["tafsir_source"] = "auto"
+    if not valid_ayah_reciter(p.get("ayah_reciter")):
+        p["ayah_reciter"] = DEFAULT_AYAH_RECITER
     saved = p.get("ayah_favorites")
     p["ayah_favorites"] = list(dict.fromkeys(ref for ref in saved if valid_verse(ref))) if isinstance(saved, list) else []
     if "planned_fasts" in p:
@@ -89,7 +166,7 @@ def has_progress(raw, today):
     p = profile_data(raw, today)
     baseline = profile_data({}, today)
     return any(p.get(key) != baseline.get(key) for key in p
-               if key not in {"dua_daily_pin", "beginner", "phonetic"})
+               if key not in {"dua_daily_pin", "beginner", "phonetic", "tafsir_source", "ayah_reciter"})
 
 
 def set_prayer_state(p, day, prayer, state):
@@ -107,7 +184,7 @@ def set_prayer_state(p, day, prayer, state):
             p[key].pop(day, None)
 
 
-def update_recitation_library(previous, value):
+def update_recitation_library(previous, value, *, verses=False):
     if not isinstance(value, dict) or set(value) != {"revision","open","lists"}:
         raise ValueError("Ongeldige afspeellijst")
     if type(value["revision"]) is not int or value["revision"] != previous.get("revision", 0):
@@ -125,17 +202,22 @@ def update_recitation_library(previous, value):
         if not isinstance(name,str) or len(name)>60 or name.strip()!=name or (index==0)!=(name=="") or name.casefold() in names:
             raise ValueError("Kies een unieke lijstnaam")
         names.add(name.casefold())
-        if not isinstance(tracks,list) or len(tracks)>150:
+        if not isinstance(tracks,list) or len(tracks)>(6236 if verses and index==0 else 150):
             raise ValueError("Te veel recitaties")
         for ref in tracks:
             if not isinstance(ref,str) or len(ref)>200:
                 raise ValueError("Onbekende recitatie")
+            if verses:
+                if not valid_verse(ref):
+                    raise ValueError("Onbekend vers")
+                continue
             reciter,_,number = ref.rpartition("#")
             if ref not in known_saved and (not re.fullmatch(r"[1-9][0-9]{0,2}",number) or int(number) not in RECITATION_NUMBERS.get(reciter, ())):
                 raise ValueError("Onbekende recitatie")
         if len(set(tracks))!=len(tracks) or cursor not in (tracks or [""]) or type(seconds) is not int or not 0<=seconds<=86400 or (not tracks and seconds):
             raise ValueError("Ongeldige luisterplek")
-        total += len(tracks)
+        if not verses or index:
+            total += len(tracks)
     if total>1000 or value["open"] not in [row["name"] for row in lists]:
         raise ValueError("Ongeldige afspeellijst")
     return {**value,"revision":value["revision"]+1}
@@ -156,6 +238,14 @@ def changed_progress(raw, action, value, today, modules):
             raise ValueError("Ongeldige datum")
     elif action == "recitation_library" and 3 in modules:
         p["recitation_library"] = update_recitation_library(p.get("recitation_library",{}), value)
+    elif action == "ayah_library" and (19 in modules or 3 in modules):
+        library = update_recitation_library(p.get("ayah_library", {}), value, verses=True)
+        p["ayah_library"] = library
+        p["ayah_favorites"] = library["lists"][0]["tracks"][:]
+    elif action == "ayah_reciter" and 19 in modules and valid_ayah_reciter(value):
+        p[action] = value
+    elif action == "tafsir_source" and 19 in modules and value in TAFSIR_CHOICES:
+        p[action] = value
     elif action == "ayah_favorite" and (3 in modules or 19 in modules) and isinstance(value, dict):
         if set(value) != {"id", "enabled"} or not valid_verse(value["id"]) or type(value["enabled"]) is not bool:
             raise ValueError("Onbekend vers")
@@ -164,6 +254,13 @@ def changed_progress(raw, action, value, today, modules):
             favorites.append(value["id"])
         elif not value["enabled"] and value["id"] in favorites:
             favorites.remove(value["id"])
+        # Keep older clients in sync without losing the saved position or named lists.
+        if library := p.get("ayah_library"):
+            first, *named = library["lists"]
+            first = {**first, "tracks": favorites[:]}
+            if first["cursor"] not in favorites:
+                first.update(cursor=favorites[0] if favorites else "", seconds=0)
+            p["ayah_library"] = {**library, "revision": library["revision"]+1, "lists": [first, *named]}
     elif action == "fast_plan" and 15 in modules and isinstance(value, dict):
         if set(value) != {"day", "enabled"} or type(value["enabled"]) is not bool or not isinstance(value["day"], str):
             raise ValueError("Ongeldige plandatum")
@@ -180,13 +277,13 @@ def changed_progress(raw, action, value, today, modules):
         p.pop("good_deeds",None)
     elif action == "dhikr_goal" and 7 in modules and type(value) is int and 1 <= value <= 1000:
         p["dhikr_goal"] = value
-    elif action == "salah" and 8 in modules and value in PRAYERS:
+    elif action == "salah" and (1 in modules or 25 in modules) and value in PRAYERS:
         day = today.isoformat()
         state = "unrecorded" if value in p["salah"].get(day, []) else "prayed"
         set_prayer_state(p, day, value, state)
-    elif action == "salah_period" and 8 in modules:
+    elif action == "salah_period" and (1 in modules or 25 in modules):
         update_period(p, value, today)
-    elif action == "prayer_state" and 8 in modules and isinstance(value, dict):
+    elif action == "prayer_state" and (1 in modules or 25 in modules) and isinstance(value, dict):
         if set(value) != {"day", "prayer", "state"} or not isinstance(value["day"], str):
             raise ValueError("Ongeldige registratie")
         day = date.fromisoformat(value["day"])
@@ -194,10 +291,17 @@ def changed_progress(raw, action, value, today, modules):
                 or value["prayer"] not in PRAYERS or value["state"] not in ("prayed", "unrecorded", "exempt")):
             raise ValueError("Ongeldige registratie")
         set_prayer_state(p, value["day"], value["prayer"], value["state"])
+    elif action == "journey" and 29 in modules:
+        from .journey import update
+        update(p, value, today)
     elif action == "hifz_range" and 12 in modules and isinstance(value, dict):
         fields = {"chapter", "start", "end", "cursor", "repeats", "pause"}
-        if not fields <= value.keys() <= fields | {"mode", "iteration"} or any(type(value[key]) is not int for key in fields):
+        if not fields <= value.keys() <= fields | {"mode", "iteration", "step", "reciter"} or any(type(value[key]) is not int for key in fields):
             raise ValueError("Ongeldig versbereik")
+        if not isinstance(value.get("reciter", HIFZ_RECITERS[0]), str) or value.get("reciter", HIFZ_RECITERS[0]) not in HIFZ_VOICES:
+            raise ValueError("Onbekende reciteur")
+        if value.get("step", "listen") not in ("listen", "read", "recite", "check"):
+            raise ValueError("Ongeldige oefenstap")
         chapter, first, last = value["chapter"], value["start"], value["end"]
         if (not 1 <= chapter <= 114 or not 1 <= first <= value["cursor"] <= last <= VERSE_COUNTS[chapter-1]
                 or not 1 <= value["repeats"] <= 20 or not 0 <= value["pause"] <= 30):
@@ -206,15 +310,22 @@ def changed_progress(raw, action, value, today, modules):
         if value.get("mode", "verse") not in ("verse", "range") or type(iteration) is not int or not 1 <= iteration <= value["repeats"]:
             raise ValueError("Ongeldige herhaling")
         p["hifz_range"] = value.copy()
-    elif action=="hifz_review" and 12 in modules and value in ("again","remembered"):
-        r=p.get("hifz_range") or {"chapter":1,"start":1,"end":1}
-        ref=f"{r['chapter']}:{r['start']}-{r['end']}"
-        previous=p.get("hifz_review",{})
-        stage=previous.get("stage",0) if previous.get("ref")==ref else 0
-        if value=="again": stage=0
-        elif previous.get("day")!=today.isoformat() or previous.get("ref")!=ref: stage=min(3,stage+1)
-        p["hifz_review"]={"ref":ref,"day":today.isoformat(),"stage":stage,
-                          "due":(today+timedelta(days=(0,1,3,7)[stage])).isoformat()}
+    elif action == "hifz_review" and 12 in modules:
+        assess_hifz(p, value, today)
+    elif action == "hifz_clear_position" and 12 in modules and isinstance(value, dict):
+        # Match the entire saved position so an older tab cannot clear a later step.
+        if not value or p.get("hifz_range") != value or value.get("step") == "done":
+            raise ValueError("Oefenplek gewijzigd")
+        del p["hifz_range"]
+    elif action == "hifz_forget" and 12 in modules and isinstance(value, str):
+        if value not in p.get("hifz_reviews", {}):
+            raise ValueError("Onbekende passage")
+        p["hifz_reviews"] = dict(p["hifz_reviews"])
+        del p["hifz_reviews"][value]
+        if not p["hifz_reviews"]:
+            del p["hifz_reviews"]
+        if p.get("hifz_range") and hifz_ref(p["hifz_range"]) == value:
+            del p["hifz_range"]
     elif action == "hifz_goal" and 12 in modules and isinstance(value, str) and len(value) <= 100:
         p["hifz_goal"] = value
     elif action == "hifz_done" and 12 in modules and type(value) is int and value in (-1, 0, 1):
