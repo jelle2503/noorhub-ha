@@ -1,4 +1,5 @@
-import wallCatalog from './wall-catalog.json' with {type:'json'};
+import {readCatalog} from './read-catalog.js';
+export const wallCatalog = await readCatalog('./wall-catalog.json');
 import './arabic-reading.js';
 import {donationCode} from './sadaqah.js';
 (() => {
@@ -176,7 +177,12 @@ class WallBoard extends HTMLElement {
   }
   for(const el of this.shadowRoot.querySelectorAll('[data-clock]'))el.textContent=this.time.format(now);for(const el of this.shadowRoot.querySelectorAll('[data-date]'))el.textContent=this.day.format(now);}
  btn(action,index,disabled=false,primary=false){return `<button data-a="${action}" ${disabled?'disabled':''} class="${primary?'primary':''}">${escape(this.words[index])}</button>`;}
- visible(){return (this.draft||this.state.layout||[]).filter(b=>kinds.includes(b.kind)&&(!this.state.available||this.state.available.includes(b.kind)));}
+ visible(){
+  // Keep seasonal blocks in the saved layout and the editor all year.
+  return (this.draft||this.state.layout||[]).filter(b=>kinds.includes(b.kind)
+   &&(this.draft||this.state.ramadanVisible!==false||wallCatalog.blocks[b.kind].module!==2)
+   &&(!this.state.available||this.state.available.includes(b.kind)));
+ }
  render(){
   const edit=!!this.draft,blocks=this.visible(),w=this.words,available=this.state.available||[];
   if(!blocks.some(b=>b.kind===this.selected))this.selected=blocks[0]?.kind;

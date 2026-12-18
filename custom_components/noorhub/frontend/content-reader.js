@@ -1,4 +1,5 @@
 import './arabic-reading.js';
+import {Sierah} from './sierah.js';
 const words = {
   nl:'Lezen|Zoeken|Passage|Fonetische weergave|Fonetiek niet beschikbaar|Geen passages gevonden|Lezen niet beschikbaar',
   en:'Read|Search|Passage|Show transliteration|Transliteration unavailable|No passages found|Reader unavailable',
@@ -18,11 +19,12 @@ class NoorHubContentReader extends HTMLElement {
     this.attachShadow({mode:'open'});
     this.shadowRoot.innerHTML=`<style>
       :host{display:block;color:var(--primary-text-color);font:1rem/1.6 system-ui}
+      article{overflow-wrap:anywhere} #text{white-space:pre-line} details{margin-block:1rem} summary{cursor:pointer}
       main{max-width:48rem;margin:auto;padding:2rem 1rem} label,input[type=search],select{display:block}
       input,select{font:inherit;max-width:100%;margin-block:.3rem .8rem} [lang=ar]{font-size:1.5rem}
     </style><main><h1></h1><fieldset hidden><label><span></span><input type="search"></label>
     <label><span></span><select id="passages"></select></label><label><input id="phonetic" type="checkbox"> <span></span></label></fieldset>
-    <article hidden><h2></h2><p id="arabic" dir="rtl" lang="ar"></p><p id="roman" dir="ltr"></p><p id="text" dir="auto"></p><ul></ul></article>
+    <article hidden><h2></h2><p id="arabic" dir="rtl" lang="ar"></p><p id="roman" dir="ltr"></p><p id="text" dir="auto"></p><ul></ul><div id="questions"></div><small id="edition"></small></article>
     <p role="status"></p></main>`;
     this.get=selector=>this.shadowRoot.querySelector(selector);
     this.get('[type=search]').oninput=()=>this.filter();
@@ -46,12 +48,13 @@ class NoorHubContentReader extends HTMLElement {
     this.rows=[];this.data=null;
     this.get('#passages').replaceChildren();this.get('[type=search]').value='';this.get('#phonetic').checked=false;
     this.get('fieldset').hidden=true;this.get('article').hidden=true;
-    for(const id of ['h2','#arabic','#text','#roman','ul','[role=status]'])this.get(id).replaceChildren();
+    for(const id of ['h2','#arabic','#text','#roman','ul','#questions','#edition','[role=status]'])this.get(id).replaceChildren();
   }
   start(){
     this.clear();
     const lang=this._hass?.language?.split('-')[0]||'en';
-    this.labels=(words[lang]||words.en).split('|');
+    this.lang=words[lang]?lang:'en';
+    this.labels=words[this.lang].split('|');
     this.dir=['ar','ur'].includes(lang)?'rtl':'ltr';
     this.get('h1').textContent='NoorHub · '+this.labels[0];
     this.shadowRoot.querySelectorAll('label span').forEach((el,i)=>el.textContent=this.labels[i+1]);
@@ -66,7 +69,10 @@ class NoorHubContentReader extends HTMLElement {
       const data=await this._hass.callWS({type:'noorhub/content',...args});
       if(generation!==this.generation)return;
       this.data=data;
-      this.rows=[...data.lessons.flatMap(l=>l.passages.map(p=>({...p,ref:'sierah/'+p.id,label:l.title+' · '+p.title}))),
+      this.rows=[...Sierah.lessons(data.lessons,this.lang).flatMap(l=>l.passages.map((p,i)=>({
+        ...p,ref:'sierah/'+p.id,label:l.title+' · '+p.title,
+        questions:i===l.passages.length-1?[l.quiz,l.reflection].filter(Boolean):[]
+      }))),
         ...(data.passages||[]),...data.duas.map(p=>({...p,ref:'dua/'+p.id,label:p.title}))];
       this.get('fieldset').hidden=false;this.get('#phonetic').checked=data.phonetic===true;
       this.filter();
@@ -100,9 +106,20 @@ class NoorHubContentReader extends HTMLElement {
     roman.textContent=roman.hidden?'':reading?.text||this.labels[4];
     roman.title=reading?.spelling?(window.NoorHubI18n?.tr('Letterweergave volgens de Arabische spelling')||this.labels[4]):'';
     this.get('#text').textContent=[p.text||p.nl,p.translation].filter(Boolean).join(' · ');
+    this.get('#edition').textContent=p.ref?.startsWith('sierah/')?Sierah.edition(this.lang).notice:'';
+    this.get('#questions').replaceChildren(...(p.questions||[]).map(item=>{
+      const details=document.createElement('details'), question=document.createElement('summary'), answer=document.createElement('p');
+      question.textContent=item.question;answer.textContent=item.answer;
+      details.append(question,answer);return details;
+    }));
     this.get('ul').replaceChildren(...(p.sources||(p.source?[{label:p.source}]:[])).map(s=>{
       const li=document.createElement('li');
-      if(/^https?:\/\//i.test(s.url||'')){const a=document.createElement('a');a.textContent=s.label;a.href=s.url;li.append(a);}
+      if(s.localUrl){
+        const local=document.createElement('a');
+        local.textContent=s.provider+' · '+Sierah.edition(this.lang).language;
+        local.href=s.localUrl;local.hreflang=this.lang;li.append(local,' · ');
+      }
+      if(/^https?:\/\//i.test(s.url||'')){const a=document.createElement('a');a.textContent=s.label+(s.languages?' ('+s.languages+')':'');a.href=s.url;li.append(a);}
       else li.textContent=s.label;return li;
     }));
   }

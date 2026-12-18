@@ -1,4 +1,5 @@
-import monthTable from './ummalqura.json' with {type:'json'};
+import {readCatalog} from './read-catalog.js';
+const monthTable = await readCatalog('./ummalqura.json');
 // Civil dates are ISO date keys. UTC is used for date arithmetic, never for deciding the local day.
 const DAY = 86400000;
 const MIN_DATE = '1900-01-01', MAX_DATE = '2099-12-31';
@@ -107,6 +108,18 @@ export function monthGrid(selected, mode, context) {
     : keyOf(new Date(Date.UTC(+start.slice(0,4), +start.slice(5,7), 1)));
   const days = Array.from({length:(at(end) - at(start))/DAY}, (_, i) => shift(start, i));
   return { start, end, days, leading:(new Date(at(start)).getUTCDay()+6)%7 };
+}
+
+// Use the installation's calendar day, including the last fasting day.
+// A date seven days ahead in Ramadan marks the start of the preparation week.
+export function ramadanWindow(context) {
+  const {today, date} = context;
+  const current = date(today);
+  if (!current) return null;
+  if (current.month === 9) return {start: shift(today, 1-current.day), day: current.day};
+  const ahead = date(shift(today, 7));
+  if (ahead?.month !== 9 || ahead.day > 7) return null;
+  return {start: shift(today, 8-ahead.day), day: 0};
 }
 
 // Use the same observed month and local offset as the calendar grid.

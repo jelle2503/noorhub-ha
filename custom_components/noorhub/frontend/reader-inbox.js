@@ -1,5 +1,6 @@
 import {Mailbox} from './feedback.js';
-import strings from './feedback-locales.json' with {type:'json'};
+import {readCatalog} from './read-catalog.js';
+const strings = await readCatalog('./feedback-locales.json');
 
 class ReaderInbox extends HTMLElement {
   constructor() {

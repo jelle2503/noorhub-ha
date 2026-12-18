@@ -55,6 +55,9 @@ dialog.nh-live-viewer {
 }
 `;
 
+// A fresh signed address is requested only for a stream the user already started.
+const reconnectDelays=[2000,5000,10000,15000,20000];
+
 export class LivePlayer {
   constructor(host, channels, translate) {
     this.host=host;
@@ -166,10 +169,12 @@ export class LivePlayer {
   }
 
   release(){
+    clearTimeout(this.retryTimer);
     const session=this.session;
     if(!session)return;
     this.session=null;
     clearTimeout(session.timer);
+    clearInterval(session.watch);
     clearTimeout(session.controlsTimer);
     session.video.closest('.nh-live-stage').classList.remove('is-playing','quiet');
     session.controller.abort();
@@ -194,7 +199,7 @@ export class LivePlayer {
     this.current=null;
   }
 
-  async tune(channel){
+  async tune(channel,attempt=0){
     this.release();
     const item=this.current=this.channels.find(entry=>entry.stream===channel);
     const dialog=this.viewer;
@@ -207,19 +212,32 @@ export class LivePlayer {
     state.querySelector('strong').textContent=item.mosque;
     state.hidden=false;
     action.hidden=true;
-    status.textContent=this.t('Uitzending laden…');
+    status.textContent=this.t(attempt?'Uitzending opnieuw verbinden…':'Uitzending laden…');
     const video=dialog.querySelector('video');
     video.setAttribute('aria-label',item.name);
-    const session=this.session={video,controller:new AbortController()};
+    const session=this.session={video,controller:new AbortController(),attempt,played:attempt>0};
     const {signal}=session.controller;
     const fail=()=>{
       if(signal.aborted)return;
+      const retry=session.played&&!session.paused&&session.attempt<reconnectDelays.length;
       this.release();
       state.hidden=false;
-      status.textContent=this.t('De uitzending is tijdelijk niet beschikbaar.');
+      status.textContent=this.t(retry?'Uitzending opnieuw verbinden…':'De uitzending is tijdelijk niet beschikbaar.');
       action.textContent=this.t('Opnieuw proberen');
       action.hidden=false;
       action.onclick=()=>this.tune(channel);
+      if(!retry)return;
+      const reconnect=()=>{
+        if(this.viewer!==dialog||this.current!==item||this.session)return;
+        // Don't queue requests in a disconnected HA client. Closing or switching
+        // stations cancels this timer, including while waiting for the network.
+        if(!navigator.onLine||this.host._hass?.connected===false){
+          this.retryTimer=setTimeout(reconnect,3000);
+          return;
+        }
+        this.tune(channel,session.attempt+1);
+      };
+      this.retryTimer=setTimeout(reconnect,reconnectDelays[session.attempt]);
     };
     if(this.host.demo&&!this.host.livePreview){
       this.release();
@@ -252,14 +270,32 @@ export class LivePlayer {
       };
       for(const event of ['pointermove','pointerdown','keydown','focusin'])
         stage.addEventListener(event,reveal,{signal});
-      video.addEventListener('pause',reveal,{signal});
+      video.addEventListener('pause',()=>{
+        if(!video.ended&&!video.error)session.paused=true;
+        reveal();
+      },{signal});
       video.addEventListener('playing',()=>{
+        session.played=true;
+        session.paused=false;
+        session.position=video.currentTime;
+        session.lastProgress=session.stableSince=performance.now();
         this.host.trackListening?.(video,'live');
         clearTimeout(session.timer);
         state.hidden=true;
         stage.classList.add('is-playing');
         reveal();
       },{signal});
+      // Native HLS and MediaSource may stall indefinitely without an error event.
+      // Measure playback progress rather than interpreting a single buffering event as failure.
+      session.watch=setInterval(()=>{
+        if(signal.aborted||session.position===undefined||session.paused||video.paused)return;
+        const now=performance.now();
+        if(video.currentTime!==session.position){
+          session.position=video.currentTime;
+          session.lastProgress=now;
+          if(now-session.stableSince>=30000)session.attempt=0;
+        }else if(now-session.lastProgress>=15000)fail();
+      },2000);
       video.addEventListener('error',fail,{signal});
       video.addEventListener('ended',fail,{signal});
       // Edge can report "maybe" for HLS even when its native player stalls.
@@ -270,7 +306,7 @@ export class LivePlayer {
       }else{
         const {default:Hls}=await import('./live/hls.light.min.mjs');
         if(signal.aborted)return;
-        if(!Hls.isSupported()){fail();return;}
+        if(!Hls.isSupported()){session.played=false;fail();return;}
         const hls=session.hls=new Hls({enableWorker:false,capLevelToPlayerSize:true,lowLatencyMode:false});
         hls.on(Hls.Events.ERROR,(_,error)=>{if(error.fatal)fail();});
         hls.on(Hls.Events.MANIFEST_PARSED,play);

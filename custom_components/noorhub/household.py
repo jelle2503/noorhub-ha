@@ -34,6 +34,7 @@ def initialise(family, settings):
     for key in [BASE, *family.get("members", {})]:
         if key not in saved:
             saved[key] = setup(settings)
+            saved[key]["verse_schedule"] = []
             if key != BASE:
                 for kind, sound in (("suhoor","alarm:01"),("tahajjud","alarm:02"),("fast_alarm","alarm:03")):
                     saved[key].update({kind+"_enabled": False, kind+"_speakers": [], kind+"_url": sound})
@@ -45,6 +46,29 @@ def selected_member(account, selected):
         return None
     owner, _, member = selected.partition("/")
     return (member or BASE) if account == owner else None
+
+
+def separate_schedules(families, selected, settings):
+    """Earlier versions seeded new profiles with copies of existing schedule IDs."""
+    for account, family in families.items():
+        active = selected_member(account, selected)
+        setups = family.get("setups", {})
+        seen = []
+        for member in [BASE, *family.get("members", {})]:
+            current = settings if active == member else setups.get(member, {})
+            rules = current.get("verse_schedule", [])
+            if rules:
+                # Only collapse identical copies. Keep an independently edited rule.
+                current["verse_schedule"] = [row for row in rules if row not in seen]
+                seen.extend(current["verse_schedule"])
+
+
+def enable_sierah(settings, families):
+    """Add the new reader once to existing module lists, including inactive profiles."""
+    setups = [setup for family in families.values() for setup in family.get("setups", {}).values()]
+    for setup in [settings, *setups]:
+        if "modules" in setup and 32 not in setup["modules"]:
+            setup["modules"] = sorted([*setup["modules"], 32])
 
 
 def switch(families, selected, account, member, settings):
@@ -60,7 +84,7 @@ def switch(families, selected, account, member, settings):
     prior["setups"][old or BASE] = setup(settings)
     family = changed.setdefault(account, {})
     initialise(family, settings)
-    return changed, {**settings, **setup(family["setups"][member])}
+    return changed, {**settings, "verse_schedule": [], **setup(family["setups"][member])}
 
 
 def avatars(family):
@@ -135,11 +159,25 @@ def points(days):
 
 def standings(family, today):
     """Only share aggregate points, never another profile's registration history."""
+    return competition_summary(family, today, None)["standings"]
+
+
+# Only these broad categories can appear in the family activity feed. Prayer
+# choices, registration sources, answers, and other personal details stay private.
+HIGHLIGHTS = ("read", "hifz", "dhikr", "hadith", "dua", "lesson", "quiz", "sierah",
+              "media_seconds", "listen", "radio", "live", "wudu_lesson", "salah_lesson")
+
+
+def competition_summary(family, today, active):
+    """Reuse the exact ranking calculation for the active profile's point history."""
     starts = {"day": today.isoformat(), **quiz_periods(today), "all": ""}
     quiz = quiz_board(family, True, today)
+    result, history = {}, {}
+    recent = {}
+    cutoff = (today - timedelta(days=6)).isoformat()
+    summary = {"standings": result, "score_history": history, "family_activity": recent}
     if not quiz:
-        return {}
-    result = {}
+        return summary
     participants = [BASE, *family["members"]]
     readers = {}
     for member in participants:
@@ -149,12 +187,17 @@ def standings(family, today):
     for member in participants:
         days = family.get("scores", {}).get(member, {})
         buckets = result[member] = {period: {} for period in starts}
+        details = history if member == active else {}
         for stamp in days:
             if stamp > starts["day"]:
                 continue
             values = daily_breakdown(days, stamp)
             if "read" in values and readers.get(stamp, 0) >= 2:
                 values["family_read"] = 2
+            if member == active or stamp >= cutoff:
+                awarded = {key: amount for key, amount in values.items() if amount}
+                if awarded:
+                    details[stamp] = awarded
             for period, start in starts.items():
                 if stamp >= start:
                     for key, amount in values.items():
@@ -162,7 +205,25 @@ def standings(family, today):
                         row[key] = row.get(key, 0) + amount
         for period, row in buckets.items():
             row["quiz"] = quiz[period].get(member, {}).get("points", 0)
-    return result
+
+        # Never infer dates from undated weekly, monthly or lifetime totals.
+        dated = dict(family.get("quiz_days", {}).get(member, {}))
+        latest = family.get("quiz_periods", {}).get("day", {})
+        if latest.get("start"):
+            dated[latest["start"]] = latest.get("totals", {}).get(member, {}).get("points", 0)
+        for stamp, amount in dated.items():
+            if amount and stamp <= starts["day"] and (member == active or stamp >= cutoff):
+                details.setdefault(stamp, {})["quiz"] = amount
+
+        for stamp, awards in details.items():
+            if stamp >= cutoff:
+                picks = [key for key in HIGHLIGHTS if key in awards]
+                if {"fard", "sunnah", "tahajjud"} & awards.keys():
+                    picks.append("prayer")
+                if {"fast", "ramadan"} & awards.keys():
+                    picks.append("fasting")
+                recent.setdefault(stamp, {})[member] = {"points": sum(awards.values()), "activities": picks[:2]}
+    return summary
 
 
 def quiz_periods(today):
@@ -216,6 +277,12 @@ def record_quiz(family, value, today, *, available):
     best = max(scores)
     # Roll each period independently. A week may span a month or year boundary.
     buckets = family.setdefault("quiz_periods", {})
+    # Keep one number per participating profile when the day bucket rolls over.
+    previous = buckets.get("day", {})
+    if previous.get("start") and previous["start"] != today.isoformat():
+        for key, row in previous["totals"].items():
+            if row["points"] and (key == BASE or key in family["members"]):
+                family.setdefault("quiz_days", {}).setdefault(key, {})[previous["start"]] = row["points"]
     targets = [family.setdefault("quiz_totals", {})]
     for period, start in {"day": today.isoformat(), **quiz_periods(today)}.items():
         if buckets.get(period, {}).get("start") != start:

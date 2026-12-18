@@ -277,7 +277,7 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action=="verse_alarm_stop":
             from .verse_alarm import stop
             async with runtime.lock: await stop(runtime)
-        elif action=="verse_schedule": await runtime.edit_verse_schedule(value)
+        elif action=="verse_schedule": await runtime.edit_verse_schedule(value, user)
         elif action=="configure": await runtime.configure(value,actor=user)
         elif action=="sierah_mark": await runtime.set_sierah_mark(user,value)
         elif action=="sierah_bookmark": await runtime.set_sierah_bookmark(user,value)

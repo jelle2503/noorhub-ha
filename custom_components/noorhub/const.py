@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "0.8.7"
+VERSION = "0.8.8b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 ADHAN_SOURCE = "https://www.assabile.com/adhan-call-prayer"
@@ -16,7 +16,7 @@ with (Path(__file__).parent / "frontend/assabile-adhan.json").open(encoding="utf
 with (Path(__file__).parent / "frontend/quran-recordings.json").open(encoding="utf-8") as source:
     QURAN_RECORDINGS = json.load(source)
 def recitation_catalog():
-    """Index chapter 18 from the original standalone Quran player, preserving its IDs and URLs."""
+    """Index the player's original chapter IDs and paths, plus Friday recordings."""
     player = Path(__file__).parent / "frontend/cards/assabile-koran-card-v6.js"
     with player.open(encoding="utf-8") as source:
         for line in source:
@@ -27,13 +27,15 @@ def recitation_catalog():
             raise ValueError("Quran player catalog is missing")
     tracks = {r["path"]:{t[0] for t in r["tracks"] if t[4]} for r in catalogue}
     recordings = {}
+    chapters = {}
     for reciter in catalogue:
         if reciter.get("sections"):
             continue
+        ident = reciter["path"]
+        chapters[ident] = {t[0]: t[4] for t in reciter["tracks"] if t[4]}
         for number, name, arabic, seconds, path in reciter["tracks"]:
             if number != 18 or not path:
                 continue
-            ident = reciter["path"]
             url = "https://media.assabile.com" + path if path.startswith("/") else path
             recordings[ident] = {"id":ident, "reciter":reciter["name"], "surah":number,
                                  "title":name, "arabic":arabic, "seconds":seconds, "url":url,
@@ -42,10 +44,11 @@ def recitation_catalog():
         tracks[row["id"]] = {row["surah"]}
         if (row["surah"], row["first_ayah"], row["last_ayah"]) == (18, 1, 110):
             recordings[row["id"]] = row
-    return tracks, recordings
+            chapters[row["id"]] = {18: row["url"]}
+    return tracks, recordings, chapters
 
 
-RECITATION_NUMBERS, KAHF_TRACKS = recitation_catalog()
+RECITATION_NUMBERS, KAHF_TRACKS, CHAPTER_TRACKS = recitation_catalog()
 
 
 # id, name, category, implementation, description
@@ -55,6 +58,7 @@ MODULES = [
  (26,"Live Quran Radio","Koran","basis","Drie livezenders met de huidige en volgende recitaties van Assabile"),
  (3,"Quran Studio","Koran","basis","Bestaande recitatiekaart, reciteurs en speakers"),
  (29,"Quran Journey","Koran","basis","Een persoonlijk leesplan voor Ramadan of het hele jaar"),
+ (32,"Sierah","Kennis","basis","De biografie van de profeet Mohammed ﷺ in 33 lessen"),
  (4,"Dagelijkse Hadith","Kennis","basis","Hadithkaart met uitleg en bron"),
  (28,"TV-schermtijd","Huis & gezin","basis","Een persoonlijke tv-code en een dagelijks kijktegoed per gezinslid"),
  (5,"Family Focus","Huis & gezin","basis","TV handmatig of tijdens gebed blokkeren"),
@@ -114,14 +118,14 @@ DEFAULTS = {
  "fast_alarm_enabled":False, "fast_alarm_dates":[], "fast_alarm_speaker":"", "fast_alarm_minutes":45,
  "fast_alarm_volume":25, "fast_alarm_url":"alarm:03",
  "kahf_enabled":False, "kahf_time":"10:00", "kahf_track":"/mishary-rashid-alafasy", "kahf_speaker":"", "kahf_speakers":[], "kahf_volume":30,
- "scene_transition":0, "scene_restore_minutes":0, "scene_enabled":False, "modules":[1,3,4,6,19,20,24,26,29], "wizard_done":False,
+ "scene_transition":0, "scene_restore_minutes":0, "scene_enabled":False, "modules":[1,3,4,6,19,20,24,26,29,32], "wizard_done":False,
 }
 SUHOOR = "يَا أَهْلَ الْبَيْتِ، قُومُوا لِلسُّحُورِ، فَإِنَّ فِي السُّحُورِ بَرَكَةً."
 TAHAJJUD = "حَانَ وَقْتُ قِيَامِ اللَّيْلِ."
 
 # Proposed subscription catalogue. Cumulative tiers, not per device.
 PLANS = {
-    "basic": {"themes": list(FREE_THEMES), "name": "Basic", "monthly_eur": "0,00", "modules": [1,3,4,6,7,9,14,16,17,19,20,22,23,24,25,26,27,28,29,31]},
-    "plus": {"themes": list(THEME_PRESETS), "name": "Plus", "monthly_eur": "4,99", "modules": [1,2,3,4,6,7,9,10,12,14,15,16,17,19,20,22,23,24,25,26,27,28,29,31]},
+    "basic": {"themes": list(FREE_THEMES), "name": "Basic", "monthly_eur": "0,00", "modules": [1,3,4,6,7,9,14,16,17,19,20,22,23,24,25,26,27,28,29,31,32]},
+    "plus": {"themes": list(THEME_PRESETS), "name": "Plus", "monthly_eur": "4,99", "modules": [1,2,3,4,6,7,9,10,12,14,15,16,17,19,20,22,23,24,25,26,27,28,29,31,32]},
     "family": {"themes": list(THEME_PRESETS), "name": "Family", "monthly_eur": "8,99", "modules": [m[0] for m in MODULES]},
 }

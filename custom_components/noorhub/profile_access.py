@@ -8,12 +8,15 @@ import secrets
 from time import monotonic
 
 from . import household
+from .const import MODULES
 from .learning import LEARNING_GATES
 from .multiroom import visible_targets
 
 LOCKED = "Alleen een beheerder kan dit aanpassen"
 ASSIGN = "Laat een beheerder eerst een persoonlijke speaker toewijzen"
 HOME_MODULES = {1, 2, 3, 5, 10, 11, 13, 14, 15, 20, 25, 28}
+# Control Center is permanent. Competition and screen-time policy are household-wide.
+SWITCHABLE = {row[0] for row in MODULES} - {20, 25, 28}
 WAKE = {"suhoor", "tahajjud", "fast_alarm"}
 PREFERENCES = {"language", "currency", "theme", "wall_layout", "iqama_visible", "modules"}
 ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
@@ -21,12 +24,19 @@ ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minute
 PERSONAL = set(LEARNING_GATES) | set("""
     family_score family_dhikr family_overview sierah_mark sierah_bookmark
     guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
-    dua_play dua_pause dua_resume dua_stop claim_news
+    dua_play dua_pause dua_resume dua_stop claim_news verse_schedule
     suhoor_stop tahajjud_stop quran_pause quran_resume quran_stop beginner phonetic
     zakat_reminder recitation_library ayah_library ayah_reciter tafsir_source ayah_favorite fast_plan deed_settings
     dhikr_goal salah salah_period prayer_state journey hifz_stop hifz_clear_position hifz_forget hifz_range hifz_review hifz_goal hifz_done
     fasting ramadan_day erase_profile dhikr dua_daily_mode
 """.split())
+
+
+def locked_modules(family, member):
+    allowed = family.get("module_permissions", {}).get(member)
+    if allowed is None:
+        return HOME_MODULES
+    return {row[0] for row in MODULES} - (SWITCHABLE & set(allowed))
 
 
 def role(family, member):
@@ -120,18 +130,20 @@ def snapshot(rt, connection, member):
                 info["journeys"][profile] = row
     speaker = assignment(rt, user)
     info.update(admin=admin, can_unlock=role(family, member), pin_set=bool(family.get("pin")),
-                wake_speaker=speaker, home_modules=sorted(HOME_MODULES))
+                wake_speaker=speaker, home_modules=sorted(locked_modules(family, member)))
     if getattr(rt, "screen_time", None):
         from homeassistant.util import dt as dt_util
         devices = rt.screen_time.devices(result["catalog"]["tvs"])
         result["screen_time"] = rt.screen_time.view(dt_util.now(), account, member, admin, devices)
     if admin:
-        info.update(admins=["self", *family.get("admins", [])], wake_speakers=family.get("wake_speakers", {}))
+        info.update(admins=["self", *family.get("admins", [])], wake_speakers=family.get("wake_speakers", {}),
+                    module_permissions=family.get("module_permissions", {}),
+                    switchable_modules=sorted(SWITCHABLE), default_switches=sorted(SWITCHABLE - HOME_MODULES))
     else:
         result.update(log=[], system={}, tv_results={}, adhan_entities=[], adhan_catalog=[])
         result["catalog"] = {**result["catalog"], "tvs": [], "scenes": [], "calendars": []}
         settings = result["settings"] = dict(result["settings"])
-        settings.update(verse_schedule=[], adhan_favorites=[], fajr_favorites=[], adhan_url="", fajr_url="",
+        settings.update(adhan_favorites=[], fajr_favorites=[], adhan_url="", fajr_url="",
                         tvs=[], tv="", scene="", prayer_scenes={}, kahf_speakers=[], kahf_speaker="")
     return result
 
@@ -170,7 +182,7 @@ async def unlock(rt, connection, member, code):
 async def manage(rt, connection, value):
     async with rt.lock:
         if not allowed(rt, connection) or not isinstance(value, dict) or set(value) not in (
-                {"member", "speaker"}, {"member", "admin"}):
+                {"member", "speaker"}, {"member", "admin"}, {"member", "modules"}):
             raise ValueError(LOCKED)
         account, target = connection.user.id, value["member"]
         if not isinstance(target, str):
@@ -180,7 +192,13 @@ async def manage(rt, connection, value):
         family = families.setdefault(account, {})
         household.initialise(family, rt.settings)
         settings = copy.deepcopy(rt.settings)
-        if "admin" in value:
+        if "modules" in value:
+            modules = value["modules"]
+            if (target == "self" or not isinstance(modules, list) or len(modules) > len(SWITCHABLE)
+                    or any(type(n) is not int or n not in SWITCHABLE for n in modules)):
+                raise ValueError(LOCKED)
+            family.setdefault("module_permissions", {})[target] = sorted(set(modules))
+        elif "admin" in value:
             if target == "self" or type(value["admin"]) is not bool or not family.get("pin"):
                 raise ValueError(LOCKED)
             admins = set(family.get("admins", []))
@@ -231,8 +249,11 @@ def check(rt, connection, member, action, value):
         if not admin:
             if value.keys() - PREFERENCES - ALARMS:
                 raise ValueError(LOCKED)
-            if "modules" in value and (set(value["modules"]) ^ set(rt.effective_settings()["modules"])) & HOME_MODULES:
-                raise ValueError(LOCKED)
+            if "modules" in value:
+                modules = value["modules"]
+                if (not isinstance(modules, list) or any(type(n) is not int for n in modules)
+                        or (set(modules) ^ set(rt.effective_settings()["modules"])) & locked_modules(family, member)):
+                    raise ValueError(LOCKED)
         if "tahajjud_speakers" in value or (target is not None and value.keys() & {"suhoor_speakers","fast_alarm_speakers","fast_alarm_speaker"}):
             raise ValueError(LOCKED)
         if not admin and target is None and value.keys() & ALARMS:

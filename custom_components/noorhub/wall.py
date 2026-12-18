@@ -1,4 +1,5 @@
 """Read-only module blocks for one explicitly paired HA account."""
+from datetime import timedelta
 import logging
 
 from homeassistant.components import websocket_api
@@ -13,6 +14,7 @@ except ImportError:
 from .const import DOMAIN, PRAYERS, WALL_MODULES
 from .engine import events_today, next_event, next_tahajjud_window, timestamp, NIGHT
 from .learning import DUAS
+from .verse_schedule import reference
 from .start_screen import StartScreenError, restore_display, start_screen
 
 
@@ -56,6 +58,10 @@ def ws_wall(hass, connection, msg):
     now = dt_util.now()
     settings = runtime.effective_settings()
     layout = [block for block in settings["wall_layout"] if runtime.active(WALL_MODULES[block["kind"]])]
+    if any(WALL_MODULES[block["kind"]] == 2 for block in layout):
+        _, in_ramadan = runtime.calendar_policy(now, None)
+        if not (in_ramadan(now.date()) or in_ramadan(now.date() + timedelta(days=7))):
+            layout = [block for block in layout if WALL_MODULES[block["kind"]] != 2]
     kinds = {block["kind"] for block in layout}
     events = runtime.events if runtime.fresh() else []
     values = {}
@@ -94,7 +100,7 @@ def ws_wall(hass, connection, msg):
     if "focus" in kinds:
         values["focus"] = bool(runtime.focus(now))
     if "verse_plan" in kinds:
-        values["verse_plan"] = sorted(({"verse": row["verse"], "time": row["time"]} for row in settings["verse_schedule"]
+        values["verse_plan"] = sorted(({"verse": reference(row), "time": row["time"]} for row in settings["verse_schedule"]
                                       if row["enabled"] and now.weekday() in row["days"]), key=lambda row: row["time"])
     profile=getattr(runtime,"house_profile",None) or user.id
     if "journey" in kinds:

@@ -219,6 +219,12 @@ export class ProfileUI {
  .profile-manage{width:100%;margin-inline-start:54px;min-width:0}
  .profile-manage summary{font-size:13px;font-weight:600;cursor:pointer}
  .profile-manage select{min-width:0;width:100%}
+ .module-rights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(184px,100%),1fr));gap:6px;margin-block:12px}
+ .module-rights label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;padding:8px;border:1px solid var(--nh-line);border-radius:11px;overflow-wrap:anywhere}
+ .module-rights label:has(:checked){background:var(--nh-card-soft);border-color:var(--nh-action)}
+ .module-rights input{flex-shrink:0;accent-color:var(--nh-action)}
+ .profile-manage [hidden]{display:none}
+ @media(max-width:600px){.profile-manage{margin-inline-start:0}}
  .profile-dialog form label{display:grid;gap:6px;margin-block:10px}
  [data-verse-alarm] [hidden]{display:none}
  [data-verse-alarm] .day-tag{display:inline-flex;align-items:center;gap:4px;padding:8px 10px;border:1px solid var(--nh-card-line);border-radius:11px}
@@ -342,7 +348,21 @@ export class ProfileUI {
   return !this.admin&&!!this.family?.home_modules?.includes(id);
  }
  canEdit(id){
-  return this.admin||![3,5,6,11,13,14,20,23,28].includes(id);
+  return this.admin||![5,6,11,13,14,20,23,28].includes(id);
+ }
+ moduleRights(id){
+  const family=this.family,h=this.esc;
+  if(id==='self'||!this.admin||!family.switchable_modules)return '';
+  const enabled=family.module_permissions?.[id]??family.default_switches;
+  const rows=this.panel.data.modules.filter(([n])=>family.switchable_modules.includes(n));
+  return `<div data-rights-for="${h(id)}">
+   <button type="button" class="btn small" aria-expanded="false" data-show-rights>Modulerechten</button>
+   <div hidden data-rights-editor>
+    <p><bdi>${h(this.name(id))}</bdi> · <span>Kies welke modules dit profiel zelf aan en uit mag zetten. De beheerinstellingen blijven afgeschermd.</span></p>
+    <div class="module-rights">${rows.map(([n,name])=>`<label><input type="checkbox" value="${n}" ${enabled.includes(n)?'checked':''}><span>${h(this.t(name))}</span></label>`).join('')}</div>
+    <button class="btn primary" type="button" data-save-rights>Opslaan</button>
+   </div>
+  </div>`;
  }
  manage(id){
   if(!this.admin)return '';
@@ -354,6 +374,7 @@ export class ProfileUI {
    <option value="">Niet toegewezen</option>${options}</select></label>
    ${assigned&&!this.speakers.some(r=>r.id===assigned)?'<small>'+h(assigned)+' · '+h(this.t('Niet beschikbaar'))+'</small>':''}
    ${id!=='self'?`<label class="row"><input type="checkbox" data-admin-for="${h(id)}" ${family.admins?.includes(id)?'checked':''}> Beheerder</label>`:''}
+    ${this.moduleRights(id)}
    ${id!==family.active?this.panel.button('Automatiseringen inrichten','profile_edit',id,'small'):''}</div></details>`;
  }
  tools(){
@@ -402,7 +423,7 @@ export class ProfileUI {
  }
  verseCard(edit,chapters,sounds,kind='verse_alarm'){
   const p=this.panel,d=p.data,t=key=>this.esc(this.t(key));
-  const special=kind!=='verse_alarm',fast=kind==='fast_alarm',night=kind==='tahajjud';
+  const special=kind!=='verse_alarm',fast=kind==='fast_alarm',night=kind==='tahajjud',ramadan=kind==='suhoor';
   const config=fast?{fast_alarm_url:'alarm:03',fast_alarm_minutes:45,fast_alarm_volume:25,...this.family?.preferences?.alarm}:d.settings;
   const program=config[kind+'_program']||{};
   const key=night?'tahajjud_offset':kind+'_minutes',offset=config[key]??0;
@@ -428,7 +449,7 @@ export class ProfileUI {
   const actions=edit||special?'':stop+`<button type="button" class="btn wake-open" role="switch" aria-label="${t('Koranwekker')}" aria-checked="${row.enabled}" data-verse-toggle>
    ${t('Koranwekker')} · ${t(row.enabled?'Aan':'Uit')}<span aria-hidden="true"></span></button>`;
   const summary=!edit||special?`<div class="verse-wake"><div class="row split"><div class="big wake-at${relative?' wake-relative':''}">${this.esc(schedule)}</div>${special?`<span class="pill">${t(row.enabled?'Ingeschakeld':'Uit')}</span>`:''}</div>
-   <div class="muted">${row.days.map(i=>days[i]).join(' · ')}</div>
+   <div class="muted">${ramadan?t('Elke dag van Ramadan'):row.days.map(i=>days[i]).join(' · ')}</div>
    ${mode==='verse'?`<h3>${chapters[chapter-1]} · ${range}</h3><span>${this.esc(d.verse_reciters?.[row.reciter])}</span>`:`<h3>${t(soundTitle)}</h3>`}
    ${special?`<div class="wake-curve"><svg viewBox="0 0 90 32" aria-hidden="true">${Array.from({length:15},(_,i)=>{const level=row.rise?row.volume+(row.peak-row.volume)*Math.min(1,i/14*row.seconds/row.ramp):row.volume;const height=4+level*.28;return `<rect x="${i*6}" y="${32-height}" rx="2" width="4" height="${height}" fill="currentColor" opacity="${.52+i*.033}"/>`;}).join('')}</svg>
    <span>${row.seconds} s · ${row.volume}% ${row.rise?'↗ '+row.peak+'% · '+row.ramp+' s':''}</span></div>`:''}
@@ -452,7 +473,7 @@ export class ProfileUI {
    ${special?`<div class="wake-shortcuts" dir="ltr">${[-15,-5,5,15].map(n=>step(n,(n>0?'+':'−')+Math.abs(n)+' min')).join('')}</div>`:''}
    <output aria-live="polite" dir="ltr"></output></fieldset>
    <label><input type="checkbox" name="enabled" ${missing?'disabled':''} ${row.enabled?'checked':''}> ${t('Ingeschakeld')}</label>
-   <fieldset><legend>${t('Weekdagen')}</legend><div class="row">${days.map((day,i)=>`<label class="day-tag"><input type="checkbox" name="day" value="${i}" ${row.days.includes(i)?'checked':''}> ${day}</label>`).join('')}</div></fieldset>
+   ${ramadan?'':`<fieldset><legend>${t('Weekdagen')}</legend><div class="row">${days.map((day,i)=>`<label class="day-tag"><input type="checkbox" name="day" value="${i}" ${row.days.includes(i)?'checked':''}> ${day}</label>`).join('')}</div></fieldset>`}
    </div><div>
    <label class="field">${t('Audiobron')}<select name="source">${[['verse','Koranvers'],['tone','Wekgeluiden'],['url','Audio-URL'],['own','Eigen wekgeluid']].map(([key,title])=>option(key,this.t(title),mode)).join('')}</select></label>
    <div data-wake-mode="tone"><label class="field">${t('Wekgeluid')}<select name="tone">${sounds.map(x=>option('alarm:'+x.number,x.title,sound)).join('')}</select></label></div>
@@ -476,6 +497,24 @@ export class ProfileUI {
  }
  wire(){
   const p=this.panel,root=p.shadowRoot;
+  for(const block of root.querySelectorAll('[data-rights-for]')){
+   const show=block.querySelector('[data-show-rights]'),editor=block.querySelector('[data-rights-editor]');
+   show.onclick=()=>{
+    editor.hidden=!editor.hidden;
+    show.setAttribute('aria-expanded',String(!editor.hidden));
+   };
+   block.querySelector('[data-save-rights]').onclick=async()=>{
+    if(p.busy)return;
+    const member=block.dataset.rightsFor;
+    const modules=Array.from(editor.querySelectorAll('input:checked'),el=>Number(el.value));
+    if(!await p.change('profile_manage',{member,modules}))return;
+    const saved=Array.from(root.querySelectorAll('[data-rights-for]')).find(el=>el.dataset.rightsFor===member);
+    if(saved){
+     saved.closest('details').open=true;
+     saved.querySelector('[data-show-rights]').focus();
+    }
+   };
+  }
   for(const field of root.querySelectorAll('[data-wake-for],[data-admin-for]')){
    field.onchange=async e=>{
     e.stopPropagation();
@@ -589,7 +628,7 @@ export class ProfileUI {
   };
   form.onsubmit=async e=>{
    e.preventDefault();if(p.busy)return;
-   const row={time:f.time.value,days:new FormData(form).getAll('day').map(Number),verse:f.chapter.value+':'+f.verse.value,reciter:f.reciter.value,enabled:f.enabled.checked,rise:f.rise.checked};
+   const row={time:f.time.value,days:kind==='suhoor'?[0,1,2,3,4,5,6]:new FormData(form).getAll('day').map(Number),verse:f.chapter.value+':'+f.verse.value,reciter:f.reciter.value,enabled:f.enabled.checked,rise:f.rise.checked};
    for(const k of ['seconds','volume','peak','ramp'])row[k]=Number(f[k].value);
    const alert=form.querySelector('[role=alert]');
    if(f.source.value==='own'){

@@ -14,6 +14,16 @@ const formatTime = value => {
 };
 
 class AssabileKoranCard extends HTMLElement {
+  static chapterReciters(chapter, recordings = []) {
+    const choices = CATALOG.filter(r => !r.sections && r.tracks.some(t => t[0] === chapter && t[4]))
+      .map(r => [r.path, r.name]);
+    for (const r of recordings) {
+      if (chapter === 18 && r.surah === 18 && r.first_ayah === 1 && r.last_ayah === 110)
+        choices.push([r.id, r.reciter + ' · ' + r.style]);
+    }
+    return choices;
+  }
+
   constructor() {
     super();
     this.attachShadow({mode: 'open'});

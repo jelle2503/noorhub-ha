@@ -110,7 +110,7 @@ class Runtime:
         self.editions = await self.hass.async_add_executor_job(learning_passages.load_editions, Path(__file__).parent)
         self.reading_rows = learning_passages.index_passages(self.editions)
         self.guide_positions = data.get("guide_positions", {})
-        # Only approved editions are bundled with the integration.
+        # Both readers localize this shared index by lesson and passage ID.
         def read_sierah():
             path=Path(__file__).with_name("sierah.nl.json")
             return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
@@ -132,6 +132,9 @@ class Runtime:
         if isinstance(data.get("sierah_bookmarks"),dict):
             self.sierah_bookmarks=data["sierah_bookmarks"]
         self.settings.update({k:v for k,v in data.get("settings",{}).items() if k in DEFAULTS})
+        if not data.get("separate_sierah"):
+            # The former reader was part of the knowledge page, without its own switch.
+            household.enable_sierah(self.settings, self.families)
         if not data.get("separate_adhkar"):
             # Preserve the previously enabled reader once, including inactive profiles.
             setups = [setup for family in self.families.values() for setup in family.get("setups", {}).values()]
@@ -229,6 +232,8 @@ class Runtime:
         # upgraded from the former shared dashboard.
         for family in self.families.values():
             household.initialise(family,self.settings)
+        if not data.get("personal_schedules"):
+            household.separate_schedules(self.families, self.house_profile, self.settings)
         self.system=await self.hass.async_add_executor_job(collect_system,self.hass.config.config_dir)
         self.cancel.append(async_track_time_interval(self.hass,self.refresh_system,timedelta(seconds=60)))
 
@@ -332,9 +337,11 @@ class Runtime:
             self.sessions = sessions
 
     async def set_sierah_bookmark(self,user_id,passage_id):
-        if not any(passage["id"]==passage_id for lesson in self.sierah_lessons for passage in lesson["passages"]):
-            raise ValueError("Onbekende passage")
         async with self.lock:
+            if not self.active(32):
+                raise ValueError("Module uitgeschakeld")
+            if not any(passage["id"]==passage_id for lesson in self.sierah_lessons for passage in lesson["passages"]):
+                raise ValueError("Onbekende passage")
             updated={**self.sierah_bookmarks,user_id:passage_id}
             await self.save(sierah_bookmarks=updated)
             self.sierah_bookmarks=updated
@@ -346,6 +353,8 @@ class Runtime:
         if not any(lesson.get("id",lesson["passages"][0]["id"])==lesson_id for lesson in self.sierah_lessons):
             raise ValueError("Onbekende les")
         async with self.lock:
+            if not self.active(32):
+                raise ValueError("Module uitgeschakeld")
             marks=self.sierah_marks.get(user_id,{})
             kind=value["kind"]
             selected=set(marks.get(kind,[]))
@@ -382,12 +391,12 @@ class Runtime:
             fields={key:row[key] for key in ("title", "text", "arabic", "translation", "transliteration", "source") if isinstance(row.get(key),str) and row[key]}
             if fields:
                 passages.append({"ref":ref,"label":ref+" · "+(row.get("title") or row.get("translation") or row.get("text") or "")[:55],**fields})
-        return {"lessons":self.sierah_lessons,"duas":duas,"passages":passages,"bookmark":self.sierah_bookmarks.get(user_id),
+        return {"lessons":self.sierah_lessons if self.active(32) else [],"duas":duas,"passages":passages,"bookmark":self.sierah_bookmarks.get(user_id),
                 "phonetic":self.profiles.get(user_id, {}).get("phonetic") is True}
 
     def reader_snapshot(self,user_id):
         return {**self.reader_state(user_id),"wuduLessons":self.editions.get("wudu"),"salahLessons":self.editions.get("salah"),
-                "guide_positions":self.guide_positions.get(user_id,{}),"sierah_lessons":self.sierah_lessons,"sierah_marks":self.sierah_marks.get(user_id,{}),
+                "guide_positions":self.guide_positions.get(user_id,{}),"sierah_lessons":self.sierah_lessons if self.active(32) else [],"sierah_marks":self.sierah_marks.get(user_id,{}),
                 "sierah_bookmark":self.sierah_bookmarks.get(user_id)}
 
     def profile_snapshot(self, user_id, *, owner=False):
@@ -405,7 +414,8 @@ class Runtime:
         suspended=household.pause_alarms(saved_families,effective["modules"],selected)
         await self.store.async_save({
             "news_seen":self.news_seen if news_seen is None else news_seen,
-            "families":suspended, "house_profile":selected, "separate_quiz":True, "separate_adhkar":True,
+            "families":suspended, "house_profile":selected, "separate_quiz":True, "separate_adhkar":True, "separate_sierah":True,
+            "personal_schedules":True,
             "usage_chosen":getattr(self,"usage_chosen",False),
             "wake_recordings":self.wake_recordings if wake_recordings is None else wake_recordings,
             "suhoor_voice":self.suhoor_voice,
@@ -553,7 +563,7 @@ class Runtime:
 
     def fasting_wake(self, now, dated, alarm, dates=None):
         config = {"suhoor_minutes": alarm["fast_alarm_minutes"], "suhoor_program": alarm.get("fast_alarm_program")}
-        return next_suhoor_wake(self.events, now, config, lambda day: self.fasting_day(day, dated, dates))
+        return next_suhoor_wake(self.events, now, config, lambda day: self.fasting_day(day, dated, dates), daily=False)
 
     def fresh(self):
         return bool(self.updated and self.events and
@@ -772,13 +782,21 @@ class Runtime:
                 self.settings=settings
                 self.settings=self.settings_for_storage()
                 disabling = not activate and 27 in old["modules"] and not self.active(27) and previous
+                menu_changed = "speaker_menu" in patch and self.settings["speaker_menu"] is not None
+                if not activate and (disabling or menu_changed):
+                    families=copy.deepcopy(self.families)
+                if menu_changed:
+                    for family in families.values():
+                        for setup in family.get("setups", {}).values():
+                            for rule in setup.get("verse_schedule", []):
+                                if rule["speaker"] not in self.settings["speaker_menu"]:
+                                    rule["enabled"] = False
                 if disabling:
                     who,_,key=previous.partition("/")
-                    families=copy.deepcopy(self.families)
                     prefs=families.get(who,{}).get("preferences",{}).get(key or "self",{})
                     if "verse_alarm" in prefs:
                         prefs["verse_alarm"]["enabled"]=False
-                if activate or disabling:
+                if activate or disabling or menu_changed:
                     if activate:
                         self.house_profile=selected
                     await self.save(families=families)
@@ -857,10 +875,16 @@ class Runtime:
         if active and active!=user:
             saved=family.get("setups",{}).get(member,{})
             info=result["license"]
-            result["settings"]=restrict_settings({**self.settings,**household.setup(saved)},info["allowed_modules"],info["allowed_themes"])
+            result["settings"]=restrict_settings({**self.settings,"verse_schedule":[],**household.setup(saved)},info["allowed_modules"],info["allowed_themes"])
+        result["sierah_lessons"] = self.sierah_lessons if 32 in result["settings"]["modules"] else []
         result["household"]=household.visible(family,member,25 in result["settings"]["modules"])
         if result["household"]["competition"]:
-            result["household"]["standings"] = household.standings(family, dt_util.now().date())
+            today = dt_util.now().date()
+            result["household"].update(household.competition_summary(family, today, member))
+            # The full set of original registrations is already present in own_scores.
+            stamp = today.isoformat()
+            scores = result["household"]["own_scores"]
+            result["household"]["today_scores"] = {stamp: scores[stamp]} if stamp in scores else {}
         result["household"]["house_active"]=not active or user==active
         # Mirror tick_at's profile selection. A household may also have an older shared wake-up.
         alarm = family.get("preferences", {}).get(member, {}).get("alarm", {})
@@ -1175,6 +1199,13 @@ class Runtime:
             return
         async with self.lock:
             for entity,session in list(self.temporary_audio.items()):
+                if "schedule" in session:
+                    try:
+                        await self.advance_scheduled_verse(entity, session)
+                    except Exception:
+                        self.record("Quran Studio · versbereik onderbroken. Controleer de speaker.")
+                        await self.finish_audio(entity, restore=False)
+                    continue
                 if "wake" not in session:
                     continue
                 try:
@@ -1185,7 +1216,7 @@ class Runtime:
 
     async def reap_audio(self):
         for target,session in list(getattr(self,"temporary_audio",{}).items()):
-            if "wake" in session:
+            if "wake" in session or "schedule" in session:
                 continue
             if session.get("route")=="verse_alarm" and getattr(self,"verse_wake",None):
                 continue
@@ -1366,30 +1397,105 @@ class Runtime:
         members = set().union(*(speaker_group(states, target)[0] for target in plan.targets))
         if (self.friday.overlap(plan.targets, reserved)
                 or any((item := states.get(member)) and item.state in ACTIVE for member in members)
-                or any(row[2] == user for row in self.audio_sessions.get(route, {}).values())):
+                or (route != "verse_schedule" and
+                    any(row[2] == user for row in self.audio_sessions.get(route, {}).values()))):
             raise ValueError("Speaker is bezet")
         await self.play_audio(plan, url, "audio/mpeg", route, user)
         return plan.targets[0]
 
-    async def edit_verse_schedule(self, change):
+    def weekly_schedules(self):
+        """The active setup lives in settings. Its saved copy may be out of date."""
+        selected = getattr(self, "house_profile", None)
+        if self.active(3):
+            yield selected, self.settings.get("verse_schedule", [])
+        if not selected or 3 not in self.license_info()["allowed_modules"]:
+            return
+        for account, family in self.families.items():
+            for member, setup in family.get("setups", {}).items():
+                if member != household.BASE and member not in family.get("members", {}):
+                    continue
+                owner = household.identity(account, member, self.families)
+                if owner != selected and 3 in setup.get("modules", []):
+                    yield owner, setup.get("verse_schedule", [])
+
+    async def edit_verse_schedule(self, change, user=None):
         async with self.lock:
             if not self.active(3): raise ValueError("Quran Studio is uitgeschakeld.")
-            old=self.settings
-            rules=verse_schedule.edit_rule(old.get("verse_schedule",[]),change,self.verse_speakers())
-            self.settings={**old,"verse_schedule":rules}
-            try: await self.save()
-            except Exception:
-                self.settings=old
+            selected = getattr(self, "house_profile", None)
+            if selected and user != selected:
+                raise ValueError("Kies eerst je profiel in de zijbalk")
+            rules = verse_schedule.edit_rule(self.settings["verse_schedule"], change, self.verse_speakers())
+            after = change["after"]
+            if after and after["enabled"]:
+                for owner, others in self.weekly_schedules():
+                    for other in others:
+                        if owner == selected and other["id"] == after["id"]:
+                            continue
+                        if (other["enabled"] and other["time"] == after["time"]
+                                and set(other["days"]).intersection(after["days"])
+                                and self.friday.overlap([after["speaker"]], [other["speaker"]])):
+                            raise ValueError("Deze speaker is al ingepland op dit tijdstip.")
+            settings = {**self.settings, "verse_schedule": rules}
+            families = self.families
+            if user and not selected:
+                # Bind the first edit on a single-owner installation to its HA account.
+                families = {**families, user: families.get(user, {})}
+                self.house_profile = user
+            try:
+                await self.save(settings=settings, families=families)
+            except BaseException:
+                self.house_profile = selected
                 raise
+            self.settings, self.families = settings, families
+
+    async def send_scheduled_recording(self, owner, row, current):
+        """Use the selected coordinator once, without changing its volume."""
+        entity = row["speaker"]
+        chapter = row["verse"].split(":")[0]
+        url = verse_schedule.recording({**row, "verse": f"{chapter}:{current}"})
+        await self.play_single_recording(entity, url, "verse_schedule", owner)
+        if current < row.get("end_verse", current):
+            session = self.temporary_audio[entity]
+            session["schedule"] = (owner, row, current + 1)
+            state = session["request"].group_state(self.hass.states.get(entity), self.hass.states)
+            session["playing"] = state is not None and state.state == "playing"
+
+    async def advance_scheduled_verse(self, entity, session):
+        """Continue only after our own verse played and the speaker returned to idle."""
+        owner, row, following = session["schedule"]
+        states = self.hass.states
+        state = states.get(entity)
+        if (self.closed or not any(user == owner and row in rows for user, rows in self.weekly_schedules())
+                or not online(state) or self.friday.overlap([entity], self.friday.session or {})):
+            await self.finish_audio(entity, restore=False)
+            return
+        request = session["request"]
+        active = request.group_state(state, states)
+        if active is not None:
+            session["confirmed"] = True
+            if active.state != "buffering":
+                session["playing"] = active.state == "playing"
+            return
+        if not session["confirmed"] and not request.ended and time.monotonic() - request.started < 30:
+            return
+        await self.finish_audio(entity, restore=False)
+        if (not session["playing"] or state.state != "idle" or
+                getattr(getattr(state, "context", None), "user_id", None)):
+            return
+        for member in speaker_group(states, entity)[0]:
+            other = states.get(member)
+            if not online(other):
+                return
+        await self.send_scheduled_recording(owner, row, following)
 
     async def play_scheduled_verses(self, now, reserved):
-        rules=self.settings.get("verse_schedule",[])
         await verse_alarm.start_due(self,now,reserved)
-        if not rules or not self.active(3): return
         busy=[*reserved,*(self.friday.session or {})]
         if getattr(self,"verse_wake",None):
             busy.append(self.verse_wake["entity"])
-        for key,row in verse_schedule.due_rules(rules,now,self.ledger):
+        due = ((owner, key, row) for owner, rules in self.weekly_schedules()
+               for key, row in verse_schedule.due_rules(rules, now, self.ledger, owner))
+        for owner, key, row in due:
             self.ledger={k:v for k,v in self.ledger.items() if v>now.timestamp()-7*86400}
             self.ledger[key]=now.timestamp()
             try: await self.save()
@@ -1398,15 +1504,11 @@ class Runtime:
                 raise
             entity=row["speaker"]
             try:
-                if entity not in self.verse_speakers() or not online(self.hass.states.get(entity)):
-                    raise ValueError("de gekozen speaker is niet beschikbaar")
                 if self.friday.overlap([entity],busy):
                     raise ValueError("een andere geplande recitatie of gebedsoproep heeft voorrang")
-                await self.hass.services.async_call("media_player","play_media",{
-                    "entity_id":entity,"media_content_id":verse_schedule.recording(row),
-                    "media_content_type":"audio/mpeg"},blocking=True)
+                await self.send_scheduled_recording(owner, row, int(row["verse"].split(":")[1]))
                 busy.append(entity)
-                self.record(f"Quran Studio {row['verse']} verzonden naar {entity}")
+                self.record(f"Quran Studio {verse_schedule.reference(row)} verzonden naar {entity}")
             except Exception as exc:
                 self.record(f"Quran Studio {row['verse']} overgeslagen: {exc}")
 
@@ -1520,11 +1622,14 @@ class Runtime:
                 family.get("scores",{}).pop(member,None)
                 family.get("automatic_scores",{}).pop(member,None)
                 family.get("quiz_totals",{}).pop(member,None)
+                family.get("quiz_days",{}).pop(member,None)
                 for bucket in family.get("quiz_periods", {}).values():
                     bucket.get("totals", {}).pop(member, None)
                 family.get("preferences",{}).pop(member,None)
                 family.get("avatars",{}).pop(member,None)
                 family.get("setups",{}).pop(member,None)
+                if getattr(self,"house_profile",None) in (None,user_id):
+                    cleared.setdefault("settings",copy.deepcopy(self.settings))["verse_schedule"]=[]
                 recordings=dict(getattr(self,"wake_recordings",{}))
                 old_voices=[recordings.pop(key,None) for key in (user_id,"suhoor:"+user_id,"tahajjud:"+user_id,"verse_alarm:"+user_id)]
                 for kind in ("suhoor", "tahajjud"):

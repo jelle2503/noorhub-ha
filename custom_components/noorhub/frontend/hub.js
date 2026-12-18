@@ -12,7 +12,7 @@ class NoorHub extends HTMLElement {
     super();
     this.attachShadow({mode:'open'});
     this.generation = 0;
-    this.shadowRoot.innerHTML = '<style>:host{display:block;color:var(--primary-text-color,#f3f6f7);background:var(--primary-background-color,#172f27);min-height:100%}nav,p{font:inherit;margin:0;padding:1rem}a,button{font:inherit;color:var(--primary-color);margin-inline-end:1rem}nav{border-bottom:1px solid var(--divider-color)}p[role=status]{background:#172f27;color:#f3f6f7;line-height:1.55;padding:1.25rem}p button{color:#172f27;background:#f1d49a;border:0;border-radius:12px;padding:12px;margin:6px;cursor:pointer}[hidden]{display:none}</style><nav hidden></nav><p role="status">NoorHub…</p><main></main>';
+    this.shadowRoot.innerHTML = '<style>:host{display:block;color:var(--primary-text-color,#f3f6f7);background:var(--primary-background-color,#172f27);min-height:100%}nav,p{font:inherit;margin:0;padding:1rem}a,button{font:inherit;color:var(--primary-color);margin-inline-end:1rem}nav{border-bottom:1px solid var(--divider-color)}p[role=status]{box-sizing:border-box;min-height:100vh;min-height:100dvh;background:#172f27;color:#f3f6f7;line-height:1.55;padding:1.25rem}p button{color:#172f27;background:#f1d49a;border:0;border-radius:12px;padding:12px;margin:6px;cursor:pointer}[hidden]{display:none}</style><nav hidden></nav><p role="status">NoorHub…</p><main></main>';
     this.main = this.shadowRoot.querySelector('main');
     this.nav = this.shadowRoot.querySelector('nav');
     this.status = this.shadowRoot.querySelector('[role=status]');
@@ -58,13 +58,13 @@ class NoorHub extends HTMLElement {
       this.current = null;
     }
     const panel = this.main.firstElementChild;
-    // A Home Assistant transport reconnect must not destroy an independent
-    // live video stream. Never keep a panel across identity or role changes.
+    // Keep an already loaded dashboard mounted through a transport outage.
+    // A different account, permission change or restricted view must reauthorize.
     if (changed && this.isConnected && !accountChanged && this.current === 'home'
-        && value.user?.is_admin && (panel?.livePlayer?.viewer || panel?.livePlayer?.session)) {
+        && value?.user?.is_admin && panel?.data) {
       panel.hass = value;
       if (connected) panel.resumeDashboard();
-      else panel.cancelRead?.();
+      else panel.connectionLost();
       return;
     }
     if (changed && this.isConnected) this.open();

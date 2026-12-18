@@ -26,6 +26,12 @@ const screenLabels = {
 class NoorHubWall extends HTMLElement {
   constructor() {
     super();
+    // On the direct /noorhub-wall route HA can assign hass before the
+    // catalog resolves and this element upgrades. Unshadow the setter.
+    if (Object.hasOwn(this, 'hass')) {
+      this._hass = this.hass;
+      delete this.hass;
+    }
     this.receiver = new TvReceiver(this);
     this.attachShadow({mode:'open'});
     this.shadowRoot.innerHTML = `<style>

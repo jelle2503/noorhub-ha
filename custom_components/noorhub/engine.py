@@ -59,12 +59,12 @@ def scene_for(settings, prayer):
     return settings.get("scene", "")
 
 
-def program_time(program, reference, relative, zone, *, night=False):
+def program_time(program, reference, relative, zone, *, night=False, daily=False):
     """Use the Fajr date for the selected weekday and keep the original prayer boundaries."""
     if not program:
         return relative
     fajr = reference.astimezone(zone)
-    if not program["enabled"] or fajr.weekday() not in program["days"]:
+    if not program["enabled"] or (not daily and fajr.weekday() not in program["days"]):
         return None
     if program["relative"]:
         return relative
@@ -177,7 +177,9 @@ def alarm_jobs(events, now, settings, ramadan, fasting_day=None):
                 candidates.append(("scene", start, 3))
             if (name == "fajr" and 2 in enabled and settings["suhoor_enabled"]
                     and (ramadan(start.astimezone(now.tzinfo).date()) if callable(ramadan) else ramadan)):
-                wake = program_time(settings.get("suhoor_program"), start, suhoor_at(events,start,settings["suhoor_minutes"],now.tzinfo), now.tzinfo)
+                # Ramadan is scheduled by the local Fajr date, including old programs with a weekday subset.
+                wake = program_time(settings.get("suhoor_program"), start,
+                                    suhoor_at(events,start,settings["suhoor_minutes"],now.tzinfo), now.tzinfo, daily=True)
                 if wake:
                     candidates.append(("suhoor",wake,1))
         if (name == "fajr" and 15 in enabled and settings["fast_alarm_enabled"] and fasting_day
@@ -224,12 +226,13 @@ def suhoor_at(events, fajr, minutes, zone):
     return wake
 
 
-def next_suhoor_wake(events, now, settings, ramadan):
+def next_suhoor_wake(events, now, settings, ramadan, *, daily=True):
     for event in events:
         if event["name"] != "fajr":
             continue
         fajr = timestamp(event["start"])
-        wake = program_time(settings.get("suhoor_program"), fajr, suhoor_at(events,fajr,settings["suhoor_minutes"],now.tzinfo), now.tzinfo)
+        wake = program_time(settings.get("suhoor_program"), fajr,
+                            suhoor_at(events,fajr,settings["suhoor_minutes"],now.tzinfo), now.tzinfo, daily=daily)
         if wake and wake.timestamp() >= now.timestamp() and ramadan(fajr.astimezone(now.tzinfo).date()):
             return wake
     return None
@@ -383,6 +386,8 @@ def validate_settings(current, patch, catalog):
             raise ValueError("Gebruik de versplanning in Quran Studio.")
         elif key in ("suhoor_program","tahajjud_program","fast_alarm_program"):
             value = validate_program(value)
+            if key == "suhoor_program" and value:
+                value["days"] = list(range(7))
         elif key == "wall_layout":
             value = validate_wall_layout(value)
         elif key in ("jumua_time", "kahf_time"):
