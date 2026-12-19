@@ -104,16 +104,19 @@ class AssabileKoranCard extends HTMLElement {
         <footer><a id="origin" href="https://www.assabile.com/quran" target="_blank" rel="noopener noreferrer">Catalogus van Assabile ↗</a> <a id="rights" target="_blank" rel="noopener noreferrer" hidden></a></footer>
       </main></ha-card>`;
     this.ui = Object.fromEntries([...this.shadowRoot.querySelectorAll('[id]')].map(el => [el.id,el]));
+    this.playbackGeneration = 0;
     this.catalog = CATALOG;
     this.chosen = this.catalog.find(x => x.path === '/mishary-rashid-alafasy') ?? CATALOG[0];
     this.ui.search.addEventListener('input', () => this.listReciters());
     this.ui.reciter.addEventListener('change', () => {
+      this.playbackGeneration++;
       this.listPlayback=null;
       this.chosen = this.catalog.find(x => x.path === this.ui.reciter.value);
       this.showReciter();
     });
-    this.ui.surah.addEventListener('change', () => {this.listPlayback=null; this.refresh();});
+    this.ui.surah.addEventListener('change', () => {this.playbackGeneration++;this.listPlayback=null; this.refresh();});
     this.ui.speaker.addEventListener('change', () => {
+      this.playbackGeneration++;
       this.listPlayback=null;
       this.explicitOutput = true;
       this.error = '';
@@ -135,7 +138,7 @@ class AssabileKoranCard extends HTMLElement {
     }
     this.ui.photo.addEventListener('error', () => { this.ui.photo.hidden = true; });
     this.ui.audio.addEventListener('ended', () => {
-      if (this.ui.speaker.value === LOCAL) this.advanceQueue();
+      if (this.ui.speaker.value === LOCAL && !this.studio?.verseEnded()) this.advanceQueue();
     });
     this.ui.play.addEventListener('click', () => {this.listPlayback = null; this.play();});
     this.ui.pause.addEventListener('click', () => {
@@ -185,6 +188,8 @@ class AssabileKoranCard extends HTMLElement {
           const item=this.resolveTrack(id);
           return item&&{title:item.track[1],sub:item.reciter.name};
         },
+        // A playlist save is asynchronous. Never start it on a newly selected output.
+        playbackKey:()=>[this.playbackGeneration,this.ui.speaker.value].join(':'),
         play:list=>this.playListTrack(list),
         position:id=>{
           const state=this.playerState(this.ui.speaker.value),item=this.resolveTrack(id);
@@ -198,6 +203,9 @@ class AssabileKoranCard extends HTMLElement {
     })));
     this.tracksByUrl = null;
     this.catalogById = new Map(this.catalog.map(reciter => [reciter.path, reciter]));
+    if (config.studio && this.collections && !this.studio) {
+      this.studio = new config.studio.View(this, config.studio);
+    }
     this.listReciters();
     this.shadowRoot.querySelector('h1').textContent = config.title ?? 'Koranrecitaties';
     this.updateSpeakers();
@@ -210,10 +218,13 @@ class AssabileKoranCard extends HTMLElement {
 
   connectedCallback() {
     this.timer = setInterval(() => this.refresh(), 500);
+    this.studio?.connect();
   }
   disconnectedCallback() {
     this.listPlayback = null;
     clearInterval(this.timer);
+    this.playbackGeneration++;
+    this.studio?.disconnect();
     this.stopLocal();
   }
 
@@ -319,6 +330,7 @@ class AssabileKoranCard extends HTMLElement {
 
   async playListTrack(list) {
     const item = this.resolveTrack(list.cursor);
+    if (!this.isConnected) return;
     if (!item) {this.libraryMessage('Opname niet beschikbaar');return;}
     this.chosen=item.reciter;
     this.ui.search.value='';
@@ -345,7 +357,7 @@ class AssabileKoranCard extends HTMLElement {
   async advanceQueue() {
     const playing = this.listPlayback;
     this.listPlayback=null;
-    if (!playing || !this.isConnected || this.collections?.busy) return;
+    if (!playing || !this.isConnected || this.collections?.busy || this.studio?.stopAfter(playing)) return;
     const data=structuredClone(this.libraryState());
     const list=data.lists.find(row=>row.name===playing.name);
     if (!list || list.cursor!==playing.ref || data.open!==playing.name || this.ui.speaker.value!==playing.entity) return;
@@ -353,7 +365,9 @@ class AssabileKoranCard extends HTMLElement {
     if (!next) return;
     list.cursor=next;
     list.seconds=0;
-    if (await this.config.saveLibrary(data)) await this.playListTrack(list);
+    const generation = this.playbackGeneration;
+    if (await this.config.saveLibrary(data) && generation===this.playbackGeneration &&
+        this.isConnected && this.ui.speaker.value===playing.entity) await this.playListTrack(list);
   }
 
   get selectedTrack() {
@@ -378,6 +392,7 @@ class AssabileKoranCard extends HTMLElement {
   }
 
   localPlaybackFailed() {
+    this.studio?.leaveVerse();
     this.listPlayback = null;
     this.stopLocal();
     this.error = 'De recitatie kon niet worden afgespeeld. Probeer opnieuw.';
@@ -392,13 +407,16 @@ class AssabileKoranCard extends HTMLElement {
     this.sessions?.delete(LOCAL);
   }
 
-  async play() {
+  async play(clip = null) {
+    if (!clip) this.studio?.leaveVerse();
+    this.playbackGeneration++;
     const track = this.selectedTrack;
     const entity = this.ui.speaker.value;
     if (!track || !entity || this.busy) return;
-    const url = audioUrl(track[4]);
+    if (clip && entity !== LOCAL) return;
+    const url = clip || audioUrl(track[4]);
     this.sessions ??= new Map();
-    this.sessions.set(entity,{track, url, reciter:this.chosen.name, requested:Date.now(), idleBefore:['idle','off','standby'].includes(this.playerState(entity)?.state), seen:false});
+    this.sessions.set(entity,{track, url, clip:!!clip, reciter:this.chosen.name, requested:Date.now(), idleBefore:['idle','off','standby'].includes(this.playerState(entity)?.state), seen:false});
     this.busy = true;
     this.error = '';
     this.refresh();
@@ -423,6 +441,10 @@ class AssabileKoranCard extends HTMLElement {
         media_content_id:url, media_content_type:this.config.media_content_type ?? 'audio/mpeg'
       },{entity_id:entity});
     } catch (error) {
+      // Pausing while the browser is still starting the file rejects play(), but
+      // the same paused recording is resumable (including a single verse).
+      if (entity===LOCAL && error.name==='AbortError' && this.ui.audio.paused &&
+          !this.ui.audio.error && this.ui.audio.src===url) return;
       this.sessions.delete(entity);
       if (this.ui.speaker.value === entity && error.name !== 'AbortError') {
         if (entity === LOCAL) this.localPlaybackFailed();
@@ -483,12 +505,16 @@ class AssabileKoranCard extends HTMLElement {
 
   async control(service, entity, data = {}) {
     this.error = '';
-    if (service === 'media_stop') this.listPlayback = null;
+    if (service === 'media_stop') {
+      this.playbackGeneration++;
+      this.listPlayback = null;
+      this.studio?.leaveVerse();
+    }
     try {
       if (entity === LOCAL) {
         const audio = this.ui.audio;
         switch (service) {
-          case 'media_play': await audio.play(); break;
+          case 'media_play': await audio.play(); this.config.trackListening?.(audio); break;
           case 'media_pause': audio.pause(); break;
           case 'media_stop': this.stopLocal(); break;
           case 'media_seek': audio.currentTime = data.seek_position; break;
@@ -552,7 +578,7 @@ class AssabileKoranCard extends HTMLElement {
     }
     const active = Boolean(session);
     const shown = active ? session.track : track;
-    const duration = (active && Number(attrs.media_duration) > 0 ? Number(attrs.media_duration) : shown?.[3]) || 0;
+    const duration = (active && Number(attrs.media_duration) > 0 ? Number(attrs.media_duration) : session?.clip ? 0 : shown?.[3]) || 0;
     const position = active && typeof attrs.media_position === 'number' && Number.isFinite(attrs.media_position);
     const stamp = Date.parse(attrs.media_position_updated_at ?? '');
     const delta = position && state.state === 'playing' && Number.isFinite(stamp) ? Math.max(0,(Date.now()-stamp)/1000) : 0;
@@ -602,6 +628,7 @@ class AssabileKoranCard extends HTMLElement {
       requested && !requested.seen ? 'Geen afspeelbevestiging ontvangen. Controleer de speaker.' : '');
     const message = this.config?.translate?.(status) || status;
     if (ui.status.textContent !== message) ui.status.textContent = message;
+    this.studio?.refresh({track,entity,active,available,session,position,elapsed,duration,canSeek,formatTime});
   }
 }
 

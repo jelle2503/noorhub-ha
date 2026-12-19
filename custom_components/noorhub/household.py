@@ -3,6 +3,8 @@ from copy import deepcopy
 from datetime import date, timedelta
 from uuid import uuid4
 
+from .const import DEFAULTS, VISUAL_OPTIONS
+
 ACTIVITIES = {"fajr": 1, "dhuhr": 1, "asr": 1, "maghrib": 1, "isha": 1,
               "ramadan": 2, "tahajjud": 10, "kahf": 14, "khutbah": 14, "fast": 15}
 BASE = "self"
@@ -24,6 +26,31 @@ SHARED_SETTINGS = {"wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_pr
 AVATAR_COUNT = 40
 
 
+def personal_key(key):
+    return key in VISUAL_OPTIONS or key in {"modules", "theme", "card_motion", "language", "currency", "wall_layout",
+                   "iqama_visible", "verse_schedule"} or key.startswith(("suhoor_", "tahajjud_", "fast_alarm_"))
+
+
+def personal_setup(settings, saved):
+    # Old snapshots included a copy of every house setting. Never restore that copy.
+    result = {**settings, **{k: v for k, v in saved.items() if personal_key(k)}}
+    # An older profile may have no preference yet. Do not copy the owner's choices.
+    for key in VISUAL_OPTIONS:
+        result[key] = saved.get(key, DEFAULTS[key])
+    result["card_motion"] = saved.get("card_motion", DEFAULTS["card_motion"])
+    result["verse_schedule"] = saved.get("verse_schedule", [])
+    result["tahajjud_plan"] = saved.get("tahajjud_plan", {})
+    for kind in ("suhoor", "tahajjud", "fast_alarm"):
+        result[kind+"_enabled"] = saved.get(kind+"_enabled", False)
+        result[kind+"_speakers"] = saved.get(kind+"_speakers", [])
+        result[kind+"_url"] = saved.get(kind+"_url", "alarm:01")
+    result["fast_alarm_dates"] = saved.get("fast_alarm_dates", [])
+    result["fast_alarm_speaker"] = saved.get("fast_alarm_speaker", "")
+    shared = {20, 25, 28}
+    result["modules"] = sorted(set(result["modules"]) - shared | set(settings["modules"]) & shared)
+    return result
+
+
 def setup(settings):
     return {k: deepcopy(v) for k, v in settings.items() if k not in SHARED_SETTINGS}
 
@@ -34,11 +61,12 @@ def initialise(family, settings):
     for key in [BASE, *family.get("members", {})]:
         if key not in saved:
             saved[key] = setup(settings)
+            saved[key]["card_motion"] = DEFAULTS["card_motion"]
             saved[key]["verse_schedule"] = []
             if key != BASE:
                 for kind, sound in (("suhoor","alarm:01"),("tahajjud","alarm:02"),("fast_alarm","alarm:03")):
                     saved[key].update({kind+"_enabled": False, kind+"_speakers": [], kind+"_url": sound})
-                saved[key].update(fast_alarm_dates=[], fast_alarm_speaker="")
+                saved[key].update(fast_alarm_dates=[], fast_alarm_speaker="", tahajjud_plan={})
 
 
 def selected_member(account, selected):
@@ -69,22 +97,6 @@ def enable_sierah(settings, families):
     for setup in [settings, *setups]:
         if "modules" in setup and 32 not in setup["modules"]:
             setup["modules"] = sorted([*setup["modules"], 32])
-
-
-def switch(families, selected, account, member, settings):
-    """Prepare a copy. Nothing becomes active until the runtime commits it."""
-    target = identity(account, member, families)
-    if target == selected:
-        return families, settings
-    changed = deepcopy(families)
-    previous = selected or account
-    owner, _, old = previous.partition("/")
-    prior = changed.setdefault(owner, {})
-    initialise(prior, settings)
-    prior["setups"][old or BASE] = setup(settings)
-    family = changed.setdefault(account, {})
-    initialise(family, settings)
-    return changed, {**settings, "verse_schedule": [], **setup(family["setups"][member])}
 
 
 def avatars(family):
@@ -406,11 +418,24 @@ def update(family, member, action, value, today, active):
             raise ValueError("Kies een vrij profielicoon")
         family["avatars"]={**choices,value["member"]:value["icon"]}
     elif action=="family_overview":
-        if (not isinstance(value,list) or len(value)>32 or
-                any(key!="live" and (type(key) is not int or key in (17,20,25) or not active(key)) for key in value)
-                or len(set(value))!=len(value)):
+        # Older panels send just the card order. Keep any existing header choices.
+        order = value
+        header = None
+        if isinstance(value, dict):
+            header = value.get("header")
+            if (set(value) != {"order", "header"} or not isinstance(header, list)
+                    or len(header) > 4 or any(key not in ("hero", "modules", "audio", "focus") for key in header)
+                    or len(set(header)) != len(header)):
+                raise ValueError("Ongeldige selectie voor Overzicht")
+            order = value["order"]
+        if (not isinstance(order, list) or len(order) > 32 or
+                any(key != "live" and (type(key) is not int or key in (17, 20, 25) or not active(key)) for key in order)
+                or len(set(order)) != len(order)):
             raise ValueError("Ongeldige selectie voor Overzicht")
-        family.setdefault("preferences",{}).setdefault(member,{})["overview"]=list(value)
+        prefs = family.setdefault("preferences", {}).setdefault(member, {})
+        prefs["overview"] = list(order)
+        if header is not None:
+            prefs["overview_header"] = list(header)
     elif action=="family_dhikr":
         if not active(7) or value not in ("tasbih","tahmid","takbir","tahlil"):
             raise ValueError("Onbekende dhikr")

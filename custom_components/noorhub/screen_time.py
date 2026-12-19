@@ -252,11 +252,14 @@ class ScreenTime:
             await self.tick(now)
             self.notify()
 
-    async def command(self, action, code=None):
+    async def command(self, action, code=None, *, linked=None):
         async with self.rt.lock:
             if not self.enabled or self.rt.closed:
                 raise ValueError("Schermtijd is niet ingeschakeld")
             now = dt_util.now()
+            if linked and (linked[0] != self.data["account"] or
+                           action == "lock" and self.member != linked[1]):
+                raise ValueError(INVALID)
             if action == "lock":
                 await self.tick(now, force=True)
                 return self.view(now)
@@ -269,7 +272,7 @@ class ScreenTime:
             self.require_tv()
             hashed = await asyncio.to_thread(profile_access.digest,code,self.data["salt"])
             member = next((k for k,v in self.data["people"].items() if v["hash"] and hmac.compare_digest(v["hash"],hashed)), None)
-            if not member:
+            if not member or linked and member != linked[1]:
                 self.failures = min(9,self.failures+1)
                 self.retry = monotonic()+min(300,2**self.failures)
                 raise ValueError(INVALID)

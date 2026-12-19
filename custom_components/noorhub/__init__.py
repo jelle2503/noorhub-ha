@@ -11,6 +11,7 @@ except ImportError:
 from homeassistant.helpers import config_validation as cv
 from .const import DOMAIN, VERSION
 from .runtime import Runtime
+from .sensor import remove_legacy_entities
 from .casting import CastSession
 from .live_tv import CHANNELS, live_video
 from . import profile_access as access
@@ -50,7 +51,7 @@ async def ws_feedback(hass,connection,msg):
 async def ws_usage(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
     owner = bool(runtime and not runtime.closed and connection.user.is_owner
-                 and access.active(runtime,connection.user.id) == "self" and access.allowed(runtime,connection))
+                 and access.current(runtime,connection) == "self" and access.allowed(runtime,connection))
     if (runtime is None or runtime.closed or any(k in msg for k in ("enabled","modules","hit")) and not owner
             or "hit" in msg and (type(msg["hit"]) is not int or "enabled" in msg or "modules" in msg)):
         connection.send_error(msg["id"],"access","Geen toegang")
@@ -70,8 +71,8 @@ async def ws_usage(hass,connection,msg):
         sent=True
     except ValueError:
         sent=False
-    if owner and runtime.usage.modules_enabled and access.allowed(runtime,connection) and access.active(runtime,connection.user.id) == "self":
-        await runtime.usage.record_modules(runtime.effective_settings()["modules"], msg.get("hit"))
+    if owner and runtime.usage.modules_enabled and access.allowed(runtime,connection) and access.current(runtime,connection) == "self":
+        await runtime.usage.record_modules(runtime.effective_settings(connection.user.id)["modules"], msg.get("hit"))
     connection.send_result(msg["id"],{"enabled":runtime.usage.enabled,"sent":sent,
                                       "modules":runtime.usage.modules_enabled})
 
@@ -97,7 +98,7 @@ async def ws_cast(hass, connection, msg):
 
     def manager():
         return bool(rt and rt.running and not rt.closed and access.allowed(rt, connection)
-                    and access.role(rt.families.get(user.id, {}), access.active(rt, user.id)))
+                    and access.role(rt.families.get(user.id, {}), access.current(rt, connection)))
 
     display = bool(rt and rt.running and not rt.closed and eligible(user) and rt.wall.user_id == user.id and rt.active(17))
     if not (display or manager()):
@@ -118,14 +119,17 @@ async def ws_cast(hass, connection, msg):
 
 
 @websocket_api.websocket_command({"type": "noorhub/live_video", vol.Required("channel"): vol.In(tuple(CHANNELS))})
-@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_live_video(hass, connection, msg):
     from aiohttp import ClientError
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-    if hass.data.get(DOMAIN, {}).get("runtime") is None:
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    if rt is None:
         connection.send_error(msg["id"], "not_ready", "NoorHub is nog niet gestart")
+        return
+    if not connection.user.is_admin and not access.linked_profile(rt, connection.user):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
         return
     try:
         stream = await live_video(async_get_clientsession(hass), msg["channel"])
@@ -136,13 +140,19 @@ async def ws_live_video(hass, connection, msg):
 
 
 @websocket_api.websocket_command({"type":"noorhub/radio", vol.Required("station"):vol.In(("all","warsh","mujawwad"))})
-@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_radio(hass,connection,msg):
     from aiohttp import ClientError
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
     runtime = hass.data.get(DOMAIN,{}).get("runtime")
-    if runtime is None or not runtime.active(26):
+    actor = None
+    if runtime and not connection.user.is_admin:
+        bound = access.linked_profile(runtime, connection.user)
+        if not bound:
+            connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+            return
+        actor = "/".join(bound)
+    if runtime is None or not runtime.active(26, actor):
         connection.send_error(msg["id"], "not_ready", "Live Quran Radio is uitgeschakeld")
         return
     try:
@@ -154,7 +164,6 @@ async def ws_radio(hass,connection,msg):
 
 
 @websocket_api.websocket_command({"type":"noorhub/dua_state"})
-@websocket_api.require_admin
 @callback
 def ws_dua_state(hass,connection,msg):
     from . import dua_audio
@@ -163,18 +172,30 @@ def ws_dua_state(hass,connection,msg):
     if rt is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart")
         return
-    account=connection.user.id
-    user=identity(account,access.active(rt,account),rt.families)
+    if connection.user.is_admin:
+        user=identity(connection.user.id,access.current(rt,connection),rt.families)
+    else:
+        bound = access.linked_profile(rt, connection.user)
+        if not bound:
+            connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+            return
+        user = identity(*bound, rt.families)
     connection.send_result(msg["id"],dua_audio.current(rt,user))
 
 
 @websocket_api.websocket_command({"type":"noorhub/quran_state"})
-@websocket_api.require_admin
 @callback
 def ws_quran_state(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
     if runtime is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart"); return
+    if not connection.user.is_admin:
+        bound = access.linked_profile(runtime, connection.user)
+        if not bound:
+            connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+            return
+        connection.send_result(msg["id"], runtime.quran_state("/".join(bound)))
+        return
     connection.send_result(msg["id"],runtime.quran_state())
 
 
@@ -187,32 +208,74 @@ async def ws_updates(hass,connection,msg):
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart"); return
     try:
         if not access.allowed(runtime,connection): raise ValueError(access.LOCKED)
-        state=await runtime.update_action(msg["action"],msg.get("value"))
+        state=await runtime.update_action(msg["action"],msg.get("value"),connection.context(msg))
         connection.send_result(msg["id"],state)
     except (ValueError,OSError) as exc:
         connection.send_error(msg["id"],"update_failed",str(exc))
 
 
-@websocket_api.websocket_command({"type": "noorhub/get",vol.Optional("profile",default="self"):str})
+@websocket_api.websocket_command({"type":"noorhub/profile_accounts"})
 @websocket_api.require_admin
+@websocket_api.async_response
+async def ws_profile_accounts(hass, connection, msg):
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    if rt is None or not rt.running:
+        connection.send_error(msg["id"], "not_ready", "NoorHub is nog niet gestart")
+        return
+    try:
+        connection.send_result(msg["id"], {"accounts": await access.account_choices(rt, connection)})
+    except ValueError:
+        connection.send_error(msg["id"], "unauthorized", access.LOCKED)
+
+
+@websocket_api.websocket_command({"type":"noorhub/adhan_pause"})
+@callback
+def ws_adhan_pause(hass,connection,msg):
+    """Deliver just the time to dashboards, including linked non-admin accounts."""
+    def allowed():
+        runtime=hass.data.get(DOMAIN,{}).get("runtime")
+        return runtime and runtime.running and (
+            connection.user.is_admin or access.linked_profile(runtime,connection.user))
+
+    if not allowed():
+        connection.send_error(msg["id"],"unauthorized","Geen toegang")
+        return
+
+    @callback
+    def started(event):
+        if allowed():
+            connection.send_message(websocket_api.event_message(msg["id"],{
+                "started_at":event.data["started_at"],"now":event.time_fired.isoformat()}))
+
+    connection.subscriptions[msg["id"]]=hass.bus.async_listen("noorhub_adhan_started",started)
+    connection.send_result(msg["id"],None)
+
+@websocket_api.websocket_command({"type": "noorhub/get",vol.Optional("profile",default="self"):str})
 @callback
 def ws_get(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
     if runtime is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart")
     else:
-        member=access.active(runtime,connection.user.id)
+        member=msg.get("profile","self")
+        if connection.user.is_admin:
+            member=access.session(runtime,connection,member)["member"]
+        elif not runtime.running or not access.linked_profile(runtime, connection.user):
+            connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+            return
         try: connection.send_result(msg["id"],access.snapshot(runtime,connection,member))
         except ValueError as exc: connection.send_error(msg["id"],"invalid_profile",str(exc))
 
 @websocket_api.websocket_command({"type": "noorhub/change",vol.Required("action"):str,vol.Optional("profile",default="self"):str,vol.Optional("value"):object})
-@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_change(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
     if runtime is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart"); return
     async with runtime.profile_lock:
+        if not connection.user.is_admin and (not runtime.running or not access.linked_profile(runtime, connection.user)):
+            connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+            return
         await _profile_change(hass,connection,msg,runtime)
 
 
@@ -221,29 +284,31 @@ async def _profile_change(hass,connection,msg,runtime):
     try:
         from .household import identity
         member=msg.get("profile","self")
-        account=connection.user.id
+        account=access.account_for(runtime, connection, member)
         user=identity(account,member,runtime.families)
         access.check(runtime,connection,member,action,value)
+        if action=="billing":
+            url = await runtime.license_sync.billing(value)
+            access.check(runtime, connection, member, action, value)
+            connection.send_result(msg["id"], {"url": url, "snapshot": access.snapshot(runtime, connection, member)})
+            return
         if action=="claim_news":
             connection.send_result(msg["id"], await runtime.claim_news(user, value))
             return
         if action=="profile_unlock":
             await access.unlock(runtime,connection,member,value)
         elif action=="profile_lock":
-            runtime.profile_grant=None
+            access.session(runtime,connection)["grant"]=None
         elif action=="profile_manage":
             await access.manage(runtime,connection,value)
         elif action=="profile_edit":
             identity(account,value,runtime.families)
-            expiry=runtime.profile_grant[2]
-            await runtime.configure({},activate=(account,value))
+            access.select(runtime,connection,value,editing=True)
             member=value
-            runtime.profile_grant=(connection,(account,member),expiry)
         elif action=="select_profile":
-            await runtime.configure({},activate=(account,member))
-            runtime.profile_grant=None
-        elif getattr(runtime,"house_profile",None) not in (None,user):
-            raise ValueError("Kies eerst je profiel in de zijbalk")
+            access.select(runtime,connection,member)
+        elif action=="family_challenge":
+            await runtime.family_change(account,member,action,value,manage_goals=access.allowed(runtime,connection))
         elif action.startswith("family_"): await runtime.family_change(account,member,action,value)
         elif action=="alarm_voice":
             audio=await runtime.edit_alarm_voice(account,member,value)
@@ -260,7 +325,7 @@ async def _profile_change(hass,connection,msg,runtime):
                 async with runtime.lock:
                     prefs=runtime.families.get(account,{}).get("preferences",{}).get(member,{})
                     if not isinstance(change.get("id"),str): raise ValueError("Ongeldige speakerkeuze")
-                    await runtime.output("test",test_speaker=change["id"],test_route=route,
+                    await runtime.output("test",test_speaker=change["id"],test_route=route,user=user,
                                          alarm=prefs.get("alarm",{}) if route=="fast_alarm" else None)
             elif route=="fast_alarm":
                 await runtime.family_change(account,member,"family_alarm_speaker",change)
@@ -270,13 +335,14 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action=="screen_config":
             await runtime.screen_time.configure(connection,value)
         elif action in ("screen_unlock","screen_lock"):
-            await runtime.screen_time.command(action.removeprefix("screen_"),value)
+            await runtime.screen_time.command(action.removeprefix("screen_"),value,
+                linked=None if connection.user.is_admin else (account,member))
         elif action=="verse_alarm":
             from .verse_alarm import save
             await save(runtime,account,member,value)
         elif action=="verse_alarm_stop":
             from .verse_alarm import stop
-            async with runtime.lock: await stop(runtime)
+            async with runtime.lock: await stop(runtime,user=user)
         elif action=="verse_schedule": await runtime.edit_verse_schedule(value, user)
         elif action=="configure": await runtime.configure(value,actor=user)
         elif action=="sierah_mark": await runtime.set_sierah_mark(user,value)
@@ -284,12 +350,15 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action=="guide_position": await runtime.save_guide_position(user,value)
         elif action=="adhkar_step": await runtime.session_action(user,value)
         elif action=="set_source_mark": await runtime.set_source_mark(user,value)
+        elif action=="license_connect": await runtime.license_sync.configure(True)
+        elif action=="license_disconnect": await runtime.license_sync.configure(False)
+        elif action=="license_sync": await runtime.license_sync.refresh(manual=True)
         elif action=="license_apply": await runtime.change_license(value if isinstance(value,str) and value else "invalid")
         elif action=="license_remove": await runtime.change_license(None)
         elif action=="refresh": await runtime.refresh()
         elif action in ("suhoor_voice_save","suhoor_voice_read","suhoor_voice_delete"):
             if member=="self":
-                recording=await runtime.edit_suhoor_voice(action,value)
+                recording=await runtime.edit_suhoor_voice(action,value,user)
             else:
                 recording=await runtime.edit_alarm_voice(account,member,{"kind":"suhoor","op":action.split("_")[-1],"audio":value})
             if action=="suhoor_voice_read":
@@ -300,11 +369,11 @@ async def _profile_change(hass,connection,msg,runtime):
             if not isinstance(value,str): raise ValueError("Ongeldige speakerkeuze")
             async with runtime.lock: await runtime.output("test",test_speaker=value)
         elif action == "kahf_target": await runtime.configure({},actor=user,kahf_target=value)
-        elif action == "fast_alarm_day": await runtime.set_fast_alarm_day(value)
+        elif action == "fast_alarm_day": await runtime.set_fast_alarm_day(value,user=user)
         elif action in ("fast_wake_stop","suhoor_stop","tahajjud_stop"):
             async with runtime.lock: await runtime.stop_audio(action.removesuffix("_stop"), user=user)
         elif action == "fast_wake":
-            async with runtime.lock: await runtime.output(action)
+            async with runtime.lock: await runtime.output(action,user=user)
         elif action in ("kahf_play", "kahf_stop"):
             from homeassistant.util import dt as dt_util
             async with runtime.lock:
@@ -333,10 +402,10 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action=="quran_play":
             async with runtime.lock:
                 if isinstance(value,dict) and set(value)=={"url","speaker"} and isinstance(value["speaker"],str):
-                    await runtime.output("quran",selected_url=value["url"],quran_speaker=value["speaker"])
-                else: await runtime.output("quran",selected_url=value)
+                    await runtime.output("quran",user=user,selected_url=value["url"],quran_speaker=value["speaker"])
+                else: await runtime.output("quran",user=user,selected_url=value)
         elif action in ("quran_pause","quran_resume","quran_stop"):
-            async with runtime.lock: await runtime.quran_control(action,value)
+            async with runtime.lock: await runtime.quran_control(action,value,user=user)
         elif action=="adhan_stop":
             async with runtime.lock: await runtime.stop_audio(action.split("_")[0])
         elif action=="adhan_catalog_toggle":
@@ -348,8 +417,8 @@ async def _profile_change(hass,connection,msg,runtime):
             async with runtime.lock: await runtime.output(value["kind"],value["index"])
         elif action in ("adhan","fajr","suhoor","tahajjud"):
             module={"adhan":1,"fajr":1,"suhoor":2,"tahajjud":10}[action]
-            if not runtime.active(module): raise ValueError("Module is uitgeschakeld")
-            async with runtime.lock: await runtime.output(action)
+            if not runtime.active(module,user): raise ValueError("Module is uitgeschakeld")
+            async with runtime.lock: await runtime.output(action,user=user if module!=1 else None)
         elif action=="stop":
             async with runtime.lock:
                 speakers=[x for x in runtime.settings["speakers"] if hass.states.get(x)]
@@ -357,7 +426,8 @@ async def _profile_change(hass,connection,msg,runtime):
         else: await runtime.personal_action(user, action, value, owner=connection.user.is_owner and member=="self")
         connection.send_result(msg["id"],access.snapshot(runtime,connection,member))
     except Exception as exc:
-        connection.send_error(msg["id"],"noorhub_error",str(exc)[:300])
+        message = str(exc)[:300] if connection.user.is_admin or isinstance(exc, ValueError) else "Actie mislukt"
+        connection.send_error(msg["id"],"noorhub_error",message)
 
 @websocket_api.websocket_command({"type":"noorhub/kids",vol.Required("action"):str,vol.Optional("value"):dict})
 @websocket_api.async_response
@@ -365,13 +435,24 @@ async def ws_kids(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
     user, action, value = connection.user, msg["action"], msg.get("value", {})
     # Keep the existing quiz protocol for dashboards. The child-mode API is retired.
-    if not user.is_admin or action not in ("quiz", "quiz_result", "quiz_board"):
+    bound = access.linked_profile(runtime, user) if runtime else None
+    if not (user.is_admin or bound) or action not in ("quiz", "quiz_result", "quiz_board"):
         connection.send_error(msg["id"], "unauthorized", "Geen toegang tot deze functie.")
         return
-    if runtime is None or not runtime.active(30):
+    if runtime is None or not runtime.active(30, "/".join(bound) if bound else None):
         connection.send_error(msg["id"], "unavailable", "Module uitgeschakeld")
         return
     try:
+        if bound:
+            account, member = bound
+            if action == "quiz_result":
+                result = await runtime.record_quiz(user, value, linked=bound)
+            else:
+                result = {"quiz_board": runtime.quiz_board(account)}
+                if action == "quiz":
+                    result["quiz"] = runtime.kids.quiz
+            connection.send_result(msg["id"], result)
+            return
         if action == "quiz_board":
             board = runtime.quiz_board(user.id) if runtime.kids.quiz_for(user) else None
             connection.send_result(msg["id"], {"quiz_board": board})
@@ -422,6 +503,9 @@ def ws_views(hass, connection, msg):
     user = connection.user
     if runtime.wall.user_id == user.id and not user.is_admin:
         views = ["tablet"]
+    elif bound := access.linked_profile(runtime, user):
+        connection.send_result(msg["id"], {"views": ["home"], "profile": bound[1], "inbox": True})
+        return
     else:
         views = ["lezen"]
     connection.send_result(msg["id"], {"views": views, "inbox": _personal_inbox_allowed(runtime, user)})
@@ -444,6 +528,8 @@ async def async_setup(hass,config):
     websocket_api.async_register_command(hass,ws_content)
     websocket_api.async_register_command(hass,ws_kids)
     websocket_api.async_register_command(hass,ws_get)
+    websocket_api.async_register_command(hass,ws_adhan_pause)
+    websocket_api.async_register_command(hass,ws_profile_accounts)
     websocket_api.async_register_command(hass,ws_change)
     websocket_api.async_register_command(hass,ws_updates)
     websocket_api.async_register_command(hass,ws_radio)
@@ -472,7 +558,6 @@ async def async_setup_entry(hass,entry):
         runtime.wall = WallAccess(hass, entry.entry_id)
         await runtime.wall.load()
         await runtime.start()
-        await hass.config_entries.async_forward_entry_setups(entry,["sensor","binary_sensor"])
         assets = f"/noorhub-ui-{VERSION}"
         await panel_custom.async_register_panel(
             hass, frontend_url_path="noorhub", webcomponent_name=f"noorhub-hub-{VERSION.replace('.', '-')}",
@@ -487,6 +572,7 @@ async def async_setup_entry(hass,entry):
                 await panel_custom.async_register_panel(
                     hass, frontend_url_path=path, webcomponent_name=tag, module_url=f"{assets}/{asset}")
                 registered.append(path)
+            remove_legacy_entities(hass, entry.entry_id)
         except Exception:
             for path in reversed(registered):
                 frontend.async_remove_panel(hass, path)
@@ -498,7 +584,6 @@ async def async_setup_entry(hass,entry):
     return True
 
 async def async_unload_entry(hass,entry):
-    if not await hass.config_entries.async_unload_platforms(entry,["sensor","binary_sensor"]): return False
     runtime=hass.data[DOMAIN].pop("runtime",None)
     if runtime:
         runtime.cast.clear()

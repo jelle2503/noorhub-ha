@@ -2,12 +2,19 @@ const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const states={open:'Open',answered:'Beantwoord',closed:'Afgehandeld'};
 const errors={rate:'Te veel verzoeken. Probeer het later opnieuw.',invalid:'Controleer de ingevulde velden.',missing:'Deze melding is niet meer beschikbaar.',closed:'Deze melding is afgehandeld.'};
-// Release notes are signed text. Only recognise a bold title and its separator.
+// Treat both the signed pilot notes and the Marketplace release body as plain text.
 // No remote links, markup or actions are evaluated.
 function changeParts(line){
  const match=/^\*\*([^*]{1,100})\*\*\s*[-–—]\s*(.+)$/u.exec(line);
  return match?{title:match[1],body:match[2]}:{title:'',body:line};
 }
+// Compare the numeric release, then beta ordinal. Final follows beta for the same base.
+function releaseParts(text,marketplace){
+ const match=/^(\d{1,8})\.(\d{1,8})\.(\d{1,8})(?:b([1-9]\d{0,7}))?$/.exec(text);
+ if(!match||(!marketplace&&match[4]))return null;
+ return [Number(match[1]),Number(match[2]),Number(match[3]),Number(match[4]||Infinity)];
+}
+
 function localizedChanges(notes,locale){
  const lines=lang=>Array.isArray(notes?.[lang])?notes[lang].filter(s=>typeof s==='string'&&s.trim()):[];
  const dutch=lines('nl'),english=lines('en'),chosen=lines(locale);
@@ -115,7 +122,7 @@ class NoorHubFeedback extends HTMLElement{
   if(this.releaseKey===content){
    for(const button of this.shadowRoot.querySelectorAll('[data-do=install-update]')){
     button.disabled=this.installing;
-    button.textContent=this.t(this.installing?'Even geduld…':'Update installeren');
+    button.textContent=this.t(this.installing?'Even geduld…':item?.restart?'Home Assistant herstarten':'Update installeren');
    }
    return;
   }
@@ -130,7 +137,7 @@ class NoorHubFeedback extends HTMLElement{
    '<bdi>NoorHub '+html(item.version)+'</bdi> · '+this.caption(item.channel==='beta'?'Vroege updates':'Stabiel');
   this.release.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'+
    '<div><b>'+this.caption(title)+(item.restart?' · <bdi>'+html(item.version)+'</bdi>':'')+'</b><small>'+detail+'</small></div>'+
-   (item.restart?'':this.button('install-update',this.installing?'Even geduld…':'Update installeren',true))+'<p role="status"></p>';
+   (item.restart&&!item.entity?'':this.button('install-update',this.installing?'Even geduld…':item.restart?'Home Assistant herstarten':'Update installeren',true))+'<p role="status"></p>';
   const install=this.release.querySelector('button');
   if(install&&item.changes.length){
    const section=document.createElement('section');
@@ -348,6 +355,34 @@ export class Mailbox{
   clearInterval(this.timer);
   document.removeEventListener('visibilitychange',this.refreshMailbox);
  }
+ // Home Assistant supplies the release bodies for all versions being installed.
+ // Keep only plain text, in release order, with Dutch and English notes separated.
+ static marketplaceNotes(markdown,version){
+  if(typeof markdown!=='string'||markdown.length>262144)return {};
+  const notes={nl:[],en:[]}, warnings={};
+  let lang='en',found=false,tag='',heading='';
+  for(const row of markdown.split(/\r?\n/)){
+   const line=row.trim();
+   if(!line||/^---+$/.test(line))continue;
+   // The beta publisher prefixes both languages before the English bullet list.
+   if(line.startsWith('**Pre-release** · ')){warnings.en=line.slice('**Pre-release** · '.length);continue;}
+   if(line.startsWith('**Bèta** · ')){warnings.nl=line.slice('**Bèta** · '.length);continue;}
+   const header=/^#\s+(?:NoorHub\s+)?(\d+\.\d+\.\d+(?:b\d+)?)\b/.exec(line);
+   if(header){
+    if(!found&&header[1]!==version)return {};
+    found=true;tag=header[1];lang='en';heading='';continue;
+   }
+   if(/^#+\s+Nederlands$/i.test(line)){lang='nl';heading='';continue;}
+   if(/^#+\s+English$/i.test(line)){lang='en';heading='';continue;}
+   if(/^#+\s/.test(line)){heading=line.replace(/^#+\s+/,'');continue;}
+   const text=line.replace(/^[-*+]\s+/,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1');
+   const label=[tag&&tag!==version?tag:'',heading].filter(Boolean).join(' · ');
+   notes[lang].push(label?label+' — '+text:text);
+  }
+  for(const lang of Object.keys(warnings))notes[lang].push(warnings[lang]);
+  return notes;
+ }
+
  // Local release alerts stay independent of the remote feedback service.
  currentUpdate(){
   const p=this.host, s=p.data?.system;
@@ -355,25 +390,41 @@ export class Mailbox{
   const restart=!!s.pending&&s.status==='pending_operator_test';
   if(!restart&&(s.pending||s.status!=='available'))return null;
   const version=restart?s.installed_version:s.latest_version;
-  if(!/^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(version)||!p.data.version)return null;
-  const current=p.data.version.split('.').map(Number);
-  const delta=version.split('.').map((part,i)=>Number(part)-current[i]).find(diff=>diff!==0);
+  const current=releaseParts(p.data.version,s.marketplace), candidate=releaseParts(version,s.marketplace);
+  if(!current||!candidate||candidate[3]!==Infinity&&s.channel!=='beta')return null;
+  const delta=candidate.map((part,i)=>part-current[i]).find(diff=>diff>0||diff<0);
   if(!(delta>0))return null;
-  const notes=(!restart&&s.release_notes)||{};
+  const key=[s.channel,version,restart?'restart':'available'].join('/');
+  const entity=s.marketplace?s.update_entity:null;
+  const notes=entity?(this.noteKey===entity+'/'+key?this.notes:{}):(!restart&&s.release_notes)||{};
   const locale=String(p.locale||'nl').toLowerCase().split(/[-_]/)[0];
   const changes=localizedChanges(notes,locale);
   const previous=notes.previous?.version===p.data.version?localizedChanges(notes.previous,locale):[];
-  return {version,channel:s.channel,restart,changes,previous,key:[s.channel,version,restart?'restart':'available'].join('/')};
+  return {version,channel:s.channel,restart,changes,previous,key,entity};
+ }
+ fetchMarketplaceNotes(item){
+  if(!item?.entity||item.restart||this.closed||!this.host._hass?.callWS)return;
+  const key=item.entity+'/'+item.key;
+  if(this.noteKey===key||this.loadingNotes===key||this.retryNotes?.key===key&&Date.now()<this.retryNotes.at)return;
+  this.loadingNotes=key;
+  this.host._hass.callWS({type:'update/release_notes',entity_id:item.entity}).then(response=>{
+   if(this.closed||this.loadingNotes!==key||this.currentUpdate()?.key!==item.key)return;
+   const notes=Mailbox.marketplaceNotes(response?.release_notes,item.version);
+   if(!notes.en?.length&&!notes.nl?.length)throw Error('No matching release notes');
+   this.noteKey=key;this.notes=notes;this.updateMailbox();
+  }).catch(()=>{this.retryNotes={key,at:Date.now()+60000}}).finally(()=>{
+   if(this.loadingNotes===key)this.loadingNotes=null;
+  });
  }
  async installUpdate(key){
   const item=this.currentUpdate();
-  if(!item||item.restart||key!==item.key||this.installing||this.closed)return;
-  if(!window.confirm('NoorHub '+item.version+' · '+this.translate('Deze versie installeren?')))return;
+  if(!item||item.restart&&!item.entity||key!==item.key||this.installing||this.closed)return;
+  if(!window.confirm('NoorHub '+item.version+' · '+this.translate(item.restart?'Home Assistant nu herstarten? Automatiseringen worden kort onderbroken.':'Deze versie installeren?')))return;
   this.installing=true;this.updateMailbox();
   const p=this.host;
   let failed=false;
   try{
-   const state=await p._hass.callWS({type:'noorhub/updates',action:'install',value:{version:item.version,channel:item.channel}});
+   const state=await p._hass.callWS({type:'noorhub/updates',action:item.restart?'restart':'install',value:{version:item.version,channel:item.channel}});
    if(!this.closed)p.applyUpdateState(state,true);
   }catch{
    failed=true;
@@ -400,6 +451,7 @@ export class Mailbox{
   const button=this.host.shadowRoot.querySelector('.inbox-envelope');
   if(!button)return;
   const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback');
+  this.fetchMarketplaceNotes(item);
   dialog?.showRelease?.(item);
   let unread=false;
   if(item&&!item.restart){

@@ -284,7 +284,11 @@ export class ProfileUI {
  .overview-editor :is(ol,ul){list-style:none;padding:0;margin:0;display:grid;gap:6px}
  .overview-editor li{display:flex;align-items:center;min-width:0;border:1px solid var(--nh-card-line);border-radius:12px;padding:2px 5px}
  .overview-editor label{display:flex;align-items:center;flex:1;min-width:0;gap:10px;font-size:14px;padding:8px 6px;min-height:44px;overflow-wrap:anywhere;cursor:pointer}
- .overview-editor input{margin:0;flex:none;width:18px;height:18px;accent-color:var(--nh-card-primary-ink)}
+ .overview-editor input{margin:0;flex:none;width:18px;height:18px;accent-color:var(--nh-action)}
+ .overview-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .overview-editor .overview-highlights label{border:1px solid var(--nh-card-line);border-radius:12px;padding:8px 11px;line-height:1.35}
+ .overview-editor .overview-highlights label:has(:checked){background:var(--nh-card-soft);border-color:color-mix(in srgb,var(--nh-action) 60%,var(--nh-card-line))}
+ .overview-editor .btn.primary{background:var(--nh-action);color:var(--nh-on-action);border-color:transparent}
  .overview-editor ol li{background:var(--nh-card-soft);font-weight:600}
  .overview-editor ul li{padding-inline-start:10px}
  .overview-editor ul :is([data-grip],[data-step]){display:none}
@@ -332,6 +336,8 @@ export class ProfileUI {
  trigger(){
   const family=this.family;
   if(!family)return '';
+  if(family.linked)return `<span class="profile-switch" data-i18n-skip>${this.avatar(family.active)}
+    <span class="identity"><strong dir="auto">${this.esc(this.name(family.active))}</strong></span></span>`;
   const name=this.esc(this.name(family.active)),caption=this.esc(this.t(family.house_active===false?'Profiel activeren':'Profiel wisselen'));
   return `<button type="button" data-i18n-skip class="profile-switch${family.house_active===false?' inactive':''}" data-action="profile_switch" aria-haspopup="dialog" title="${caption} · ${name}" aria-label="${caption} · ${name}">${this.avatar(family.active)}
    <span class="identity"><strong dir="auto">${name}</strong><small>${caption}</small></span>
@@ -348,7 +354,7 @@ export class ProfileUI {
   return !this.admin&&!!this.family?.home_modules?.includes(id);
  }
  canEdit(id){
-  return this.admin||![5,6,11,13,14,20,23,28].includes(id);
+  return this.admin||![5,11,13,20,23,28].includes(id);
  }
  moduleRights(id){
   const family=this.family,h=this.esc;
@@ -364,6 +370,55 @@ export class ProfileUI {
    </div>
   </div>`;
  }
+ accountField(id){
+  const f=this.family,h=this.esc,t=s=>h(this.t(s));
+  if(!this.admin||this.panel.demo||!f.pin_set||!f.ha_users||id==='self'||f.admins?.includes(id))return '';
+  const linked=!!f.ha_users[id];
+  return `<div class="vstack" data-login-for="${h(id)}">
+    <label class="field">${t('Home Assistant-account')}
+      <select disabled data-login-choice data-i18n-skip aria-label="${t('Home Assistant-account')} · ${h(this.name(id))}"><option>${t('Laden…')}</option></select>
+    </label>
+    <small class="muted" role="status">${t('Alleen toegang tot dit profiel, zonder beheerrechten.')}</small>
+    <button class="btn small" type="button" data-login-save ${linked?'':'disabled'}>${t(linked?'Ontkoppelen':'Koppelen')}</button>
+  </div>`;
+ }
+ wireLogin(block){
+  const p=this.panel,member=block.dataset.loginFor,linked=this.family.ha_users[member];
+  const select=block.querySelector('select'),save=block.querySelector('[data-login-save]');
+  const status=block.querySelector('[role=status]'),details=block.closest('details.profile-manage');
+  let loading=false;
+  const load=async()=>{
+   if(!details.open||loading||!this.admin)return;
+   loading=true;
+   try{
+    const {accounts}=await p._hass.callWS({type:'noorhub/profile_accounts'});
+    if(!block.isConnected||!this.admin)return;
+    if(linked){
+     select.replaceChildren(new Option(accounts[linked]||this.t('niet beschikbaar'),linked));
+    }else{
+     const used=new Set(Object.values(this.family.ha_users));
+     const choices=Object.entries(accounts).filter(([id])=>!used.has(id));
+     select.replaceChildren(new Option(this.t('Niet toegewezen'),''),...choices.map(([id,name])=>
+       new Option(choices.some(([key,label])=>key!==id&&name===label)?name+' · '+id.slice(-6):name,id)));
+     select.disabled=!choices.length;
+     save.disabled=true;
+     if(!choices.length)status.textContent=this.t('Geen beschikbare Home Assistant-accounts.');
+    }
+   }catch{status.textContent=this.t('Geen toegang');}
+   finally{loading=false;}
+  };
+  details.addEventListener('toggle',load);
+  select.onchange=()=>{save.disabled=!select.value;};
+  save.onclick=async()=>{
+   if(p.busy||!this.admin||(!linked&&!select.value))return;
+   const label=select.selectedOptions[0]?.textContent;
+   if(!window.confirm(this.t(linked?'Ontkoppelen':'Koppelen')+' · '+this.name(member)+'\n'+label))return;
+   const ok=await p.change('profile_manage',{member,ha_user:linked?'':select.value});
+   if(!ok)return;
+   const row=Array.from(p.shadowRoot.querySelectorAll('[data-family-row]')).find(el=>el.dataset.familyRow===member);
+   row?.querySelector('details.profile-manage')?.setAttribute('open','');
+  };
+ }
  manage(id){
   if(!this.admin)return '';
   const family=this.family,assigned=family.wake_speakers?.[id]||'',h=this.esc;
@@ -373,7 +428,9 @@ export class ProfileUI {
    <div class="vstack"><label class="field">Persoonlijke wekspeaker<select aria-label="${h(this.t('Persoonlijke wekspeaker'))} · ${name}" data-wake-for="${h(id)}">
    <option value="">Niet toegewezen</option>${options}</select></label>
    ${assigned&&!this.speakers.some(r=>r.id===assigned)?'<small>'+h(assigned)+' · '+h(this.t('Niet beschikbaar'))+'</small>':''}
-   ${id!=='self'?`<label class="row"><input type="checkbox" data-admin-for="${h(id)}" ${family.admins?.includes(id)?'checked':''}> Beheerder</label>`:''}
+   ${this.accountField(id)}
+   ${id!=='self'?`<label class="row"><input type="checkbox" data-admin-for="${h(id)}" ${family.admins?.includes(id)?'checked':''} ${family.ha_users?.[id]?'disabled':''}> Beheerder</label>`:''}
+    ${family.plus_member ? (id===family.plus_member?'<span class="tag">NoorHub Plus</span>':'<button type="button" class="btn small" data-plus-for="'+h(id)+'">'+h(this.t('Kies dit profiel voor Plus'))+'</button>'):''}
     ${this.moduleRights(id)}
    ${id!==family.active?this.panel.button('Automatiseringen inrichten','profile_edit',id,'small'):''}</div></details>`;
  }
@@ -426,6 +483,7 @@ export class ProfileUI {
   const special=kind!=='verse_alarm',fast=kind==='fast_alarm',night=kind==='tahajjud',ramadan=kind==='suhoor';
   const config=fast?{fast_alarm_url:'alarm:03',fast_alarm_minutes:45,fast_alarm_volume:25,...this.family?.preferences?.alarm}:d.settings;
   const program=config[kind+'_program']||{};
+  const nightPlan=night&&config.tahajjud_plan?.days?config.tahajjud_plan:null;
   const key=night?'tahajjud_offset':kind+'_minutes',offset=config[key]??0;
   const base={time:night?'04:00':special?'05:00':'06:30',days:[0,1,2,3,4,5,6],verse:'1:1',reciter:'Alafasy_128kbps',volume:15,peak:40,ramp:45,seconds:90,rise:false,enabled:false};
   const url=config[kind+'_url']||'alarm:01';
@@ -435,7 +493,7 @@ export class ProfileUI {
    sound:isVerse?'':url.startsWith('media-source://media_source/local/noorhub-voice/')?'own':url}:this.verseAlarm();
   const relative=special&&program.relative!==false;
   const offsetText=night?'Minuten na start laatste derde':'Minuten vóór Fajr';
-  const schedule=relative?offset+' min '+this.t(night?'na start laatste derde':'vóór Fajr'):row.time;
+  const schedule=nightPlan?t('Weekritme'):relative?offset+' min '+this.t(night?'na start laatste derde':'vóór Fajr'):row.time;
   const destination=special&&!night&&!this.limited?'':special&&edit?this.wakeControls(kind):this.wakeLabel();
   const missing=night&&!this.speakers.some(r=>r.id===this.family?.wake_speaker);
   if(missing)row.enabled=false;
@@ -449,7 +507,9 @@ export class ProfileUI {
   const actions=edit||special?'':stop+`<button type="button" class="btn wake-open" role="switch" aria-label="${t('Koranwekker')}" aria-checked="${row.enabled}" data-verse-toggle>
    ${t('Koranwekker')} · ${t(row.enabled?'Aan':'Uit')}<span aria-hidden="true"></span></button>`;
   const summary=!edit||special?`<div class="verse-wake"><div class="row split"><div class="big wake-at${relative?' wake-relative':''}">${this.esc(schedule)}</div>${special?`<span class="pill">${t(row.enabled?'Ingeschakeld':'Uit')}</span>`:''}</div>
-   <div class="muted">${ramadan?t('Elke dag van Ramadan'):row.days.map(i=>days[i]).join(' · ')}</div>
+   <div class="muted">${ramadan?t('Elke dag van Ramadan'):(nightPlan?.days||row.days).map(i=>days[i]).join(' · ')}</div>
+   ${nightPlan?`<p>${t('Werkdagen')} · ${this.esc(nightPlan.weekday)} · ${t('Weekend')} · ${this.esc(nightPlan.weekend)}</p>
+    <details><summary>${t('Weekritme verwijderen')}</summary><p>${t('Hiermee gaat ook de wekker uit.')}</p>${p.button('Weekritme verwijderen','night_reset','','small')}</details>`:''}
    ${mode==='verse'?`<h3>${chapters[chapter-1]} · ${range}</h3><span>${this.esc(d.verse_reciters?.[row.reciter])}</span>`:`<h3>${t(soundTitle)}</h3>`}
    ${special?`<div class="wake-curve"><svg viewBox="0 0 90 32" aria-hidden="true">${Array.from({length:15},(_,i)=>{const level=row.rise?row.volume+(row.peak-row.volume)*Math.min(1,i/14*row.seconds/row.ramp):row.volume;const height=4+level*.28;return `<rect x="${i*6}" y="${32-height}" rx="2" width="4" height="${height}" fill="currentColor" opacity="${.52+i*.033}"/>`;}).join('')}</svg>
    <span>${row.seconds} s · ${row.volume}% ${row.rise?'↗ '+row.peak+'% · '+row.ramp+' s':''}</span></div>`:''}
@@ -460,6 +520,7 @@ export class ProfileUI {
   const step=(minutes,label)=>`<button class="btn" type="button" data-time-step="${minutes}" aria-label="${minutes>0?'+':'−'} ${Math.abs(minutes)} min">${label}</button>`;
   return `${summary}${stop}${destination}<form class="vstack" data-verse-alarm data-wake-kind="${kind}">
    <div class="wake-sections"><div>
+   ${nightPlan?'<div hidden>':''}
    ${special?`<label class="field">${t('Wekmoment')}<select name="timing">${option('relative',this.t(offsetText),relative?'relative':'fixed')}${option('fixed',this.t('Vaste tijd'),relative?'relative':'fixed')}</select></label>
    <small>${t(night?'Alleen in het laatste derde van de nacht, vóór Fajr.':fast?'Alleen op gekozen vastendagen vóór Fajr, buiten Ramadan.':'Alleen tijdens Ramadan, vóór Fajr.')}</small>`:''}
    <fieldset class="wake-time"><legend>${t('Tijdstip')}</legend>
@@ -472,8 +533,9 @@ export class ProfileUI {
    </div>
    ${special?`<div class="wake-shortcuts" dir="ltr">${[-15,-5,5,15].map(n=>step(n,(n>0?'+':'−')+Math.abs(n)+' min')).join('')}</div>`:''}
    <output aria-live="polite" dir="ltr"></output></fieldset>
+   ${nightPlan?'</div>':''}
    <label><input type="checkbox" name="enabled" ${missing?'disabled':''} ${row.enabled?'checked':''}> ${t('Ingeschakeld')}</label>
-   ${ramadan?'':`<fieldset><legend>${t('Weekdagen')}</legend><div class="row">${days.map((day,i)=>`<label class="day-tag"><input type="checkbox" name="day" value="${i}" ${row.days.includes(i)?'checked':''}> ${day}</label>`).join('')}</div></fieldset>`}
+   ${ramadan||nightPlan?'':`<fieldset><legend>${t('Weekdagen')}</legend><div class="row">${days.map((day,i)=>`<label class="day-tag"><input type="checkbox" name="day" value="${i}" ${row.days.includes(i)?'checked':''}> ${day}</label>`).join('')}</div></fieldset>`}
    </div><div>
    <label class="field">${t('Audiobron')}<select name="source">${[['verse','Koranvers'],['tone','Wekgeluiden'],['url','Audio-URL'],['own','Eigen wekgeluid']].map(([key,title])=>option(key,this.t(title),mode)).join('')}</select></label>
    <div data-wake-mode="tone"><label class="field">${t('Wekgeluid')}<select name="tone">${sounds.map(x=>option('alarm:'+x.number,x.title,sound)).join('')}</select></label></div>
@@ -497,6 +559,7 @@ export class ProfileUI {
  }
  wire(){
   const p=this.panel,root=p.shadowRoot;
+  for(const block of root.querySelectorAll('[data-login-for]'))this.wireLogin(block);
   for(const block of root.querySelectorAll('[data-rights-for]')){
    const show=block.querySelector('[data-show-rights]'),editor=block.querySelector('[data-rights-editor]');
    show.onclick=()=>{
@@ -513,6 +576,12 @@ export class ProfileUI {
      saved.closest('details').open=true;
      saved.querySelector('[data-show-rights]').focus();
     }
+   };
+  }
+  for(const button of root.querySelectorAll('[data-plus-for]')){
+   button.onclick=async event=>{
+    event.stopPropagation();
+    await p.change('profile_manage',{member:button.dataset.plusFor,plus:true});
    };
   }
   for(const field of root.querySelectorAll('[data-wake-for],[data-admin-for]')){
@@ -630,6 +699,7 @@ export class ProfileUI {
    e.preventDefault();if(p.busy)return;
    const row={time:f.time.value,days:kind==='suhoor'?[0,1,2,3,4,5,6]:new FormData(form).getAll('day').map(Number),verse:f.chapter.value+':'+f.verse.value,reciter:f.reciter.value,enabled:f.enabled.checked,rise:f.rise.checked};
    for(const k of ['seconds','volume','peak','ramp'])row[k]=Number(f[k].value);
+   if(kind==='tahajjud'&&p.data.settings.tahajjud_plan?.days)row.days=p.data.settings.tahajjud_program?.days||[0,1,2,3,4,5,6];
    const alert=form.querySelector('[role=alert]');
    if(f.source.value==='own'){
     if(!(kind==='suhoor'?p.data.suhoor_voice:p.data.alarm_recordings?.[kind])?.url){alert.textContent=this.t('Sla eerst een eigen wekgeluid op');return;}
@@ -662,6 +732,11 @@ export class ProfileUI {
    if(!await p.change('verse_alarm',row))alert.textContent=root.querySelector('#toast').textContent;
   };
  }
+ get overviewHeaderOptions(){
+  return {hero:this.panel.enabled(1)?'Volgend gebed, klok en datum':'Klok en datum',
+   modules:'Modules ingeschakeld',audio:'Audio-uitgangen',focus:'TV-gebedsrust'};
+ }
+ get overviewHeader(){return this.family?.preferences?.overview_header??Object.keys(this.overviewHeaderOptions);}
  get overview(){return this.family?.preferences?.overview??[1,2,3,4,5,10,14,19];}
  available(){
   const p=this.panel;
@@ -673,7 +748,7 @@ export class ProfileUI {
  }
  editOverview(dialog,text){
   const options=new Map(this.available());
-  const selected=this.overviewOrder;
+  const selected=this.overviewOrder,header=this.overviewHeader;
   const row=(id,checked)=>{
    const name=text(options.get(id));
    const arrow=(delta,label)=>`<button type="button" data-step="${delta}" aria-label="${text(label)} · ${name}" title="${text(label)}">
@@ -686,8 +761,14 @@ export class ProfileUI {
   dialog.classList.add('overview-editor');
   dialog.insertAdjacentHTML('beforeend',`
    <div class="overview-scroll">
-    <p><bdi>${this.esc(this.name(this.family.active))}</bdi> · ${text('Sleep de kaarten aan de stippen of gebruik de pijlen. Automatiseringen blijven ongewijzigd.')}</p>
-    <h3 id="overview-current">${text('Op je overzicht')} <span data-count></span></h3>
+    <p><bdi>${this.esc(this.name(this.family.active))}</bdi></p>
+    <h3 id="overview-top">${text('Bovenaan je overzicht')}</h3>
+    <div class="overview-highlights" role="group" aria-labelledby="overview-top">
+     ${Object.entries(this.overviewHeaderOptions).map(([key,label])=>`<label>
+      <input type="checkbox" data-overview-header="${key}" ${header.includes(key)?'checked':''}>${text(label)}</label>`).join('')}
+    </div>
+    <h3 id="overview-current">${text('Modules')} <span data-count></span></h3>
+    <p>${text('Sleep de kaarten aan de stippen of gebruik de pijlen. Automatiseringen blijven ongewijzigd.')}</p>
     <ol aria-labelledby="overview-current">${selected.map(id=>row(id,true)).join('')}</ol>
     <h3 id="overview-other">${text('Andere modules')}</h3>
     <ul aria-labelledby="overview-other">${Array.from(options.keys()).filter(id=>!selected.includes(id)).map(id=>row(id,false)).join('')}</ul>
@@ -732,7 +813,8 @@ export class ProfileUI {
    if(this.panel.busy)return;
    const order=Array.from(list.querySelectorAll('[data-overview]'),input=>
     input.dataset.overview==='live'?'live':Number(input.dataset.overview));
-   if(await this.panel.change('family_overview',order))this.close();
+   const header=Array.from(dialog.querySelectorAll('[data-overview-header]:checked'),input=>input.dataset.overviewHeader);
+   if(await this.panel.change('family_overview',{order,header}))this.close();
   };
  }
  gear(){
@@ -757,7 +839,7 @@ export class ProfileUI {
   dialog.oncancel=event=>{event.preventDefault();this.close();};
   const add=html=>dialog.insertAdjacentHTML('beforeend',html);
   if(kind==='profile_switch'){
-   add(`<p>${text('De automatiseringen in huis volgen het laatst gekozen profiel.')}</p>
+   add(`<p>${text('Je kiest een profiel op dit apparaat. Alle wekkers en weekplanningen blijven actief.')}</p>
    <div class="profile-list">${Object.keys(family.members).map(key=>`<button type="button" data-pick="${this.esc(key)}" aria-pressed="${key===family.active&&family.house_active!==false}">${this.avatar(key)}<bdi>${this.esc(this.name(key))}</bdi>${key===family.active&&family.house_active!==false?'✓':''}</button>`).join('')}</div>
    <footer><button class="btn" type="button" data-manage>${text('Gezinsprofielen')}</button>
    <button class="btn small" type="button" data-edit-avatar>${text('Profielicoon kiezen')}</button></footer>`);

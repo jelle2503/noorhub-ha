@@ -53,12 +53,12 @@ function illustrate(canvas,colors){
  }
  function fanous(x,y,scale,len,t,offset){
   move(x,y,scale,()=>{
-   g.rotate(Math.sin(.92*t+offset)*.067);
+   g.rotate(Math.sin(1.08*t+offset)*.092);
    const metal=colors.gold;
    line(0,0,0,len,'#f1bc72',1.15);
    for(let j=7;j<len-4;j+=8)disc(0,j,1.3,'#f4cb83');
    g.translate(0,len);
-   glow(0,39,66,'#ffbb47',.24+.07*Math.sin(2*t+offset));
+   glow(0,39,70,'#ffbb47',.27+.11*Math.sin(1.8*t+offset));
    disc(0,-2,4,metal);disc(0,-2,2,colors.shade);
    path('M0 0C-2 7-14 8-14 18H14C14 8 2 7 0 0Z','#553129',metal,1.6);
    path('M0 3Q-7 11-7 17M0 3Q7 11 7 17M0 3V18',null,metal,.95);
@@ -100,7 +100,9 @@ function illustrate(canvas,colors){
     for(let i=0;i<25;i++)disc(-71+6*i,-6,1.1,i%4?light:ink);
    });
  }
- function night(t){
+ function night(seconds,calm){
+  // In calm mode only the lanterns move. The countdown has its own clock.
+  const t=calm?0:seconds, swing=calm?seconds*.48:seconds;
   const narrow=w<460;
   const sc=Math.min(w/680,1.15),horizon=h*.872;
   rect(0,0,w,h,grad(0,h,[[0,colors.top],[.35,colors.sky],[.64,colors.haze],[.83,colors.dusk],[.89,'#ffba78'],[1,colors.shade]]));
@@ -115,7 +117,7 @@ function illustrate(canvas,colors){
     const k=i/n;
     const x=anchor-sign*w*.407*k,y=58+Math.sin(k*2.79)*52-k*24;
     line(px,py,x,y,'#ecc77794',.88);
-    const intensity=.6+.35*Math.sin(1.7*t-i*.81+sign);
+    const intensity=.59+.39*Math.sin(1.8*t-i*.81+sign);
     glow(x,y+3,10,colors.gold,intensity*.84);
     line(x,y,x,y+4,'#e1bd7c');disc(x,y+5,1.9,'#ffecaa');
     px=x;py=y;
@@ -138,8 +140,8 @@ function illustrate(canvas,colors){
   rect(0,horizon,w,h-horizon,grad(horizon,h,[[0,colors.ripple],[.6,colors.water],[1,colors.shade]]));
   for(let i=0;i<108;i++){
     const a=city[i%64],v=a[0]*h*.119;
-    const x=w*((i%5)*.198+.1)+Math.sin(i*42.5+t*1.34)*16;
-    rect(x,horizon+v,1+8*a[1],1,i%4?'#f8ad5e77':'#f1c49c44');
+    const x=w*((i%5)*.198+.1)+Math.sin(i*42.5+t*1.22)*18;
+    rect(x,horizon+v,2+9*a[1],1.2,i%4?'#f8ad5e88':'#f1c49c55');
   }
   for(let i=0;i<40;i++){
     const a=city[i],x=w*((a[0]+t*.003)%1),y=h*(.98-(a[1]+t*.043)%1*.37);
@@ -147,10 +149,10 @@ function illustrate(canvas,colors){
     glow(x,y,5,colors.gold,.4);disc(x,y,a[2]+.32,'#ffdf95');
   }
   const f=narrow ? .54 : Math.min(.94,sc+.12);
-  fanous(.093*w,56,f,58,t,0);fanous(.91*w,58,f,53,t,1.6);
-  if(!narrow){fanous(.211*w,55,f*.6,54,t,3);fanous(.796*w,51,f*.68,53,t,4)}
+  fanous(.093*w,56,f,58,swing,0);fanous(.91*w,58,f,53,swing,1.6);
+  if(!narrow){fanous(.211*w,55,f*.6,54,swing,3);fanous(.796*w,51,f*.68,53,swing,4)}
  }
- return seconds=>{
+ return (seconds,calm)=>{
    const width=canvas.clientWidth,height=canvas.clientHeight,scale=Math.min(2,devicePixelRatio||1);
    if(!width||!height)return;
    if(w!==width||h!==height||scale!==ratio){
@@ -158,7 +160,7 @@ function illustrate(canvas,colors){
     canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
     g.setTransform(ratio,0,0,ratio,0,0);
    }
-   night(seconds);
+   night(seconds,calm);
  };
 }
 
@@ -184,7 +186,10 @@ export class RamadanNight {
 .rc .rc-heading button:focus-visible,.rc .rc-toggle:focus-visible{outline:3px solid var(--rc-foil);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.rc .rc-toggle .rc-switch:after{transition:none}}
 .rc svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-:host .module-card.rc>.module-head.rc-art{display:block;margin:0;padding:0;border-bottom:0;height:334px;position:relative;isolation:isolate;background:var(--rc-shade);color:#fff7e6;overflow:hidden}
+:host .module-card.rc>.module-head[data-art]{margin:0;border-radius:0}
+:host .module-card.rc>.module-head[data-art]+.rc-art{height:270px}
+:host .module-card.rc>.module-head[data-art]+.rc-art .rc-center{inset:0}
+:host .module-card.rc>.rc-art{display:block;margin:0;padding:0;border-bottom:0;height:334px;position:relative;isolation:isolate;background:var(--rc-shade);color:#fff7e6;overflow:hidden}
 .rc .rc-art canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .rc .rc-heading{display:flex;align-items:center;gap:10px;padding:12px clamp(13px,3cqw,26px);height:64px;position:relative;z-index:2}
 .rc .rc-heading>svg{color:var(--rc-glint);stroke:none;width:24px;height:24px}
@@ -218,6 +223,7 @@ export class RamadanNight {
 .rc .rc-toggle[aria-checked=false] .rc-switch:after{transform:translateX(0)}
 @container(max-width:520px){
  :host .module-card.rc>.module-head.rc-art{height:402px}
+ :host .module-card.rc>.module-head[data-art]+.rc-art{height:338px}
  .rc .rc-kicker{font-size:10px;letter-spacing:.13em}
  .rc .rc-times>div{gap:7px}
  .rc .rc-times svg{width:22px;height:22px}
@@ -233,11 +239,27 @@ export class RamadanNight {
  .rc .rc-heading{gap:7px}
  .rc .rc-heading h3{font-size:13px}
 }
+.rc.rc-basic{
+ --rc-rule:var(--nh-card-line);--rc-soft:var(--nh-card-muted);--rc-glint:var(--nh-card-accent-ink);
+ --rc-start:var(--nh-card);--rc-shade:var(--nh-primary);container-type:inline-size;
+ font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.rc-basic .rc-kicker{color:var(--rc-soft);letter-spacing:normal;text-transform:none;font-size:14px}
+.rc-basic h2,.rc-basic .rc-times svg,.rc-basic .rc-toggle>svg{display:none}
+.rc-basic .rc-clock{background:none;border:0;border-radius:0;padding:0;max-width:none;flex-wrap:wrap}
+.rc-basic .rc-times{border-block:1px solid var(--rc-rule);margin-block:6px 12px;min-height:74px}
+.rc-basic .rc-times>div{justify-content:start;padding-inline:8px}
+.rc-basic .rc-times time{font-size:22px}
+.rc-basic footer{padding:0}
+.rc-basic .rc-toggle{background:transparent;color:inherit;padding:4px 0;gap:8px;min-height:44px}
+.rc-basic .rc-toggle small{color:var(--rc-soft)}
+.rc-basic .rc-toggle b{font-size:16px}
+.rc-basic .rc-toggle[aria-checked=false] .rc-switch{background:var(--rc-soft)}
 `;
 
  static gear='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 .6-1h2.8l1 2.4 2 .8 2.3-1 2 2-1 2.4.9 2 2.3 1v2.7l-2.4 1-.8 2.1 1 2.3-2 2-2.4-1-2 .9-1 2.3h-2.8l-1-2.4-2-.8-2.3 1-2-2 1-2.3-.9-2.2-2.2-.9v-2.8l2.4-1 .8-2-1-2.3 2-2 2.4 1 2-.9Z" transform="translate(1 0) scale(.91)"/><circle cx="12" cy="12" r="3.7"/></svg>';
 
- static markup({day,year,start,active,canEdit,timing,gear,t}){
+ static markup({day,year,start,active,canEdit,timing,gear,t,banner,classic}){
   const center=day?`
     <div class="rc-kicker" data-ramadan-day="${day}">${day} ${t('Ramadan')} ${year}</div>
     <h2>${t('Ramadan Mubarak')}</h2>
@@ -251,11 +273,12 @@ export class RamadanNight {
     <div><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 23h28M7 27h18M9 19a7 7 0 0 1 14 0M4 13l2 2m20 0 2-2M2 19h3m22 0h3M16 2v8m-4-4 4 4 4-4"/></svg>
       <span><small>${t('Iftar / Maghrib').replace(' / ',' · ')}</small><time dir="ltr" data-live="iftar"></time></span></div>
    </div>`:'';
-  return `<header class="module-head rc-art" data-banner="2">
+  const heading=classic?center:`${banner?'<div class="rc-art">':'<header class="module-head rc-art" data-banner="2">'}
     <canvas aria-hidden="true"></canvas>
-    <div class="rc-heading"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M22 3a13.6 13.6 0 1 0 7 19A12 12 0 0 1 22 3Z"/><path fill="currentColor" d="m23 7 1.4 4.6L29 13l-4.6 1.4L23 19l-1.4-4.6L17 13l4.6-1.4Z"/></svg><h3>${t('Ramadan Command Center')}</h3>${gear}</div>
+    ${banner?'':`<div class="rc-heading"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M22 3a13.6 13.6 0 1 0 7 19A12 12 0 0 1 22 3Z"/><path fill="currentColor" d="m23 7 1.4 4.6L29 13l-4.6 1.4L23 19l-1.4-4.6L17 13l4.6-1.4Z"/></svg><h3>${t('Ramadan Command Center')}</h3>${gear}</div>`}
     <div class="rc-center">${center}</div>
-   </header>${times}
+   ${banner?'</div>':'</header>'}`;
+  return `${heading}${times}
    <footer>
     <button class="rc-toggle" type="button" role="switch" aria-checked="${active}" ${canEdit?'':'disabled'}
       data-action="ramadan_alarm" data-ramadan-toggle aria-label="${t('Ramadan wekker')}" aria-describedby="rc-schedule rc-wake">
@@ -266,12 +289,33 @@ export class RamadanNight {
    </footer>`;
  }
 
- constructor(root,host,blend){
+ static preview(sample,value,host,blend,t){
+  const classic=value==='classic',root=document.createElement('div');
+  root.className=classic?'rc rc-basic':'card module-card rc';
+  root.innerHTML=this.markup({day:12,year:1448,classic,t,gear:'',active:true,canEdit:false,timing:t('45 min vóór Fajr')});
+  const times={'iftar-count':'01:42:18','iftar-label':t('Iftar over'),fajr:'06:12',iftar:'18:02','ramadan-alarm':'05:27'};
+  for(const field of root.querySelectorAll('[data-live]')){
+   field.textContent=times[field.dataset.live];
+   field.removeAttribute('data-live');
+  }
+  for(const field of root.querySelectorAll('[id],[data-action]')){
+   for(const name of ['id','data-action','aria-describedby','data-ramadan-toggle'])field.removeAttribute(name);
+  }
+  sample.replaceChildren(root);
+  if(!classic)new RamadanNight(root,host,blend,true);
+ }
+ constructor(root,host,blend,preview=false){
   this.root=root;
   this.canvas=root.querySelector('canvas');
-  this.motion=matchMedia('(prefers-reduced-motion: reduce)');
+  this.host=host;
   this.visible=false;
   this.theme(host,blend);
+  if(preview){
+   this.draw(0,true);
+   const details=root.closest('details');
+   if(details)details.ontoggle=()=>{if(details.open)this.draw(0,true);};
+   return;
+  }
   this.sizes=new ResizeObserver(this.sync);
   this.sizes.observe(this.canvas);
   this.viewport=new IntersectionObserver(([entry])=>{
@@ -280,7 +324,6 @@ export class RamadanNight {
   });
   this.viewport.observe(this.canvas);
   document.addEventListener('visibilitychange',this.sync);
-  this.motion.addEventListener('change',this.sync);
  }
 
  theme(host,blend){
@@ -323,12 +366,13 @@ export class RamadanNight {
   this.frame=null;
   this.last=null;
   if(!this.visible||document.hidden||!this.root.isConnected)return;
-  if(this.motion.matches)this.draw(0);
+  if(this.host.dataset.nhMotion==='off')this.draw(0);
   else this.tick(performance.now());
  };
  tick=now=>{
-  if(this.last===null||now-this.last>=40){
-   this.draw(now/1000);
+  const calm=this.host.dataset.nhMotion==='calm';
+  if(this.last===null||now-this.last>=(calm?80:40)){
+   this.draw(now/1000,calm);
    this.last=now;
   }
   this.frame=requestAnimationFrame(this.tick);
@@ -339,7 +383,6 @@ export class RamadanNight {
   this.frame=null;
   this.sizes.disconnect();
   this.viewport.disconnect();
-  this.motion.removeEventListener('change',this.sync);
   document.removeEventListener('visibilitychange',this.sync);
  }
 }

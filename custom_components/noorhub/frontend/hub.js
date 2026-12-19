@@ -116,7 +116,16 @@ class NoorHub extends HTMLElement {
       if (key !== this.generation) return;
       const element = document.createElement(tag);
       if (!customElements.get(tag)) throw Error('Het dashboardonderdeel is niet geladen.');
-      if (view === 'home') element.startPage = this.returnPage;
+      if (view === 'home') {
+        element.startPage = this.returnPage;
+        if (!admin && access.profile) {
+          // Use only the member returned by the authenticated server, never a saved picker value.
+          element.member = access.profile;
+          element.onProfileRevoked = () => {
+            if (this.main.firstElementChild === element) this.open();
+          };
+        }
+      }
       if (view !== 'home') {
         for (const id of admin ? ['home'] : allowed.filter(id => id !== view)) {
           const link = document.createElement('a');

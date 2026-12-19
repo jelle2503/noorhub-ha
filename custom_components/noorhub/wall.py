@@ -93,7 +93,8 @@ def ws_wall(hass, connection, msg):
             wake = runtime.suhoor_wake(now, ramadan_on)
             values["suhoor_wake"] = wake.isoformat() if wake else None
     if "tahajjud_wake" in kinds:
-        window = next_tahajjud_window(events, now, settings["tahajjud_offset"]) if settings["tahajjud_enabled"] else None
+        window = next_tahajjud_window(events, now, settings["tahajjud_offset"], settings.get("tahajjud_program"),
+                                      settings.get("tahajjud_plan")) if settings["tahajjud_enabled"] else None
         values["tahajjud_wake"] = window["wake"].isoformat() if window else None
     if "kahf" in kinds:
         values["kahf"] = runtime.friday.describe(now)["next"].get("play")
@@ -156,7 +157,7 @@ async def ws_wall_access(hass, connection, msg):
     runtime = get_runtime(hass, connection, msg)
     if runtime is None:
         return
-    from .profile_access import allowed
+    from .profile_access import allowed, paired
     if not allowed(runtime, connection):
         connection.send_error(msg["id"], "unauthorized", "Beheer vereist")
         return
@@ -167,7 +168,7 @@ async def ws_wall_access(hass, connection, msg):
             connection.send_error(msg["id"], "invalid_user", "Select an active non-admin account")
             return
         async with runtime.lock:
-            if selected and any(row["user"] == selected for row in runtime.kids.profiles.values()):
+            if selected and (paired(runtime, selected) or any(row["user"] == selected for row in runtime.kids.profiles.values())):
                 connection.send_error(msg["id"], "invalid_user", "Choose an account without a child profile")
                 return
             previous = runtime.wall.user_id
@@ -180,7 +181,8 @@ async def ws_wall_access(hass, connection, msg):
                     logging.getLogger(__name__).warning("Could not restore former tablet start panel")
     child_accounts = {row["user"] for row in runtime.kids.profiles.values()}
     connection.send_result(msg["id"], {"selected": runtime.wall.user_id,
-                           "accounts": {uid: name for uid,name in accounts.items() if uid not in child_accounts}})
+                           "accounts": {uid: name for uid,name in accounts.items()
+                                        if uid not in child_accounts and not paired(runtime, uid)}})
 
 
 @websocket_api.websocket_command({

@@ -64,10 +64,10 @@ function painter(canvas){
   ctx.fillStyle=g;ctx.fill(cloudShape);ctx.fillStyle=color(shade,.21*amount);ctx.fill(mistShape);
   ctx.fillStyle=color(white,.4*amount);ctx.beginPath();ctx.ellipse(62,30,44,.65,0,0,Math.PI*2);ctx.fill();ctx.restore();
  }
- function constellation(m,amount){
+ function constellation(seconds,amount){
   for(const [fx,fy,r,offset,big] of stars){
    if(Math.abs(fx-.5)<.2&&fy>.28)continue;
-   const x=fx*width,y=fy*height,v=amount*(.63+.32*Math.sin(m*.048+offset));
+   const x=fx*width,y=fy*height,v=amount*(.62+.36*Math.sin(seconds*(big?1.18:.87)+offset));
    if(big){
     glow(x,y,10,[255,237,196],v*.48);
     ctx.save();ctx.translate(x,y);ctx.scale(r+.24,r+.24);ctx.fillStyle=color([255,239,197],v);
@@ -158,7 +158,7 @@ function painter(canvas){
   ctx.restore();
  }
 
- return function paint(phase,primary,accent,seconds){
+ return function paint(phase,primary,accent,seconds,calm=false){
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(!w||!h||!ctx)return;
   const ratio=Math.min(window.devicePixelRatio||1,2);
@@ -169,32 +169,35 @@ function painter(canvas){
    ctx.setTransform(ratio,0,0,ratio,0,0);
   }
   setColors(primary,accent);
-  const {day,progress,sky}=phase;
+  const {day,position,sky}=phase;
   const light=ease((sky+.11)/.27)*ease((1.093-sky)/.29);
   const [top,haze,sea]=skyColors(sky);
   const bg=ctx.createLinearGradient(0,0,0,h);
   bg.addColorStop(0,color(top));bg.addColorStop(.56,color(haze));bg.addColorStop(.87,color(sea));bg.addColorStop(1,color(haze));
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-  const at=p=>[w*(.044+.912*p),h*(.762-2.466*p*(1-p))];
-  const [x,y]=at(progress);
+  const at=f=>[arcX(f,w),h*arcY(f)];
+  const [x,y]=at(position);
   const warm=Math.max(0,1-Math.min(Math.abs(sky),Math.abs(sky-1))/(day ? .3:.145));
   if(warm)glow(sky<.5?w*.085:w*.915,h*.81,h*1.42,[255,180,83],warm*.82);
-  if(light<1)constellation(seconds*8,clamp(1.18-light*1.9));
+  if(light<1)constellation(calm?seconds*.5:seconds,clamp(1.18-light*1.9));
   if(light>.003){
    const scale=Math.min(1.25,w/615);
-   const drift=(sky-.5)*.71+.075*Math.sin(seconds*.038);
-   cloud(w*(.045+.32*drift),h*.225,scale*1.2,haze,light*.78,false);
-   cloud(w*(.945+.25*drift),h*.29,scale*1.34,haze,light*.81,true);
-   cloud(w*(.71+.28*drift),h*.063,scale*.76,haze,light*.47,false);
-   cloud(w*(.08+.21*drift),h*.42,scale*.68,haze,light*.58,false);
-   cloud(w*(.96+.12*drift),h*.49,scale*.8,haze,light*.53,true);
+   // Offset two layers so the clouds don't all stand still at once.
+   const drift=(sky-.5)*.71;
+   const breeze=Math.min(w*.042,32);
+   const near=breeze*Math.sin(seconds*(calm ? .095 : .178)),far=calm?0:breeze*.72*Math.sin(seconds*.151+1.3);
+   cloud(w*(.045+.32*drift)+near,h*.225,scale*1.2,haze,light*.78,false);
+   cloud(w*(.945+.25*drift)+near,h*.29,scale*1.34,haze,light*.81,true);
+   cloud(w*(.71+.28*drift)+far,h*.063,scale*.76,haze,light*.47,false);
+   cloud(w*(.08+.21*drift)+far,h*.42,scale*.68,haze,light*.58,false);
+   cloud(w*(.96+.12*drift)+far,h*.49,scale*.8,haze,light*.53,true);
   }
   if(light>.2){
    const flight=(sky+.11)/1.21;
    ctx.save();ctx.translate(w*(flight*1.25-.15),h*(.13+.024*Math.sin(sky*19)));
    ctx.globalAlpha=light*.59;
    for(let i=0;i<3;i++){
-    const wing=1.4+1.15*Math.sin(seconds*1.6+i),u=i*-14,v=i===1?6:-1;
+    const wing=calm?1.8:1.4+1.15*Math.sin(seconds*1.6+i),u=i*-14,v=i===1?6:-1;
     ctx.beginPath();ctx.moveTo(u-5,v-wing);ctx.quadraticCurveTo(u-1,v-wing,u,v);ctx.quadraticCurveTo(u+3,v-wing,u+5,v-wing);
     ctx.lineWidth=1.15;ctx.strokeStyle=color(base);ctx.stroke();
    }
@@ -215,20 +218,13 @@ function painter(canvas){
   ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
   canvas.parentElement.style.setProperty('--sky-ink',ink);
   canvas.parentElement.style.setProperty('--sky-time',timeInk);
-  const arc=()=>{ctx.beginPath();ctx.moveTo(...at(0));ctx.quadraticCurveTo(w*.50,-.471*h,...at(1))};
+  const arc=()=>{ctx.beginPath();ctx.moveTo(...at(0));ctx.quadraticCurveTo(w*.5,h*(2*arcY(.5)-arcY(0)),...at(1))};
   const metal=blend(gold,gild,.23);
   const track=blend(metal,base,morning);
   arc();ctx.strokeStyle=color(track,.45-.18*morning);ctx.lineWidth=1.1;ctx.stroke();
-  const fade=ease((1-progress)*19);
-  ctx.save();ctx.beginPath();ctx.rect(0,0,x,h);ctx.clip();arc();ctx.strokeStyle=color(blend(metal,[255,249,206],morning),.96*fade);ctx.lineWidth=1.75;ctx.stroke();ctx.restore();
-  for(let n=0;n<13;n++){const pos=at(n/12),f=n/12<progress?fade:0;disc(...pos,n%3===0?2.1:1,color(blend(track,[255,246,203],f),.45+.35*f))}
+  ctx.save();ctx.beginPath();ctx.rect(0,0,x,h);ctx.clip();arc();ctx.strokeStyle=color(blend(metal,[255,249,206],morning),.96);ctx.lineWidth=1.75;ctx.stroke();ctx.restore();
   landscape((seconds%4500)*.5,light,top,haze,sea);
-  const gap=sky<0?-sky:sky-1;
-  if(day)orb(x,y,true,1,progress*470);
-  else{
-   orb(x,y,false,ease(gap/.05),0);
-   if(gap<.033)orb(sky<0 ? .044*w:.956*w,h*(.762+gap*2.9),true,ease(1-gap/.033),0);
-  }
+  orb(x,y,day,1,position*470);
  }
 }
 
@@ -237,6 +233,48 @@ function painter(canvas){
 const dayMs=86400000;
 function shiftDay(day,offset){
  return new Date(Date.parse(day)+offset*dayMs).toISOString().slice(0,10);
+}
+
+// One reversible path for the entire local date. Day/night colours continue to
+// use the actual sunrise and sunset, independent of space reserved for labels.
+const minute=60000;
+const arcY=f=>.73-1.96*f*(1-f);
+const edge=w=>Math.max(25,w*.044);
+const arcX=(f,w)=>edge(w)+(w-2*edge(w))*f;
+
+function localStart(panel,day){
+ // Find the first local minute, including 23/25-hour days and midnight shifts.
+ const utc=Date.parse(day)/minute;
+ let lo=utc-1440,hi=utc+1440;
+ while(lo<hi){
+  const mid=Math.floor((lo+hi)/2);
+  if(panel.localDay(mid*minute)<day)lo=mid+1;else hi=mid;
+ }
+ return lo*minute;
+}
+
+function prayerPath(start,end,events,width){
+ const gap=Math.min(.197,Math.max(.075,74/Math.max(1,width-2*edge(width))));
+ const stops=[{at:start,f:0}];
+ for(const [i,event] of events.entries()){
+  const min=i?stops[i].f+gap:.09;
+  const max=.91-(events.length-i-1)*gap;
+  const f=Math.min(max,Math.max(min,(event.at-start)/(end-start)));
+  stops.push({...event,f});
+ }
+ stops.push({at:end,f:1});
+ function map(value,from,to){
+  for(let i=1;i<stops.length;i++){
+   const a=stops[i-1],b=stops[i];
+   if(value>b[from]||b[from]===a[from])continue;
+   return a[to]+(b[to]-a[to])*clamp((value-a[from])/(b[from]-a[from]));
+  }
+  return stops.at(-1)[to];
+ }
+ return {start,end,stops:stops.slice(1,-1),width,
+  position:at=>map(at,'at','f'),
+  instant:x=>stops.find(stop=>Math.abs(arcX(stop.f,width)-x)<5)?.at??
+   map(clamp((x-edge(width))/(width-2*edge(width))),'f','at')};
 }
 
 function skyPhase(events, now, today){
@@ -279,7 +317,16 @@ export class PrayerSky {
 .pj-sky{container-type:inline-size;margin:-16px calc(-1 * var(--module-pad)) 0;font:14px/1.35 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--nh-card-text)}
 .pj-sky .pj-view{position:relative;height:clamp(222px,34cqw,254px);background:var(--nh-card);isolation:isolate}
 .pj-sky canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
-.pj-sky .pj-next{position:absolute;inset:34% 0 auto;display:grid;justify-items:center;gap:3px;color:var(--sky-ink,var(--nh-card-text));pointer-events:none}
+.pj-sky .pj-next{position:absolute;inset:38% 0 auto;display:grid;justify-items:center;gap:3px;color:var(--sky-ink,var(--nh-card-text));pointer-events:none}
+.pj-sky .pj-handle,.pj-sky .pj-point{position:absolute;top:var(--y);left:var(--x);transform:translate(-50%,-50%);width:44px;height:44px;touch-action:none;user-select:none;-webkit-user-select:none;border:0;border-radius:50%;background:none;padding:0;color:var(--sky-ink)}
+.pj-sky .pj-handle{cursor:grab;outline-offset:1px}
+.pj-sky .pj-handle:active{cursor:grabbing}
+.pj-sky .pj-handle:focus-visible,.pj-sky .pj-point:focus-visible{outline:2px solid currentColor}
+.pj-sky .pj-handle:is(:hover,:active):not(:focus-visible){box-shadow:inset 0 0 0 1.5px #fff9}
+.pj-sky .pj-point{cursor:pointer;display:grid;place-items:center}
+.pj-sky .pj-point::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--nh-card);border:2px solid var(--nh-action);box-shadow:0 0 0 1px #fff9,0 1px 5px #0005}
+.pj-sky .pj-point:is(:hover,:focus-visible,[data-next],[aria-pressed=true])::after{background:var(--nh-action);border-color:#fff8de;box-shadow:0 0 0 1px #37260a75,0 1px 5px #0005}
+.pj-sky .pj-point[data-near]::after{opacity:0}
 .pj-sky .pj-caption{font-size:clamp(13px,2.1cqw,15px);font-weight:500;letter-spacing:.015em}
 .pj-sky .pj-main{display:flex;align-items:baseline;gap:.31em;font-size:clamp(26px,5.7cqw,39px);line-height:1.28;letter-spacing:-.037em}
 .pj-sky .pj-main strong,.pj-sky .pj-main time{font-weight:650}
@@ -306,7 +353,7 @@ export class PrayerSky {
  .pj-sky .pj-strip button{gap:2px;padding:8px 0}
  .pj-sky .pj-strip svg{height:21px;width:21px;margin-bottom:0}
  .pj-sky .pj-main{font-size:clamp(23px,6.8cqw,31px)}
- .pj-sky .pj-next{top:36%}
+ .pj-sky .pj-next{top:40%}
  .pj-sky .pj-friday{padding:11px 16px}
 }
 .pj-sky [hidden],.pj-sky .pj-reset[hidden]{display:none}
@@ -334,6 +381,7 @@ export class PrayerSky {
   return `<div class="pj-sky">
    <div class="pj-view">
     <canvas aria-hidden="true"></canvas>
+    <div class="pj-handle" hidden tabindex="0" role="slider" aria-orientation="horizontal" aria-valuemin="0"></div>
     <div class="pj-next" aria-live="polite" aria-atomic="true">
      <div class="pj-caption"></div>
      <div class="pj-main"><strong></strong><time></time></div>
@@ -348,6 +396,42 @@ export class PrayerSky {
   </div>`;
  }
 
+ // Fill the same markup as the live table or sun arc, even before a prayer source is set.
+ static preview(host,panel,tr,labels){
+  const times={fajr:'05:38',shuruq:'07:10',dhuhr:'12:52',asr:'16:05',maghrib:'18:33',isha:'20:02'};
+  const iqamas={fajr:'05:55',dhuhr:'13:10',asr:'16:20',maghrib:'18:43',isha:'20:15'};
+  for(const heading of host.querySelectorAll('thead th'))heading.textContent=tr(heading.textContent,panel.locale);
+  for(const row of host.querySelectorAll('[data-prayer-row]')){
+   const name=row.dataset.prayerRow;
+   // Keep the live panel clock from writing the household's times into a sample.
+   delete row.dataset.prayerRow;
+   row.querySelector('th,span').textContent=tr(labels[name],panel.locale);
+   row.querySelector('[data-time]').textContent=times[name];
+   row.querySelector('button')?.setAttribute('aria-current',String(name==='maghrib'));
+   const iqama=row.querySelector('[data-iqama]');
+   if(iqama){
+    iqama.textContent=iqamas[name]||'—';
+    if(iqama.parentElement.matches('small')){
+     iqama.parentElement.hidden=!iqamas[name];
+     iqama.previousSibling.textContent=tr('Iqama',panel.locale)+' ';
+    }
+   }
+  }
+  const view=host.querySelector('.pj-view');
+  if(!view)return null;
+  view.dataset.orb='sun';
+  view.querySelector('.pj-caption').textContent=tr('Volgend gebed',panel.locale);
+  view.querySelector('.pj-main strong').textContent=tr(labels.maghrib,panel.locale);
+  view.querySelector('.pj-main time').textContent=times.maghrib;
+  host.querySelector('.pj-friday').remove();
+  const draw=painter(view.querySelector('canvas'));
+  const paint=()=>draw({day:true,position:.74,sky:.955},
+   panel.style.getPropertyValue('--nh-primary'),panel.style.getPropertyValue('--nh-accent'),0);
+  const resize=new ResizeObserver(paint);
+  resize.observe(view);
+  return {paint,disconnect:()=>resize.disconnect()};
+ }
+
  constructor(root,panel,tr,labels,prayers){
   this.root=root;
   this.panel=panel;
@@ -358,14 +442,67 @@ export class PrayerSky {
   this.canvas=root.querySelector('canvas');
   this.draw=painter(this.canvas);
   this.buttons=[...root.querySelectorAll('[data-sky-prayer]')];
-  this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
   this.reset=root.querySelector('.pj-reset');
   this.reset.title=this.translate('Terug naar nu');
   this.reset.setAttribute('aria-label',this.reset.title);
   this.reset.onclick=()=>this.select(null);
   this.buttons.forEach(b=>b.onclick=()=>this.select(b.dataset.skyPrayer));
   root.onkeydown=e=>{
-   if(e.key==='Escape'&&this.selected){e.stopPropagation();this.select(null)}
+   if(e.key==='Escape'&&(this.selected||this.previewAt!=null||this.drag)){e.stopPropagation();this.select(null)}
+  };
+  this.handle=this.view.querySelector('.pj-handle');
+  this.handle.setAttribute('aria-label',this.translate('Sleep de zon of maan om de tijd te verkennen'));
+  this.points=new Map(prayers.map(name=>{
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='pj-point';
+   button.dataset.skyPoint=name;
+   button.hidden=true;
+   button.onclick=()=>this.select(name);
+   this.handle.before(button);
+   return [name,button];
+  }));
+  this.handle.onkeydown=e=>{
+   if(!this.path||this.drag)return;
+   const at=this.previewAt??this.path.stops.find(s=>s.name===this.selected)?.at??this.panel.now().getTime();
+   const step={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5,PageUp:60,PageDown:-60}[e.key];
+   if(!step&&e.key!=='Home'&&e.key!=='End')return;
+   e.preventDefault();
+   e.stopPropagation();
+   this.preview(e.key==='Home'?this.path.start:e.key==='End'?this.path.end:at+step*minute);
+   this.resumeLater();
+  };
+  this.handle.onpointerdown=e=>{
+   if(!this.path||this.drag||!e.isPrimary||e.button!==0)return;
+   const rect=this.handle.getBoundingClientRect();
+   this.handle.setPointerCapture(e.pointerId);
+   this.previewDay=this.day;
+   this.drag={id:e.pointerId,start:e.clientX,offset:e.clientX-rect.left-rect.width/2};
+   clearTimeout(this.timer);
+   this.handle.focus({preventScroll:true});
+  };
+  this.handle.onpointermove=e=>{
+   if(e.pointerId!==this.drag?.id)return;
+   if(this.drag.x==null&&Math.abs(e.clientX-this.drag.start)<3)return;
+   this.drag.x=e.clientX;
+   if(!this.moveFrame)this.moveFrame=requestAnimationFrame(()=>this.move());
+  };
+  this.handle.onpointerup=e=>{
+   if(e.pointerId!==this.drag?.id)return;
+   if(this.drag.x==null){
+    // When the sun or moon covers a prayer, a tap still activates its marker.
+    const point=Array.from(this.points.values()).find(button=>{
+     if(button.hidden)return false;
+     const rect=button.getBoundingClientRect();
+     return Math.hypot(rect.left+rect.width/2-e.clientX,rect.top+rect.height/2-e.clientY)<=22;
+    });
+    if(point){this.select(point.dataset.skyPoint);return}
+   }else this.move();
+   this.endDrag();
+   if(this.previewAt!=null||this.selected)this.resumeLater();
+  };
+  this.handle.onpointercancel=this.handle.onlostpointercapture=e=>{
+   if(e.pointerId===this.drag?.id)this.select(null);
   };
   this.resize=new ResizeObserver(()=>this.update());
   this.resize.observe(this.view);
@@ -379,21 +516,97 @@ export class PrayerSky {
  }
 
  destroy(){
+  this.endDrag();
   clearTimeout(this.timer);
   this.resize.disconnect();
   this.visibility.disconnect();
   cancelAnimationFrame(this.frame);
  }
 
+ move(){
+  cancelAnimationFrame(this.moveFrame);
+  this.moveFrame=null;
+  if(!this.drag||!this.path)return;
+  this.preview(this.path.instant(this.drag.x-this.view.getBoundingClientRect().left-this.drag.offset));
+ }
+
+ endDrag(){
+  cancelAnimationFrame(this.moveFrame);
+  this.moveFrame=null;
+  const id=this.drag?.id;
+  this.drag=null;
+  if(id!=null&&this.handle.hasPointerCapture(id))this.handle.releasePointerCapture(id);
+ }
+
+ preview(at){
+  const {start,end}=this.path;
+  this.selected=null;
+  this.previewAt=Math.max(start,Math.min(end-minute,Math.round(at/minute)*minute));
+  this.previewDay=this.day;
+  this.update();
+ }
+
+ resumeLater(){
+  clearTimeout(this.timer);
+  this.timer=setTimeout(()=>this.select(null),10000);
+ }
+
  select(name){
   clearTimeout(this.timer);
+  this.endDrag();
   if(this.panel.shadowRoot.activeElement===this.reset){
-   this.buttons.find(b=>b.dataset.skyPrayer===this.selected)?.focus({preventScroll:true});
+   (this.buttons.find(b=>b.dataset.skyPrayer===this.selected)||this.handle).focus({preventScroll:true});
   }
+  this.previewAt=null;
   this.selected=this.selected===name?null:name;
   this.previewDay=this.panel.localDay(this.panel.now());
-  if(this.selected)this.timer=setTimeout(()=>this.select(null),10000);
+  if(this.selected)this.resumeLater();
   this.update();
+ }
+
+ updatePath(day,today,current){
+  const w=this.view.clientWidth;
+  if(!current||w<=44||!today.length){
+   this.path=null;
+   return;
+  }
+  if(this.day!==day||this.pathZone!==this.zone){
+   this.day=day;
+   this.pathZone=this.zone;
+   this.start=localStart(this.panel,day);
+   this.end=localStart(this.panel,shiftDay(day,1));
+   this.path=null;
+  }
+  if(this.path?.width===w&&this.pathEvents===this.times)return;
+  this.pathEvents=this.times;
+  const prayers=this.prayers.map(name=>today.find(e=>e.name===name)).filter(Boolean);
+  this.path=prayerPath(this.start,this.end,prayers.sort((a,b)=>a.at-b.at),w);
+ }
+
+ placeControls(at,event){
+  const path=this.path;
+  const available=!!this.phase&&!!path;
+  const place=(node,f)=>{
+   node.style.setProperty('--x',arcX(f,path.width)*100/path.width+'%');
+   node.style.setProperty('--y',arcY(f)*100+'%');
+  };
+  for(const [name,button] of this.points){
+   const stop=available&&path.stops.find(s=>s.name===name);
+   button.hidden=!stop;
+   if(!stop)continue;
+   place(button,stop.f);
+   const label=this.translate(this.labels[name]);
+   button.setAttribute('aria-label',label+' '+this.panel.time(stop.at));
+   button.setAttribute('aria-pressed',String(this.selected===name));
+   button.toggleAttribute('data-next',event?.at===stop.at);
+   button.toggleAttribute('data-near',Math.abs(arcX(this.phase.position,path.width)-arcX(stop.f,path.width))<17);
+  }
+  this.handle.hidden=!available;
+  if(!available)return;
+  place(this.handle,this.phase.position);
+  this.handle.setAttribute('aria-valuemax',String((path.end-path.start)/minute-1));
+  this.handle.setAttribute('aria-valuenow',String(Math.floor((at-path.start)/minute)));
+  this.handle.setAttribute('aria-valuetext',this.panel.time(at));
  }
 
  update(){
@@ -408,12 +621,22 @@ export class PrayerSky {
   }
   const times=current?this.times:[];
   const today=times.filter(e=>e.day===day);
-  if(!current||this.previewDay!==day)this.selected=null;
+  const zoneChanged=this.pathZone!==this.zone;
+  this.updatePath(day,today,current);
+  if(!current||zoneChanged||(this.previewDay&&this.previewDay!==day)||((this.drag||this.previewAt!=null)&&!this.path)){
+   this.endDrag();
+   clearTimeout(this.timer);
+   this.previewAt=this.selected=this.previewDay=null;
+  }
   const preview=today.find(e=>e.name===this.selected);
+  const exploring=this.previewAt!=null;
+  const at=this.previewAt??preview?.at??now;
   const tomorrow=shiftDay(day,1);
-  const next=times.find(e=>this.prayers.includes(e.name)&&e.at>(preview?.at??now)&&(e.day===day||e.day===tomorrow));
-  const event=preview||next;
-  const phase=skyPhase(times,preview?.at??now,day);
+  const next=times.find(e=>this.prayers.includes(e.name)&&e.at>at&&(e.day===day||e.day===tomorrow));
+  const marker=exploring&&this.path.stops.find(s=>s.at===at);
+  const event=preview||marker||next;
+  const phase=skyPhase(times,at,day);
+  if(phase)phase.position=this.path?.position(at)??phase.progress;
   const show=(el,text)=>{if(el.textContent!==text)el.textContent=text};
   show(this.root.querySelector('[data-sky-jumua]'),data.settings.jumua_time||
    p.time(current?p.upcoming('jumua')?.start:null));
@@ -421,7 +644,7 @@ export class PrayerSky {
    const name=button.dataset.skyPrayer, entry=today.find(e=>e.name===name);
    button.disabled=!entry;
    button.setAttribute('aria-pressed',String(!!preview&&preview.name===name));
-   button.setAttribute('aria-current',String(event===entry&&!!entry));
+   button.setAttribute('aria-current',String(!!entry&&event?.name===entry.name&&event.at===entry.at));
    show(button.querySelector('time'),p.time(entry?.start));
    const iqama=button.querySelector('[data-iqama]');
    if(iqama){
@@ -429,18 +652,20 @@ export class PrayerSky {
     show(iqama,p.time(entry?.iqama));
    }
   }
-  const title=preview?(preview.name==='shuruq'?'Zonsopkomst':'Gebedstijd'):
+  const title=exploring?'Tijdvoorbeeld':preview?(preview.name==='shuruq'?'Zonsopkomst':'Gebedstijd'):
     !event?'Geen tijd beschikbaar':event.day===day?'Volgend gebed':'Volgend gebed · morgen';
+  this.view.querySelector('.pj-next').setAttribute('aria-live',exploring?'off':'polite');
   show(this.view.querySelector('.pj-caption'),this.translate(title));
-  show(this.view.querySelector('strong'),event?this.translate(this.labels[event.name]):'');
-  show(this.view.querySelector('time'),event?p.time(event.start):'');
-  const wait=!next?'':preview?'Daarna '+this.labels[next.name]+' om '+p.time(next.start):
+  show(this.view.querySelector('strong'),(!exploring||marker)&&event?this.translate(this.labels[event.name]):'');
+  show(this.view.querySelector('time'),exploring?p.time(at):event?p.time(event.start):'');
+  const wait=!next?'':preview||exploring?'Daarna '+this.labels[next.name]+' om '+p.time(next.start):
    'Over '+remaining(next.at-now,p.locale);
   show(this.view.querySelector('.pj-wait'),this.translate(wait));
-  this.reset.hidden=!preview;
+  this.reset.hidden=!preview&&!exploring;
   this.canvas.hidden=!phase;
   this.view.dataset.orb=!phase?'none':phase.day?'sun':'moon';
   this.phase=phase;
+  this.placeControls(at,event);
   if(!phase){
    cancelAnimationFrame(this.frame);
    delete this.view.dataset.progress;
@@ -456,16 +681,18 @@ export class PrayerSky {
 
  paint(){
   cancelAnimationFrame(this.frame);
+  this.frame=null;
   if(!this.phase||document.hidden)return;
-  const animate=this.visible&&!this.reduced.matches&&!this.selected;
-  this.draw(this.phase,this.primary,this.accent,animate?performance.now()/1000:0);
+  const mode=this.panel.dataset.nhMotion;
+  const animate=this.visible&&mode!=='off'&&!this.selected;
+  this.draw(this.phase,this.primary,this.accent,animate?performance.now()/1000:0,mode==='calm');
   if(!animate)return;
   // Slow drifting clouds, wingbeats and starlight need only a few frames per second.
   let last=performance.now();
   const tick=stamp=>{
    if(document.hidden)return;
    if(stamp-last>=100){
-    this.draw(this.phase,this.primary,this.accent,stamp/1000);
+    this.draw(this.phase,this.primary,this.accent,stamp/1000,mode==='calm');
     last=stamp;
    }
    this.frame=requestAnimationFrame(tick);

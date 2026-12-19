@@ -1,4 +1,4 @@
-"""Local family controls on top of authenticated Home Assistant admin sessions."""
+"""Household controls and individual access from authenticated HA sessions."""
 import asyncio
 import copy
 import hashlib
@@ -8,7 +8,7 @@ import secrets
 from time import monotonic
 
 from . import household
-from .const import MODULES
+from .const import MODULES, VISUAL_OPTIONS
 from .learning import LEARNING_GATES
 from .multiroom import visible_targets
 
@@ -18,11 +18,11 @@ HOME_MODULES = {1, 2, 3, 5, 10, 11, 13, 14, 15, 20, 25, 28}
 # Control Center is permanent. Competition and screen-time policy are household-wide.
 SWITCHABLE = {row[0] for row in MODULES} - {20, 25, 28}
 WAKE = {"suhoor", "tahajjud", "fast_alarm"}
-PREFERENCES = {"language", "currency", "theme", "wall_layout", "iqama_visible", "modules"}
+PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "card_motion", "wall_layout", "iqama_visible", "modules"}
 ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
           "tahajjud_enabled", "tahajjud_offset", "tahajjud_url", "tahajjud_volume"}
 PERSONAL = set(LEARNING_GATES) | set("""
-    family_score family_dhikr family_overview sierah_mark sierah_bookmark
+    family_learning family_score family_dhikr family_overview sierah_mark sierah_bookmark
     guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
     dua_play dua_pause dua_resume dua_stop claim_news verse_schedule
     suhoor_stop tahajjud_stop quran_pause quran_resume quran_stop beginner phonetic
@@ -43,22 +43,98 @@ def role(family, member):
     return member == "self" or member in family.get("admins", [])
 
 
-def active(rt, account):
-    return household.selected_member(account, getattr(rt, "house_profile", None)) or "self"
+def paired(rt, user_id):
+    """Reserve each HA login for at most one profile, including inactive links."""
+    return any(user_id in family.get("ha_users", {}).values() for family in rt.families.values())
+
+
+def eligible_login(rt, user):
+    from .wall import eligible
+    return (eligible(user) and not user.is_owner and user.id != rt.wall.user_id
+            and not any(p.get("user") == user.id for p in rt.kids.profiles.values()))
+
+
+def linked_profile(rt, user):
+    """Recheck the stored binding on every request. Never accept an account from the client."""
+    if user.is_admin or not paired(rt, user.id) or not eligible_login(rt, user):
+        return None
+    matches = [(account, member) for account, family in rt.families.items()
+               for member, uid in family.get("ha_users", {}).items() if uid == user.id]
+    if len(matches) != 1:
+        return None
+    account, member = matches[0]
+    family = rt.families[account]
+    if not family.get("pin") or member not in family.get("members", {}) or role(family, member):
+        return None
+    return account, member
+
+
+def account_for(rt, connection, member):
+    if connection.user.is_admin:
+        return connection.user.id
+    bound = linked_profile(rt, connection.user)
+    if not bound or bound[1] != member:
+        raise ValueError(LOCKED)
+    return bound[0]
+
+
+async def account_choices(rt, connection):
+    if not allowed(rt, connection):
+        raise ValueError(LOCKED)
+    users = await rt.hass.auth.async_get_users()
+    if not allowed(rt, connection):
+        raise ValueError(LOCKED)
+    family = rt.families.get(connection.user.id, {})
+    if not family.get("pin"):
+        raise ValueError(LOCKED)
+    own = set(family.get("ha_users", {}).values())
+    return {user.id: user.name for user in users
+            if eligible_login(rt, user) and (user.id in own or not paired(rt, user.id))}
+
+
+def session(rt, connection, preferred=None):
+    """Keep the choice and temporary PIN grant on this HA websocket only."""
+    sessions = rt.profile_sessions
+    key = id(connection)
+    if key not in sessions:
+        sessions[key] = {"connection": connection, "member": "self", "grant": None, "bound": False}
+        subscriptions = getattr(connection, "subscriptions", None)
+        if subscriptions is not None:
+            def cleanup():
+                sessions.pop(key, None)
+            subscriptions[-id(rt)] = cleanup
+    state = sessions[key]
+    # HA may ask for the list of views before the panel restores the device's choice.
+    if preferred is not None and not state["bound"]:
+        family = rt.families.get(connection.user.id, {})
+        state["member"] = preferred if family.get("pin") and preferred in family.get("members", {}) else "self"
+        state["bound"] = True
+    return sessions[key]
+
+
+def current(rt, connection):
+    return session(rt, connection)["member"]
+
+
+def select(rt, connection, member, *, editing=False):
+    state = session(rt, connection)
+    if not editing:
+        state["grant"] = None
+    state.update(member=member, bound=True)
 
 
 def allowed(rt, connection):
     if not getattr(connection.user, "is_admin", False):
         return False
     account = connection.user.id
-    family = getattr(rt, "families", {}).get(account, {})
-    member = active(rt, account)
+    family = rt.families.get(account, {})
+    state = session(rt, connection)
     if getattr(rt, "house_profile", None) and not household.selected_member(account, rt.house_profile):
         return False
     if not family.get("pin") and not family.get("members"):
-        return member == "self"
-    grant = getattr(rt, "profile_grant", None)
-    return bool(grant and grant[0] is connection and grant[1] == (account, member) and grant[2] > monotonic())
+        return state["member"] == "self"
+    grant = state["grant"]
+    return bool(grant and role(family, grant[0]) and grant[1] > monotonic())
 
 
 def assignment(rt, user=None):
@@ -107,18 +183,19 @@ def configure_wake(settings, family, member, speaker):
 
 
 def snapshot(rt, connection, member):
-    account = connection.user.id
+    account = account_for(rt, connection, member)
+    linked = not connection.user.is_admin
     family = rt.families.get(account, {})
     user = household.identity(account, member, rt.families)
-    admin = allowed(rt, connection) and member == active(rt, account)
+    admin = allowed(rt, connection) and member == current(rt, connection)
     result = rt.family_snapshot(account, member, connection.user.is_owner and admin)
     kids = getattr(rt, "kids", None)
-    if kids and getattr(kids, "quiz", None) and rt.active(30) and kids.quiz_for(connection.user):
+    if kids and getattr(kids, "quiz", None) and rt.active(30,user) and (linked or kids.quiz_for(connection.user)):
         result["has_family_quiz"] = True
         if result["household"]["competition"] and rt.active(25):
             result["household"]["quiz_board"] = rt.quiz_board(account)
     info = result["household"]
-    if 29 in result["settings"]["modules"]:
+    if 29 in result["settings"]["modules"] and result.get("license",{}).get("plan") == "family":
         from homeassistant.util import dt as dt_util
         from .journey import shared
         today = dt_util.now().date()
@@ -129,14 +206,32 @@ def snapshot(rt, connection, member):
             if row:
                 info["journeys"][profile] = row
     speaker = assignment(rt, user)
-    info.update(admin=admin, can_unlock=role(family, member), pin_set=bool(family.get("pin")),
+    info.update(admin=admin, can_unlock=not linked and role(family, member), pin_set=bool(family.get("pin")),
                 wake_speaker=speaker, home_modules=sorted(locked_modules(family, member)))
     if getattr(rt, "screen_time", None):
         from homeassistant.util import dt as dt_util
         devices = rt.screen_time.devices(result["catalog"]["tvs"])
         result["screen_time"] = rt.screen_time.view(dt_util.now(), account, member, admin, devices)
+        if linked:
+            screen = result["screen_time"]
+            screen["own_control"] = (account == rt.screen_time.data["account"] and
+                                     (not screen["unlocked"] or rt.screen_time.member == member))
     if admin:
+        if getattr(rt, "license_sync", None) and rt.license_sync.available:
+            sync = rt.license_sync.view()
+            if connection.user.is_owner and member == "self":
+                result["license"]["automatic"] = sync
+                result["license"]["billing_owner"] = True
+            elif sync and sync.get("provider") != "mollie":
+                result["license"]["automatic"] = sync
+        if result.get("license", {}).get("plan") == "family":
+            from homeassistant.util import dt as dt_util
+            from .goals import alarm_overview
+            info["alarm_overview"] = alarm_overview(rt,account,dt_util.now(),result["catalog"])
+        if result.get("license", {}).get("installation_plan") == "plus":
+            info["plus_member"] = household.selected_member(account, rt.premium_user()) or "self"
         info.update(admins=["self", *family.get("admins", [])], wake_speakers=family.get("wake_speakers", {}),
+                    ha_users=dict(family.get("ha_users", {})),
                     module_permissions=family.get("module_permissions", {}),
                     switchable_modules=sorted(SWITCHABLE), default_switches=sorted(SWITCHABLE - HOME_MODULES))
     else:
@@ -145,6 +240,24 @@ def snapshot(rt, connection, member):
         settings = result["settings"] = dict(result["settings"])
         settings.update(adhan_favorites=[], fajr_favorites=[], adhan_url="", fajr_url="",
                         tvs=[], tv="", scene="", prayer_scenes={}, kahf_speakers=[], kahf_speaker="")
+        if linked:
+            info["linked"] = True
+            if not info["competition"]:
+                info["members"] = {member: info["members"][member]}
+                info["avatars"] = {member: info["avatars"][member]}
+            result["license"] = {k:v for k,v in result["license"].items()
+                                 if k not in ("installation_id", "automatic", "billing_owner")}
+            # Share the configured listening choices, never the full HA inventory.
+            speakers = result["catalog"].get("speakers", [])
+            visible = set(visible_targets(settings, [s["id"] for s in speakers]))
+            result["catalog"] = {"speakers": [s for s in speakers if s["id"] in visible],
+                                 "tvs": [], "scenes": [], "sensors": [], "calendars": [], "tts": []}
+            # The dashboard needs the type of prayer source for iqama, not its HA identifier.
+            source = settings.get("calendar") or ""
+            settings.update(calendar=("ipt:shared" if source.startswith("ipt:") else "shared") if source else "",
+                            hijri_month="", hijri_day="", hijri_year="", tv_menu=[],
+                            speakers=[], multiroom={}, tts="", speaker_menu=sorted(visible))
+            result.update(error="", scene_result=None)
     return result
 
 
@@ -156,7 +269,7 @@ async def unlock(rt, connection, member, code):
     account = connection.user.id
     async with rt.lock:
         family = rt.families.get(account, {})
-        if not connection.user.is_admin or member != active(rt, account) or not role(family, member):
+        if not connection.user.is_admin or member != current(rt, connection) or not role(family, member):
             raise ValueError(LOCKED)
         if not isinstance(code, str) or not re.fullmatch(r"[0-9]{6,12}", code):
             raise ValueError("Gebruik 6 tot 12 cijfers")
@@ -176,13 +289,14 @@ async def unlock(rt, connection, member, code):
             await rt.save(families=families)
             rt.families = families
         rt.pin_failures = 0
-        rt.profile_grant = (connection, (account, member), monotonic() + 600)
+        session(rt, connection).update(grant=(member, monotonic() + 600), bound=True)
 
 
 async def manage(rt, connection, value):
     async with rt.lock:
         if not allowed(rt, connection) or not isinstance(value, dict) or set(value) not in (
-                {"member", "speaker"}, {"member", "admin"}, {"member", "modules"}):
+                {"member", "speaker"}, {"member", "admin"}, {"member", "modules"}, {"member", "plus"},
+                {"member", "ha_user"}):
             raise ValueError(LOCKED)
         account, target = connection.user.id, value["member"]
         if not isinstance(target, str):
@@ -192,7 +306,23 @@ async def manage(rt, connection, value):
         family = families.setdefault(account, {})
         household.initialise(family, rt.settings)
         settings = copy.deepcopy(rt.settings)
-        if "modules" in value:
+        if "ha_user" in value:
+            uid = value["ha_user"]
+            if role(family, target) or not family.get("pin") or not isinstance(uid, str):
+                raise ValueError(LOCKED)
+            links = family.setdefault("ha_users", {})
+            if uid:
+                # Require an explicit unpair first. A stale selection must never steal a login.
+                if target in links or paired(rt, uid) or uid not in await account_choices(rt, connection):
+                    raise ValueError("Dit Home Assistant-account is niet beschikbaar.")
+                links[target] = uid
+            else:
+                links.pop(target, None)
+        elif "plus" in value:
+            if value["plus"] is not True or rt.license_info()["plan"] != "plus":
+                raise ValueError(LOCKED)
+            family["plus_member"] = target
+        elif "modules" in value:
             modules = value["modules"]
             if (target == "self" or not isinstance(modules, list) or len(modules) > len(SWITCHABLE)
                     or any(type(n) is not int or n not in SWITCHABLE for n in modules)):
@@ -201,6 +331,8 @@ async def manage(rt, connection, value):
         elif "admin" in value:
             if target == "self" or type(value["admin"]) is not bool or not family.get("pin"):
                 raise ValueError(LOCKED)
+            if value["admin"] and target in family.get("ha_users", {}):
+                raise ValueError("Ontkoppel eerst het Home Assistant-account.")
             admins = set(family.get("admins", []))
             (admins.add if value["admin"] else admins.discard)(target)
             family["admins"] = sorted(admins)
@@ -210,41 +342,54 @@ async def manage(rt, connection, value):
                 raise ValueError(ASSIGN)
             family.setdefault("wake_speakers", {})[target] = speaker
             configure_wake(family["setups"][target], family, target, speaker)
-            if active(rt, account) == target:
+            if (getattr(rt, "house_profile", None) or account) == household.identity(account, target, rt.families):
                 configure_wake(settings, family, target, speaker)
         previous = getattr(rt, "house_profile", None)
         if previous is None:
             rt.house_profile = account
         try:
-            if "speaker" in value and target == active(rt, account) and getattr(rt, "verse_wake", None):
+            if "speaker" in value and assignment(rt, household.identity(account, target, rt.families)) != speaker:
                 from .verse_alarm import stop
-                await stop(rt)
+                user = household.identity(account, target, rt.families)
+                await stop(rt, user=user)
+                for route in ("suhoor", "tahajjud", "fast_wake"):
+                    if rt.audio_sessions.get(route):
+                        await rt.stop_audio(route, user=user)
             await rt.save(families=families, settings=settings)
         except BaseException:
             rt.house_profile = previous
             raise
         rt.settings, rt.families = settings, families
-        if target == active(rt, account) and value.get("admin") is False:
-            rt.profile_grant = None
+        if value.get("admin") is False:
+            for state in rt.profile_sessions.values():
+                if state["connection"].user.id == account and state["grant"] and state["grant"][0] == target:
+                    state["grant"] = None
         rt.hass.bus.async_fire("noorhub_family_changed")
 
 def check(rt, connection, member, action, value):
     """Reject writes from stale tabs and check individual fields, including mixed patches."""
-    account = connection.user.id
+    account = account_for(rt, connection, member)
     user = household.identity(account, member, rt.families)
     family = rt.families.get(account, {})
+    if not connection.user.is_admin:
+        if action in {"select_profile", "profile_unlock", "profile_lock", "adhan_stop", "kahf_stop", "refresh"}:
+            raise ValueError(LOCKED)
     if action == "select_profile":
         if family.get("members") and not family.get("pin") and member != "self":
             raise ValueError("Stel eerst een beheercode in")
         return
-    if member != active(rt, account) or getattr(rt, "house_profile", None) not in (None, user):
+    if connection.user.is_admin and member != current(rt, connection):
         raise ValueError("Kies eerst je profiel in de zijbalk")
     if action in ("profile_unlock", "profile_lock") or action in PERSONAL:
+        return
+    if action=="family_challenge" and isinstance(value,dict) and value.get("op") in ("log","night"):
         return
     if action == "family_add" and not family.get("pin"):
         raise ValueError("Stel eerst een beheercode in")
     admin = allowed(rt, connection)
     target = assignment(rt, user)
+    if action == "billing" and (not admin or member != "self" or not connection.user.is_owner):
+        raise ValueError(LOCKED)
     if action == "configure" and isinstance(value, dict):
         if not admin:
             if value.keys() - PREFERENCES - ALARMS:
@@ -252,7 +397,7 @@ def check(rt, connection, member, action, value):
             if "modules" in value:
                 modules = value["modules"]
                 if (not isinstance(modules, list) or any(type(n) is not int for n in modules)
-                        or (set(modules) ^ set(rt.effective_settings()["modules"])) & locked_modules(family, member)):
+                        or (set(modules) ^ set(rt.effective_settings(user)["modules"])) & locked_modules(family, member)):
                     raise ValueError(LOCKED)
         if "tahajjud_speakers" in value or (target is not None and value.keys() & {"suhoor_speakers","fast_alarm_speakers","fast_alarm_speaker"}):
             raise ValueError(LOCKED)
@@ -263,7 +408,7 @@ def check(rt, connection, member, action, value):
         if value.get("suhoor_enabled") and wake_target(rt, user) == "":
             raise ValueError(ASSIGN)
         for key in ("suhoor_url", "tahajjud_url"):
-            if key in value and str(value[key]).startswith("media-source:") and value[key] != rt.settings.get(key):
+            if key in value and str(value[key]).startswith("media-source:") and value[key] != rt.profile_settings(user).get(key):
                 kind=key.removesuffix("_url")
                 saved=rt.suhoor_voice if kind=="suhoor" and member=="self" else rt.wake_recordings.get(kind if member=="self" else kind+":"+user,{})
                 if value[key]!=saved.get("url"):

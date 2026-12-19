@@ -58,7 +58,7 @@ class FridayPlayer:
 
     def describe(self, now):
         result = {"status": self.status, "session": bool(self.session), "next": {}}
-        if self.rt.active(14) and self.rt.settings["kahf_enabled"]:
+        if self.rt.active(14) and self.rt.effective_settings()["kahf_enabled"]:
             slot = next_friday(now, self.rt.settings["kahf_time"], self.rt.ledger)
             if slot:
                 result["next"]["play"] = slot.isoformat()
@@ -131,6 +131,11 @@ class FridayPlayer:
         changed = False
         ended, failed = [], []
         for target,row in self.session.items():
+            pause = getattr(self.rt, "adhan_pause", None)
+            if pause and (item := pause.items.get(target)) and item.friday is row and item.request and not item.seek:
+                # The adhan temporarily displaced this recording. Keep the
+                # listener's stop action and the original volume restoration.
+                continue
             state = self.rt.hass.states.get(target)
             if state and state.state in PLAYING and self.owns(state,row):
                 if not row["confirmed"]:
@@ -149,7 +154,7 @@ class FridayPlayer:
             await self.finish(stop=False, message="Speaker heeft afspelen niet bevestigd: "+", ".join(failed),targets=failed)
 
     async def play(self, now):
-        rt, s = self.rt, self.rt.settings
+        rt, s = self.rt, self.rt.effective_settings()
         if not rt.active(14) or rt.closed:
             raise ValueError("Module is uitgeschakeld")
         if self.session:
@@ -157,12 +162,14 @@ class FridayPlayer:
         selected = visible_targets(s,s["kahf_speakers"])
         if not selected:
             raise ValueError("Kies een speaker voor Al-Kahf")
-        targets = rt.speaker_targets(selected)
-        covered = set().union(*(speaker_group(rt.hass.states, target)[0] for target in targets))
+        levels=s["multiroom"].get("kahf_volumes",{})
+        catalog=rt.catalog()["speakers"] if any("/" in key for key in levels) else []
+        plan=plan_audio(rt.hass.states,selected,levels,s["kahf_volume"],catalog)
+        targets = plan.targets
+        covered = set().union(*plan.coverage.values())
         if not set(selected) <= covered:
             raise ValueError("Speaker niet bereikbaar: " + ", ".join(sorted(set(selected) - covered)))
         track = KAHF_TRACKS[s["kahf_track"]]
-        plan=plan_audio(rt.hass.states,selected,s["multiroom"].get("kahf_volumes",{}),s["kahf_volume"])
         sessions = {}
         for target in targets:
             state = self.player(target)
@@ -176,7 +183,7 @@ class FridayPlayer:
             sessions[target] = {"target":target, "url":track["url"], "previous":previous, "volume":volume,
                                 "start":now.timestamp(), "confirmed":False}
             rooms={}
-            for entity in speaker_group(rt.hass.states,target)[0] & plan.volumes.keys():
+            for entity in plan.coverage[target] & plan.volumes.keys():
                 if entity==target: continue
                 old=rt.hass.states.get(entity).attributes.get("volume_level")
                 if isinstance(old,(int,float)): rooms[entity]={"previous":old,"applied":plan.volumes[entity]/100}
@@ -207,7 +214,7 @@ class FridayPlayer:
         return any(speaker_group(states, entity)[0] & claimed for entity in selected)
 
     async def tick(self, now, priority_targets):
-        rt, s = self.rt, self.rt.settings
+        rt, s = self.rt, self.rt.effective_settings()
         await self.observe(now)
         if not rt.active(14):
             await self.finish(stop=True, message="Vrijdagplanning uitgeschakeld")

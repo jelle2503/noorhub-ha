@@ -18,9 +18,11 @@ class NoorHubContentReader extends HTMLElement {
     super();
     this.attachShadow({mode:'open'});
     this.shadowRoot.innerHTML=`<style>
-      :host{display:block;color:var(--primary-text-color);font:1rem/1.6 system-ui}
+      :host{display:block;min-inline-size:0;color:var(--primary-text-color);font:1rem/1.6 system-ui}
       article{overflow-wrap:anywhere} #text{white-space:pre-line} details{margin-block:1rem} summary{cursor:pointer}
       main{max-width:48rem;margin:auto;padding:2rem 1rem} label,input[type=search],select{display:block}
+      fieldset,label{min-inline-size:0;overflow-wrap:anywhere}
+      input[type=search],select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;text-overflow:ellipsis}
       input,select{font:inherit;max-width:100%;margin-block:.3rem .8rem} [lang=ar]{font-size:1.5rem}
     </style><main><h1></h1><fieldset hidden><label><span></span><input type="search"></label>
     <label><span></span><select id="passages"></select></label><label><input id="phonetic" type="checkbox"> <span></span></label></fieldset>

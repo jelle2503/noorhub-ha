@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "0.8.8b1"
+VERSION = "0.8.9b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 ADHAN_SOURCE = "https://www.assabile.com/adhan-call-prayer"
@@ -83,6 +83,26 @@ MODULES = [
  (25,"Gezinscompetitie","Huis & gezin","basis","Vrijwillige registratie en een lokaal scorebord"),
  (23,"Sadaqah","Kennis","basis","Doneren via IHH Nederland"),
 ]
+# First option is available to every profile, even without a license.
+# Preserve the two existing illustrations until the reader chooses Basic.
+# The Ramadan module remains restricted to Plus/Family, including its quiet view.
+VISUAL_DEFAULTS = {"ramadan_layout": "lanterns", "daily_hadith_layout": "lake"}
+INCLUDED_LAYOUTS = frozenset({"daily_hadith_layout"})
+VISUAL_OPTIONS = {
+    **{key: ("classic", value) for key, value in VISUAL_DEFAULTS.items()},
+    "module_banner": ("classic", "line", "light", "detail", "arabic", "gold"),
+    "calendar_layout": ("classic", "city", "wheel"),
+    "prayer_layout": ("classic", "sky"),
+    "tahajjud_layout": ("classic", "sanctuary"),
+    "jumua_layout": ("classic", "olive"),
+    "fasting_layout": ("classic", "oasis"),
+    "quran_layout": ("classic", "window", "route"),
+    "journey_layout": ("classic", "fan"),
+    "hifz_layout": ("classic", "madrassa"),
+    "ayah_layout": ("classic", "manuscript"),
+    "hadith_layout": ("classic", "gates", "desk", "atlas", "shelf", "garden"),
+    "radio_layout": ("classic", "windows"),
+}
 THEME_FIELDS = ("primary", "accent", "light_bg", "light_card", "dark_bg", "dark_card")
 STANDARD_PALETTES = {
     "emerald": ("#18483b", "#bf9c56", "#f5f6f1", "#ffffff", "#101c18", "#192c25"),
@@ -102,10 +122,11 @@ with (Path(__file__).parent / "frontend/wall-catalog.json").open(encoding="utf-8
     WALL_MODULES = {kind: block["module"] for kind, block in json.load(source)["blocks"].items()}
 DEFAULTS = {
  "suhoor_program":{}, "tahajjud_program":{}, "fast_alarm_program":{},
+ "tahajjud_plan":{},
  "wall_layout":[{"kind":"clock","width":1,"height":1},{"kind":"next","width":2,"height":1},{"kind":"prayers","width":3,"height":1}],
  "sadaqah_projects": ["water","food","education","relief"],
  "language": "auto", "currency": "EUR",
- "theme": THEME_DEFAULT.copy(),
+ "theme": THEME_DEFAULT.copy(), "card_motion": "calm", **dict.fromkeys(VISUAL_OPTIONS, "classic"), **VISUAL_DEFAULTS,
  "name":"NoorHub", "calendar":"", "hijri_month":"", "hijri_day":"", "hijri_year":"",
  "calendar_method":"islamic-umalqura", "calendar_anchor":None,
  "verse_schedule":[], "multiroom":{}, "speaker_menu":None, "tv_menu":None, "fast_alarm_volumes":{}, "speakers":[], "tv":"", "tvs":[], "scene":"", "scene_mode":"shared", "prayer_scenes":{}, "tts":"", "audio_volume":35,
@@ -118,14 +139,19 @@ DEFAULTS = {
  "fast_alarm_enabled":False, "fast_alarm_dates":[], "fast_alarm_speaker":"", "fast_alarm_minutes":45,
  "fast_alarm_volume":25, "fast_alarm_url":"alarm:03",
  "kahf_enabled":False, "kahf_time":"10:00", "kahf_track":"/mishary-rashid-alafasy", "kahf_speaker":"", "kahf_speakers":[], "kahf_volume":30,
- "scene_transition":0, "scene_restore_minutes":0, "scene_enabled":False, "modules":[1,3,4,6,19,20,24,26,29,32], "wizard_done":False,
+ "scene_transition":0, "scene_restore_minutes":0, "scene_enabled":False, "modules":[1,3,4,6,19,20,24,26], "wizard_done":False,
 }
 SUHOOR = "يَا أَهْلَ الْبَيْتِ، قُومُوا لِلسُّحُورِ، فَإِنَّ فِي السُّحُورِ بَرَكَةً."
 TAHAJJUD = "حَانَ وَقْتُ قِيَامِ اللَّيْلِ."
 
-# Proposed subscription catalogue. Cumulative tiers, not per device.
+# Installation-wide catalogue. Personal access is projected in licensing.py.
+# Both planners (10 and 15) are preview-only on Basic, including their classic views.
+BASIC_MODULES = (1, 3, 4, 6, 7, 9, 14, 16, 17, 19, 20, 23, 24, 26, 31)
+PLUS_MODULES = (2, 10, 12, 15, 22, 27, 29, 32)
+FAMILY_MODULES = (5, 11, 13, 25, 28, 30)
+FORMERLY_FREE = (22, 25, 27, 28, 29, 32)
 PLANS = {
-    "basic": {"themes": list(FREE_THEMES), "name": "Basic", "monthly_eur": "0,00", "modules": [1,3,4,6,7,9,14,16,17,19,20,22,23,24,25,26,27,28,29,31,32]},
-    "plus": {"themes": list(THEME_PRESETS), "name": "Plus", "monthly_eur": "4,99", "modules": [1,2,3,4,6,7,9,10,12,14,15,16,17,19,20,22,23,24,25,26,27,28,29,31,32]},
+    "basic": {"themes": list(FREE_THEMES), "name": "Basic", "monthly_eur": "0,00", "modules": list(BASIC_MODULES)},
+    "plus": {"themes": list(THEME_PRESETS), "name": "Plus", "monthly_eur": "4,99", "modules": sorted(BASIC_MODULES + PLUS_MODULES)},
     "family": {"themes": list(THEME_PRESETS), "name": "Family", "monthly_eur": "8,99", "modules": [m[0] for m in MODULES]},
 }

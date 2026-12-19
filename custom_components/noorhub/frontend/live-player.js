@@ -170,6 +170,8 @@ export class LivePlayer {
 
   release(){
     clearTimeout(this.retryTimer);
+    this.retryTimer=null;
+    this.adhanChannel=null;
     const session=this.session;
     if(!session)return;
     this.session=null;
@@ -183,6 +185,28 @@ export class LivePlayer {
     video.pause();
     video.removeAttribute('src');
     video.load();
+  }
+
+  pauseForAdhan(){
+    // Drop the HLS buffer and the retry/watchdog timers together. Resuming
+    // an old ticket five minutes later can otherwise replay expired segments.
+    const s=this.session;
+    if(!this.viewer||(!this.retryTimer&&(!s||s.paused||s.blocked||(s.position!==undefined&&s.video.paused))))return;
+    this.holdForAdhan();
+  }
+
+  holdForAdhan(){
+    this.release();
+    this.adhanChannel=this.current.stream;
+    const state=this.viewer.querySelector('.nh-live-state');
+    state.hidden=false;
+    state.querySelector('button').hidden=true;
+    state.querySelector('[role=status]').textContent=this.t('Gepauzeerd voor de adhan. Het afspelen gaat automatisch verder.');
+  }
+
+  resumeAfterAdhan(){
+    if(this.adhanChannel&&this.viewer?.isConnected&&this.current?.stream===this.adhanChannel)
+      this.tune(this.adhanChannel,1);
   }
 
   close(restoreFocus=true){
@@ -215,6 +239,7 @@ export class LivePlayer {
     status.textContent=this.t(attempt?'Uitzending opnieuw verbinden…':'Uitzending laden…');
     const video=dialog.querySelector('video');
     video.setAttribute('aria-label',item.name);
+    if(this.host.adhanPause?.active){this.holdForAdhan();return;}
     const session=this.session={video,controller:new AbortController(),attempt,played:attempt>0};
     const {signal}=session.controller;
     const fail=()=>{
@@ -255,6 +280,7 @@ export class LivePlayer {
         catch(e){
           if(signal.aborted)return;
           if(e.name!=='NotAllowedError'){fail();return;}
+          session.blocked=true;
           clearTimeout(session.timer);
           status.textContent='';
           action.hidden=false;
@@ -275,6 +301,8 @@ export class LivePlayer {
         reveal();
       },{signal});
       video.addEventListener('playing',()=>{
+        session.blocked=false;
+        if(this.host.adhanPause?.active){this.holdForAdhan();return;}
         session.played=true;
         session.paused=false;
         session.position=video.currentTime;

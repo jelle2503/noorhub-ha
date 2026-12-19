@@ -149,6 +149,14 @@ def profile_data(raw, today):
     if "planned_fasts" in p:
         p["planned_fasts"] = sorted({day for day in p["planned_fasts"] if isinstance(day, str)
                                      and today.isoformat() <= day <= (today + timedelta(days=365)).isoformat()})
+    if "fast_reminders" in p:
+        reminders = p["fast_reminders"]
+        p["fast_reminders"] = [day for day in p.get("planned_fasts", [])
+                               if isinstance(reminders, list) and day in reminders]
+    if "calendar_fasts" in p:
+        linked = p["calendar_fasts"]
+        p["calendar_fasts"] = [day for day in p.get("fast_reminders", [])
+                               if isinstance(linked, list) and day in linked]
     if isinstance(p.get("good_deeds"), dict):
         register = p["good_deeds"]
         p["good_deeds"] = {**register, "days": {k:v for k,v in register.get("days", {}).items()
@@ -185,7 +193,9 @@ def set_prayer_state(p, day, prayer, state):
 
 
 def update_recitation_library(previous, value, *, verses=False):
-    if not isinstance(value, dict) or set(value) != {"revision","open","lists"}:
+    keys = {"revision", "open", "lists"}
+    allowed = keys if verses else keys | {"marks"}
+    if not isinstance(value, dict) or not keys <= value.keys() <= allowed:
         raise ValueError("Ongeldige afspeellijst")
     if type(value["revision"]) is not int or value["revision"] != previous.get("revision", 0):
         raise ValueError("De afspeellijst is gewijzigd. Open de lijst opnieuw.")
@@ -220,6 +230,25 @@ def update_recitation_library(previous, value, *, verses=False):
             total += len(tracks)
     if total>1000 or value["open"] not in [row["name"] for row in lists]:
         raise ValueError("Ongeldige afspeellijst")
+    # Keep time bookmarks separate from the single resume position of each playlist.
+    # Older clients can still save a playlist without losing existing marks.
+    if not verses and ("marks" in value or "marks" in previous):
+        marks = value.get("marks", previous.get("marks", []))
+        if not isinstance(marks, list) or len(marks) > 100:
+            raise ValueError("Ongeldige luisterplek")
+        seen = set()
+        for mark in marks:
+            if not isinstance(mark, list) or len(mark) != 2:
+                raise ValueError("Ongeldige luisterplek")
+            ref, seconds = mark
+            if not isinstance(ref, str) or len(ref) > 200 or type(seconds) is not int or not 0 <= seconds < 86400:
+                raise ValueError("Ongeldige luisterplek")
+            reciter, _, number = ref.rpartition("#")
+            if (not re.fullmatch(r"[1-9][0-9]{0,2}", number) or
+                    int(number) not in RECITATION_NUMBERS.get(reciter, ()) or (ref, seconds) in seen):
+                raise ValueError("Ongeldige luisterplek")
+            seen.add((ref, seconds))
+        value = {**value, "marks": marks}
     return {**value,"revision":value["revision"]+1}
 
 
@@ -261,18 +290,48 @@ def changed_progress(raw, action, value, today, modules):
             if first["cursor"] not in favorites:
                 first.update(cursor=favorites[0] if favorites else "", seconds=0)
             p["ayah_library"] = {**library, "revision": library["revision"]+1, "lists": [first, *named]}
+    elif action == "fast_plan" and 15 in modules and isinstance(value, dict) and "days" in value:
+        # A group selection only adds days. Preserve existing dates and calendar reminders.
+        days = value["days"]
+        if (set(value) != {"days", "enabled"} or value["enabled"] is not True
+                or not isinstance(days, list) or not 1 <= len(days) <= 8):
+            raise ValueError("Ongeldige plandatum")
+        for key in days:
+            if not isinstance(key, str):
+                raise ValueError("Ongeldige plandatum")
+            day = date.fromisoformat(key)
+            if day.isoformat() != key or not 0 <= (day-today).days <= 365:
+                raise ValueError("Ongeldige plandatum")
+        p["planned_fasts"] = sorted(set(p.get("planned_fasts", [])).union(days))
     elif action == "fast_plan" and 15 in modules and isinstance(value, dict):
-        if set(value) != {"day", "enabled"} or type(value["enabled"]) is not bool or not isinstance(value["day"], str):
+        if (set(value) not in ({"day", "enabled"}, {"day", "enabled", "remind"})
+                or type(value.get("remind", False)) is not bool or type(value["enabled"]) is not bool
+                or not isinstance(value["day"], str) or (value.get("remind") and not value["enabled"])):
             raise ValueError("Ongeldige plandatum")
         day = date.fromisoformat(value["day"])
         if day.isoformat() != value["day"] or not 0 <= (day-today).days <= 365:
             raise ValueError("Ongeldige plandatum")
         planned = set(p.get("planned_fasts", []))
+        # A bell may add a new fast, or just a reminder for a day already in the planner.
+        linked = set(p.get("calendar_fasts", []))
+        if value.get("remind") and value["day"] not in planned:
+            linked.add(value["day"])
+        if not value.get("remind"):
+            linked.discard(value["day"])
+        if linked or "calendar_fasts" in p:
+            p["calendar_fasts"] = sorted(linked)
         if value["enabled"]:
             planned.add(value["day"])
         else:
             planned.discard(value["day"])
         p["planned_fasts"] = sorted(planned)
+        reminders = set(p.get("fast_reminders", [])) & planned
+        if value.get("remind"):
+            reminders.add(value["day"])
+        elif "remind" in value:
+            reminders.discard(value["day"])
+        if reminders or "fast_reminders" in p:
+            p["fast_reminders"] = sorted(reminders)
     elif action == "deed_settings" and value == {"erase":True}:
         p.pop("good_deeds",None)
     elif action == "dhikr_goal" and 7 in modules and type(value) is int and 1 <= value <= 1000:
