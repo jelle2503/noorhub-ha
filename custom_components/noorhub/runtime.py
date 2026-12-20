@@ -1898,6 +1898,9 @@ class Runtime:
                     return
             await self.save(profiles={**self.profiles, user_id: progress})
 
+    def release_system(self):
+        return {**copy.deepcopy(self.system), **self.updates.status()}
+
     async def update_action(self, action, value=None, context=None):
         if self.closed or not self.updates:
             raise ValueError("NoorHub is gestopt")
@@ -1950,4 +1953,4 @@ class Runtime:
                     and 0 <= now.timestamp()-self.adhan_started_at.timestamp() < 300 else None,
                 "local_hijri":{"date":now.date().isoformat(),"value":local_hijri,"source":local_source},
                 "ramadan":eligible(now.date()),"suhoor_wake":suhoor.isoformat() if suhoor else None,
-                "focus":self.focus(now),"fresh":self.fresh(),"error":self.error,"updated":self.updated.isoformat() if self.updated else None,"now":now.isoformat(),"timezone":self.hass.config.time_zone,"log":list(self.log),"version":VERSION,"system":{**copy.deepcopy(self.system), **self.updates.status()}}
+                "focus":self.focus(now),"fresh":self.fresh(),"error":self.error,"updated":self.updated.isoformat() if self.updated else None,"now":now.isoformat(),"timezone":self.hass.config.time_zone,"log":list(self.log),"version":VERSION,"system":self.release_system()}

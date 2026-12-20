@@ -41,7 +41,8 @@ def validate_quiz(rows):
 
 
 def load_quiz():
-    return []
+    path = COMPONENT / "gezinsquiz.nl.json"
+    return validate_quiz(json.loads(path.read_text(encoding="utf-8")))
 
 
 def profiles_script():

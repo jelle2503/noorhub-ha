@@ -11,6 +11,8 @@ class ReaderInbox extends HTMLElement {
     const locale = String(this.hass.language || 'nl').toLowerCase().split(/[-_]/)[0];
     const translateLabel = name => locale === 'nl' ? name : strings[name]?.[locale] || strings[name]?.en || name;
     this.lang = locale;
+    this.locale = locale;
+    this._hass = this.hass;
     this.dir = ['ar','ur'].includes(locale) ? 'rtl' : 'ltr';
     this.shadowRoot.innerHTML = `<style>
       :host{display:flex;justify-content:end;max-width:48rem;margin:auto;
@@ -28,9 +30,21 @@ class ReaderInbox extends HTMLElement {
     opener.onclick = () => {
       const dialog = document.createElement('noorhub-feedback');
       this.shadowRoot.append(dialog);
-      dialog.open({opener,inbox:true,version:this.version,locale,translateLabel,modules:['Lezen'],
+      dialog.open({opener,inbox:true,version:this.data?.version||this.version,locale,translateLabel,modules:['Lezen'],mailbox:this.mailbox,
         request:(action,data) => this.mailbox.feedbackRequest(action,data)});
     };
+  }
+  async refreshReleaseInfo() {
+    if (this.refreshing) return;
+    const inbox = this.mailbox;
+    this.refreshing = true;
+    try {
+      const data = await this.hass.callWS({type:'noorhub/release_info'});
+      if (inbox !== this.mailbox || inbox.closed || !data?.version) return;
+      this.data = data;
+      inbox.updateMailbox();
+    } catch { /* The personal inbox stays available when release info is unavailable. */ }
+    finally { this.refreshing = false; }
   }
   disconnectedCallback() {
     this.mailbox?.stop();

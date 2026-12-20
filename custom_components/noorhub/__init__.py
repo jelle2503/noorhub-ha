@@ -28,6 +28,20 @@ def _personal_inbox_allowed(runtime, user):
     )
 
 
+@websocket_api.websocket_command({"type": "noorhub/release_info"})
+@callback
+def ws_release_info(hass, connection, msg):
+    """Read-only release information for the personal reader without a dashboard."""
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    if not rt or not rt.running or not _personal_inbox_allowed(rt, connection.user):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang tot berichten.")
+        return
+    connection.send_result(msg["id"], {
+        "version": VERSION, "release_notice": access.release_notice(rt.release_system()),
+        "installed_news": getattr(rt.updates, "news", None),
+    })
+
+
 @websocket_api.websocket_command({"type":"noorhub/feedback",vol.Required("action"):str,vol.Optional("data",default={}):dict})
 @websocket_api.async_response
 async def ws_feedback(hass,connection,msg):
@@ -532,6 +546,7 @@ async def async_setup(hass,config):
     websocket_api.async_register_command(hass,ws_profile_accounts)
     websocket_api.async_register_command(hass,ws_change)
     websocket_api.async_register_command(hass,ws_updates)
+    websocket_api.async_register_command(hass,ws_release_info)
     websocket_api.async_register_command(hass,ws_radio)
     websocket_api.async_register_command(hass,ws_live_video)
     websocket_api.async_register_command(hass,ws_cast)

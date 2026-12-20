@@ -182,6 +182,25 @@ def configure_wake(settings, family, member, speaker):
         prefs["paused_alarm_dates"] = alarm.pop("fast_alarm_dates")
 
 
+def release_notice(system):
+    """Expose version information without the hardware, feed URL or update journal."""
+    status = system.get("status")
+    pending = status == "pending_operator_test"
+    if (status not in ("available", "pending_operator_test")
+            or bool(system.get("pending")) != pending
+            or system.get("channel") not in ("stable", "beta")):
+        return {}
+    version = "installed_version" if pending else "latest_version"
+    notice = {"status": status, "channel": system["channel"], "pending": pending,
+              version: system.get(version), "marketplace": bool(system.get("marketplace"))}
+    if not pending:
+        if notice["marketplace"]:
+            notice["update_entity"] = system.get("update_entity")
+        elif isinstance(system.get("release_notes"), dict):
+            notice["release_notes"] = system["release_notes"]
+    return notice
+
+
 def snapshot(rt, connection, member):
     account = account_for(rt, connection, member)
     linked = not connection.user.is_admin
@@ -235,6 +254,7 @@ def snapshot(rt, connection, member):
                     module_permissions=family.get("module_permissions", {}),
                     switchable_modules=sorted(SWITCHABLE), default_switches=sorted(SWITCHABLE - HOME_MODULES))
     else:
+        result["release_notice"] = release_notice(result.get("system", {}))
         result.update(log=[], system={}, tv_results={}, adhan_entities=[], adhan_catalog=[])
         result["catalog"] = {**result["catalog"], "tvs": [], "scenes": [], "calendars": []}
         settings = result["settings"] = dict(result["settings"])

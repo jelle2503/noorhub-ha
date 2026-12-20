@@ -14,17 +14,17 @@ Requires Home Assistant 2026.11 or newer and an administrator account. Create a 
 2. [Add the NoorHub integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=noorhub) or go to Settings → Devices & services → Add integration → NoorHub.
 3. Open NoorHub in the sidebar. Set your language and prayer source, check the times against your mosque, then select optional speakers. Test at low volume before enabling scheduled audio.
 
-No YAML, separate Manager app or additional updater is required. Administrators can use the NoorHub inbox to review changes and install the version offered by Marketplace. Confirm the restart separately. Home Assistant manages packages and backups. If NoorHub is missing, verify installation, restart Home Assistant and refresh the browser. To uninstall, remove the integration entry, remove the package in Marketplace and restart.
+No YAML, separate Manager app or additional updater is required. Every personal NoorHub inbox shows available updates and the changes in the installed version. An administrator with management unlocked can install the version offered by Marketplace from the inbox or Settings. Confirm the restart separately. Home Assistant manages packages and backups. If NoorHub is missing, verify installation, restart Home Assistant and refresh the browser. To uninstall, remove the integration entry, remove the package in Marketplace and restart.
 
-**Upgrading to 0.8.9.** Review any custom Home Assistant automations or dashboards using NoorHub sensors before updating. The ten sensors and the legacy NoorHub Core update entity are removed. Built-in schedules, prayer sources and the Marketplace controls remain available.
+**Upgrading from before 0.8.9.** Review any custom Home Assistant automations or dashboards using NoorHub sensors before updating. The ten sensors and the legacy NoorHub Core update entity are removed. Built-in schedules, prayer sources and the Marketplace controls remain available.
 
 **Optional beta updates.** Stable is the default. Choose your channel under **NoorHub → Settings → Updates**. On older versions, use Home Assistant. For an installed Marketplace copy, open **Settings → Devices & services → Marketplace → NoorHub**, enable the disabled **Pre-release** entity and turn on its switch. Updates appear in **Settings → Updates**. Back up before installing. Turning the switch off stops future beta offers and does not roll back an installed version.
 
 ## Installatie in het Nederlands
 
-Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer NoorHub. Herstart Home Assistant als daarom wordt gevraagd. Ga naar **Instellingen → Apparaten & diensten → Integratie toevoegen → NoorHub**. Open daarna **NoorHub** in de zijbalk en kies je taal, moskee en eventueel je speakers. Controleer de tijden en test het geluid op laag volume. Je hebt geen aparte Manager nodig. Als beheerder kun je in Berichten de wijzigingen bekijken en de aangeboden Marketplace-versie installeren. Bevestig de herstart apart. Home Assistant beheert de installatie en back-ups. Installeer deze versie nog niet over een bestaande privé-installatie. De overstap is alleen in een testomgeving gecontroleerd. Test eerst het terugzetten van je back-up op een aparte installatie. Gebruik de privé-updater en Marketplace niet naast elkaar.
+Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer NoorHub. Herstart Home Assistant als daarom wordt gevraagd. Ga naar **Instellingen → Apparaten & diensten → Integratie toevoegen → NoorHub**. Open daarna **NoorHub** in de zijbalk en kies je taal, moskee en eventueel je speakers. Controleer de tijden en test het geluid op laag volume. Je hebt geen aparte Manager nodig. Iedereen met een persoonlijke inbox ziet de beschikbare update en kan na installatie de wijzigingen teruglezen. Als beheerder met ontgrendeld beheer kun je de aangeboden Marketplace-versie installeren via Berichten of Instellingen. Bevestig de herstart apart. Home Assistant beheert de installatie en back-ups. Installeer deze versie nog niet over een bestaande privé-installatie. De overstap is alleen in een testomgeving gecontroleerd. Test eerst het terugzetten van je back-up op een aparte installatie. Gebruik de privé-updater en Marketplace niet naast elkaar.
 
-**Overstap naar 0.8.9.** Controleer vóór de update of eigen Home Assistant-automatiseringen of dashboards NoorHub-sensoren gebruiken. De tien sensoren en de oude update-entiteit NoorHub Core verdwijnen. De ingebouwde planning, gebedsbronnen en bediening via Marketplace blijven beschikbaar.
+**Overstappen vanaf een versie vóór 0.8.9.** Controleer vóór de update of eigen Home Assistant-automatiseringen of dashboards NoorHub-sensoren gebruiken. De tien sensoren en de oude update-entiteit NoorHub Core verdwijnen. De ingebouwde planning, gebedsbronnen en bediening via Marketplace blijven beschikbaar.
 
 **Optioneel bètakanaal.** Standaard ontvang je stabiele versies. Kies je kanaal bij **NoorHub → Instellingen → Updates**. Gebruik op oudere versies de instellingen van Home Assistant. Open bij een Marketplace-installatie **Instellingen → Apparaten en diensten → Marketplace → NoorHub**. Schakel eerst de uitgeschakelde entiteit **Pre-release** in en zet daarna de schakelaar aan. Nieuwe versies verschijnen onder **Instellingen → Updates**. Maak voor installatie een back-up. Uitschakelen stopt nieuwe bèta-aanbiedingen. De geïnstalleerde versie blijft staan.
 
@@ -48,9 +48,9 @@ Existing installations retain their earlier free access to Kennispaden, Gezinsco
 | **Plus** | All of Basic plus Ramadan Command Center, Quran Journey, Sierah, Hifz Academy, Tahajjud Planner, Sunnah Fasting Planner, Koranwekker, Kennispaden | Custom colours, three Signature themes, five additional header styles and optional layouts for the calendar, Prayer Journey, Tahajjud Planner, Sunnah Fasting Planner, Jumu’ah Experience, the Hadith Library and Live Quran Radio |
 | **Family** | All of Plus plus TV-schermtijd, Family Focus, Prayer Atmosphere, Gezinsquiz², NoorHub Kids, Gezinscompetitie | Same as Plus |
 
-¹ The public package omits the additional Dua and Adhkar source pack. The base Dua Library remains available. Guided Adhkar sessions and recordings that need that pack are unavailable.
+¹ Basic includes the three daily texts, 242 additional duas and 85 Adhkar entries with eight guided Adhkar sessions. Texts are stored locally. Recordings use an internet connection when played.
 
-² Family includes the quiz module permission. The pilot question bank is excluded, so you cannot play the quiz in this build. A paid code does not add either content pack.
+² Family includes all 240 Dutch quiz questions. Choose Gezinsquiz in Modules to play. The 20 discussion questions are available in the cooperative mode (Samen).
 
 **Getting a plan.** Basic works without a store account. [Noormarket](https://shop.noorhubhome.com/) lists the optional plans. If a product says “Coming soon”, the price is for information and you cannot order it yet. Never post an installation ID, licence code or order details in a public issue.
 
@@ -75,7 +75,7 @@ Eén licentie geldt voor één NoorHub-installatie. De aantallen geven aan tot h
 
 **Family** voegt zes gezinsmodules toe aan Plus. Maand- en jaarlicenties bieden dezelfde toegang. Bestaande installaties behouden de eerder gratis modules Kennispaden, Gezinscompetitie, Koranwekker, TV-schermtijd, Quran Journey en Sierah en hun bestaande audiofuncties.
 
-De aanvullende Dua- en Adhkar-bronnen en de vragenbank voor de Gezinsquiz ontbreken in deze openbare versie. Een licentie voegt die inhoud niet toe.
+Met Family krijg je alle 240 Nederlandse quizvragen. Kies **Gezinsquiz** bij **Modules** om te spelen. De 20 gespreksvragen speel je in **Samen**. Basic bevat de drie dagelijkse teksten, 242 extra dua’s en 85 adhkar met acht begeleide sessies. Alleen voor de opnamen is een internetverbinding nodig.
 
 Voor Basic heb je geen winkelaccount nodig. [Noormarket](https://shop.noorhubhome.com/) toont de pakketten en prijzen. Bij “Binnenkort beschikbaar” kun je nog niet bestellen. Als automatische activatie beschikbaar is, kiest de eigenaar het pakket bij **NoorHub → Abonnement** en betaalt via de externe betaalpagina. Bij handmatige activatie kies je via de links hierboven je pakket en looptijd. Open als beheerder **NoorHub → Abonnement** en kopieer je **Installatie-ID**. Meld je met je bestelaccount aan bij het [licentieportaal](https://shop.noorhubhome.com/apps/noorhub), koppel die installatie en plak de ondertekende code bij **Licentie activeren**. Zet daarna de gewenste modules aan onder **Modules**.
 
@@ -94,7 +94,7 @@ NoorHub source code is available under [MPL-2.0](LICENSE). Third-party texts, tr
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Beide Planer einschließlich der Wecker sind ab Plus verfügbar. Die öffentliche Version enthält weder die Quizfragen noch das zusätzliche Dua- und Adhkar-Paket.
+Beide Planer einschließlich der Wecker sind ab Plus verfügbar. Basic enthält die vollständige Dua-Bibliothek und acht geführte Adhkar-Sitzungen. Family bietet 240 Quizfragen auf Niederländisch.
 
 </details>
 
@@ -107,7 +107,7 @@ Beide Planer einschließlich der Wecker sind ab Plus verfügbar. Die öffentlich
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Les deux planificateurs et leurs réveils sont inclus dès Plus. La version publique ne contient ni les questions du quiz ni le contenu supplémentaire Dua et Adhkar.
+Les deux planificateurs et leurs réveils sont inclus dès Plus. Basic inclut la bibliothèque complète de duas et huit séances guidées d’adhkar. Family donne accès à 240 questions en néerlandais.
 
 </details>
 
@@ -120,7 +120,7 @@ Les deux planificateurs et leurs réveils sont inclus dès Plus. La version publ
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Los dos planificadores y sus alarmas están disponibles a partir de Plus. La versión pública no incluye las preguntas del concurso ni el contenido adicional de Dua y Adhkar.
+Los dos planificadores y sus alarmas están disponibles a partir de Plus. Basic incluye la biblioteca completa de súplicas y ocho sesiones guiadas de adhkar. Family ofrece 240 preguntas en neerlandés.
 
 </details>
 
@@ -133,7 +133,7 @@ Los dos planificadores y sus alarmas están disponibles a partir de Plus. La ver
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Kedua perencana beserta alarmnya tersedia mulai paket Plus. Versi publik tidak menyertakan bank soal kuis maupun paket tambahan doa dan zikir.
+Kedua perencana beserta alarmnya tersedia mulai paket Plus. Basic mencakup pustaka doa lengkap dan delapan sesi zikir terpandu. Family menyediakan 240 pertanyaan kuis berbahasa Belanda.
 
 </details>
 
@@ -146,7 +146,7 @@ Kedua perencana beserta alarmnya tersedia mulai paket Plus. Versi publik tidak m
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Her iki planlayıcı ve alarmları Plus ve Family ile kullanılabilir. Herkese açık sürümde yarışma soru bankası ve ek dua ve zikir paketi bulunmaz.
+Her iki planlayıcı ve alarmları Plus ve Family ile kullanılabilir. Basic, dua kütüphanesinin tamamını ve sekiz rehberli zikir oturumunu içerir. Family ile 240 Hollandaca yarışma sorusu sunulur.
 
 </details>
 
@@ -159,7 +159,7 @@ Her iki planlayıcı ve alarmları Plus ve Family ile kullanılabilir. Herkese a
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-تتوفر أداتا التخطيط ومنبّهاتهما بدءًا من Plus. لا تتضمن النسخة العامة بنك أسئلة المسابقة ولا الحزمة الإضافية للأدعية والأذكار.
+تتوفر أداتا التخطيط ومنبّهاتهما بدءًا من Plus. تشمل باقة Basic مكتبة الأدعية الكاملة وثماني جلسات أذكار موجّهة. وتضم باقة Family 240 سؤالًا باللغة الهولندية.
 
 </details>
 
@@ -172,9 +172,15 @@ Tahajjud Planner · Sunnah Fasting Planner
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-دونوں پلانر اور ان کے الارم Plus اور Family میں دستیاب ہیں۔ عوامی ورژن میں کوئز کے سوالات اور دعاؤں اور اذکار کا اضافی مجموعہ شامل نہیں ہے۔
+دونوں پلانر اور ان کے الارم Plus اور Family میں دستیاب ہیں۔ Basic میں دعاؤں کی مکمل لائبریری اور اذکار کے آٹھ رہنمائی والے سیشن شامل ہیں۔ Family میں ڈچ زبان کے 240 سوالات دستیاب ہیں۔
 
 </details>
+
+## Dua Library and Adhkar sources
+
+NoorHub organises the entries by topic and session. The source recordings are streamed without edits. [OpenDua](https://opendua.org) v0.0.5 by Ihsan Labs at the Human Development Fund is based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. The [editorial material and data](https://opendua.org/licence/data) and [recitation by Muhammad Jumah for OpenDua](https://opendua.org/licence/audio) use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The underlying religious texts are separate from that licence.
+
+Additional sources include [Masnun Dua by IslamicAPI](https://github.com/islamicapi/masnun-dua), [QuranEnc.com, Nederlands Islamitisch Centrum, v2.0.10](https://quranenc.com/en/browse/dutch_center), and short Arabic passages from Sahih al-Bukhari and Sahih Muslim with Dutch descriptions.
 
 ## Network connections
 
@@ -190,7 +196,7 @@ Settings, the licence check and the bundled reading collections run in Home Assi
 | Adhan | Preview, speaker test or scheduled playback of the default or selected recording. Custom audio uses the address you provide. | `cdn.aladhan.com`, `archive.org`, `media.assabile.com` |
 | Tafsir | Expanding the commentary requests the chosen edition and verse. Source links open the corresponding provider. | `api.quran.com`, `quranenc.com`, `quran.com` |
 | NoorHub Live | Starting Makkah or Madinah Live requests the current stream address and video segments. | `aloula.faulio.com`, `live.kwikmotion.com` |
-| Additional Dua audio | Only with the separate source pack, when playing a supported recording. | `audio.opendua.org` |
+| Dua and Adhkar audio | When you play a supported recording on this device or a selected speaker. | `audio.opendua.org` |
 | Optional activation | When the owner opts in, the installation ID and the selected package and term go to the licence service. Checkout opens at Mollie. Linked installations check renewals online. | `api.noorhubhome.com`, `checkout.mollie.com`, `www.mollie.com`, `mollie.com` |
 | Subscription, donations, setup and support | Following a store, activation, charity, setup or support link leaves the dashboard. The licence portal receives the ID you choose to enter there. | `shop.noorhubhome.com`, `ihhnl.org`, `my.home-assistant.io`, `github.com` |
 

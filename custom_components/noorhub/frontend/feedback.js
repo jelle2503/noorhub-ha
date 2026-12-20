@@ -29,6 +29,7 @@ function localizedChanges(notes,locale){
 }
 const style=`
 .release{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.9rem 0;padding:1rem;border-radius:.9rem;background:var(--nh-card-soft,#e9f1ed);border:1px solid var(--nh-line,#aaa);border-inline-start:4px solid var(--nh-primary,#18483b)}
+.release[hidden]{display:none}
 .release svg{color:var(--nh-card-primary-ink,inherit);flex-shrink:0}
 .release div{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
 .release small{display:block;margin-top:.25rem}
@@ -115,9 +116,24 @@ class NoorHubFeedback extends HTMLElement{
    this.listing();
   }else this.compose();
  }
+ showInstalled(news){
+  if(!this.release||!this.dialog.open)return;
+  if(!news){this.installed?.remove();this.installed=null;this.installedItem=null;return;}
+  if(!this.installed){
+   this.installed=document.createElement('section');
+   this.installed.className='release installed';
+   this.release.after(this.installed);
+  }
+  const changed=this.installedItem?.version!==news.version;
+  this.installedItem=news;
+  if(!changed)return;
+  this.installed.innerHTML='<div><b>'+this.caption('Update geïnstalleerd')+' · <bdi>NoorHub '+html(news.version)+'</bdi></b>'+
+   '<small>'+this.caption(news.channel==='beta'?'Vroege updates':'Stabiel')+'</small></div>'+this.button('installed-changes','Wat is er nieuw?');
+  this.installed.querySelector('button').setAttribute('aria-haspopup','dialog');
+ }
  showRelease(item){
   if(!this.release||!this.dialog.open)return;
-  const content=item&&JSON.stringify([item.key,item.changes,item.previous,this.locale]);
+  const content=item&&JSON.stringify([item.key,item.canManage,item.changes,item.previous,this.locale]);
   this.installing=!!this.mailbox.installing;
   if(this.releaseKey===content){
    for(const button of this.shadowRoot.querySelectorAll('[data-do=install-update]')){
@@ -126,20 +142,20 @@ class NoorHubFeedback extends HTMLElement{
    }
    return;
   }
-  this.view?.close();
+  if(!this.view?.hasAttribute('data-installed'))this.view?.close();
   this.releaseKey=content;
   this.releaseItem=item;
   this.release.hidden=!item;
   this.release.replaceChildren();
   if(!item)return;
   const title=item.restart?'Update geïnstalleerd':'Update beschikbaar';
-  const detail=item.restart?this.caption('Herstart Home Assistant en controleer de nieuwe versie.'):
+  const detail=item.restart&&item.canManage?this.caption('Herstart Home Assistant en controleer de nieuwe versie.'):
    '<bdi>NoorHub '+html(item.version)+'</bdi> · '+this.caption(item.channel==='beta'?'Vroege updates':'Stabiel');
   this.release.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'+
-   '<div><b>'+this.caption(title)+(item.restart?' · <bdi>'+html(item.version)+'</bdi>':'')+'</b><small>'+detail+'</small></div>'+
-   (item.restart&&!item.entity?'':this.button('install-update',this.installing?'Even geduld…':item.restart?'Home Assistant herstarten':'Update installeren',true))+'<p role="status"></p>';
+   '<div><b>'+this.caption(title)+(item.restart&&item.canManage?' · <bdi>'+html(item.version)+'</bdi>':'')+'</b><small>'+detail+'</small></div>'+
+   (item.canManage?this.button('install-update',this.installing?'Even geduld…':item.restart?'Home Assistant herstarten':'Update installeren',true):'')+'<p role="status"></p>';
   const install=this.release.querySelector('button');
-  if(install&&item.changes.length){
+  if(item.changes.length){
    const section=document.createElement('section');
    section.className='changes';
    const label=document.createElement('strong');
@@ -166,7 +182,7 @@ class NoorHubFeedback extends HTMLElement{
     more.textContent=this.t('Alle wijzigingen bekijken')+' ('+item.changes.length+')';
     section.append(more);
    }
-   install.before(section);
+   (install||this.release.querySelector('[role=status]')).before(section);
   }
   if(install){install.disabled=this.installing;install.dataset.release=item.key;}
  }
@@ -182,17 +198,18 @@ class NoorHubFeedback extends HTMLElement{
   const item=installed||this.mailbox.currentUpdate();
   if(!item||item.restart||!installed&&item.key!==this.releaseItem?.key||this.view?.open)return;
   const view=this.view=document.createElement('dialog');
+  if(installed)view.dataset.installed='true';
   view.className='release-view';
   view.setAttribute('aria-labelledby','changes-heading');
   if(this.releaseArt)view.style.setProperty('--art','url("'+this.releaseArt+'")');
   view.innerHTML='<header><small></small><h2 id="changes-heading" tabindex="-1" autofocus>'+this.caption('Wat is er nieuw?')+'</h2>'+
    '<button type="button" class="x" data-do="close-changes" aria-label="'+this.caption('Sluiten')+'">×</button><nav></nav></header>'+
    '<div class="release-body"><div class="release-grid"></div></div>'+
-   '<footer><div><small></small><p role="status"></p></div>'+(installed?this.button('close-changes','Sluiten',true):this.button('install-update','Update installeren',true))+'</footer>';
+   '<footer><div><small></small><p role="status"></p></div>'+(installed||!item.canManage?this.button('close-changes','Sluiten',true):this.button('install-update','Update installeren',true))+'</footer>';
   this.release?.querySelector('.all-changes')?.setAttribute('aria-expanded','true');
   view.querySelector('header small').textContent=['NoorHub',this.planName,'·',this.t(item.channel==='beta'?'Vroege updates':'Stabiel')].filter(Boolean).join(' ');
   view.querySelector('footer small').textContent=this.t('Geïnstalleerde versie')+' · '+this.version;
-  if(!installed)view.querySelector('button.primary').dataset.release=item.key;
+  if(!installed&&item.canManage)view.querySelector('button.primary').dataset.release=item.key;
   const tabs=view.querySelector('nav');
   const select=(tab,changes)=>{
    for(const btn of tabs.children)btn.setAttribute('aria-pressed',String(btn===tab));
@@ -214,9 +231,10 @@ class NoorHubFeedback extends HTMLElement{
      card.querySelector('strong').insertAdjacentHTML('afterend','<b aria-hidden="true">›</b>');
      card.onclick=()=>{
       if(!installed&&(this.installing||this.mailbox.currentUpdate()?.key!==item.key))return;
-      (installed?view:this.dialog).addEventListener('close',link.open,{once:true});
+      const standalone=installed&&!this.inbox;
+      (standalone?view:this.dialog).addEventListener('close',link.open,{once:true});
       view.close();
-      if(!installed)this.dialog.close();
+      if(!standalone)this.dialog.close();
      };
     }
     grid.append(card);
@@ -234,7 +252,7 @@ class NoorHubFeedback extends HTMLElement{
   tabs.firstElementChild.click();
   view.addEventListener('close',()=>{
    view.remove();
-   if(installed){this.remove();this.opener?.focus();}
+   if(installed&&!this.inbox){this.remove();this.opener?.focus();}
    if(this.view===view){
     this.view=null;
     this.release?.querySelector('.all-changes')?.setAttribute('aria-expanded','false');
@@ -294,6 +312,7 @@ class NoorHubFeedback extends HTMLElement{
   if(!button||button.disabled)return;
   const op=button.dataset.do;
   if(op==='all-changes'){this.openChanges();return;}
+  if(op==='installed-changes'&&this.installedItem){this.openInstalled({},this.installedItem);return;}
   if(op==='close-changes'){this.view?.close();return;}
   if(op==='journey'){this.dialog.close();this.openReading?.();return;}
   if(op==='close'){this.dialog.close();return;}
@@ -385,8 +404,9 @@ export class Mailbox{
 
  // Local release alerts stay independent of the remote feedback service.
  currentUpdate(){
-  const p=this.host, s=p.data?.system;
-  if(p.demo||!p._hass?.user?.is_admin||!p.profilesUI?.admin||!s||!['stable','beta'].includes(s.channel))return null;
+  const p=this.host, s=p.data?.release_notice||p.data?.system;
+  if(p.demo||!s||!['stable','beta'].includes(s.channel))return null;
+  const canManage=!!(p._hass?.user?.is_admin&&p.profilesUI?.admin&&!p.data?.release_notice);
   const restart=!!s.pending&&s.status==='pending_operator_test';
   if(!restart&&(s.pending||s.status!=='available'))return null;
   const version=restart?s.installed_version:s.latest_version;
@@ -400,7 +420,7 @@ export class Mailbox{
   const locale=String(p.locale||'nl').toLowerCase().split(/[-_]/)[0];
   const changes=localizedChanges(notes,locale);
   const previous=notes.previous?.version===p.data.version?localizedChanges(notes.previous,locale):[];
-  return {version,channel:s.channel,restart,changes,previous,key,entity};
+  return {version,channel:s.channel,restart,changes,previous,key,entity,canManage};
  }
  fetchMarketplaceNotes(item){
   if(!item?.entity||item.restart||this.closed||!this.host._hass?.callWS)return;
@@ -418,7 +438,7 @@ export class Mailbox{
  }
  async installUpdate(key){
   const item=this.currentUpdate();
-  if(!item||item.restart&&!item.entity||key!==item.key||this.installing||this.closed)return;
+  if(!item?.canManage||key!==item.key||this.installing||this.closed)return;
   if(!window.confirm('NoorHub '+item.version+' · '+this.translate(item.restart?'Home Assistant nu herstarten? Automatiseringen worden kort onderbroken.':'Deze versie installeren?')))return;
   this.installing=true;this.updateMailbox();
   const p=this.host;
@@ -447,26 +467,35 @@ export class Mailbox{
    }
   }
  }
+ unreadRelease(kind,key,section,dialog){
+  if(!key)return false;
+  const host=this.host,user=host._hass?.user?.id||host.hass?.user?.id;
+  const store='noorhub-'+kind+'-read:'+user+':'+(host.data?.household?.active||'reader');
+  const displayed=section&&!section.hidden&&dialog.dialog.open&&!document.hidden;
+  this.seenReleases??=new Map();
+  if(displayed)this.seenReleases.set(store,key);
+  try{
+   if(displayed)localStorage.setItem(store,key);
+   else if(localStorage.getItem(store)===key)return false;
+  }catch{/* Keep the per-profile session receipt when storage is disabled. */}
+  return this.seenReleases.get(store)!==key;
+ }
  updateMailbox(){
   const button=this.host.shadowRoot.querySelector('.inbox-envelope');
   if(!button)return;
-  const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback');
+  const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback:not([data-installed])');
+  const news=this.host.data?.installed_news;
+  const installed=!this.host.demo&&news?.updated&&news.version===this.host.data?.version?news:null;
   this.fetchMarketplaceNotes(item);
   dialog?.showRelease?.(item);
-  let unread=false;
-  if(item&&!item.restart){
-   const store='noorhub-update-read:'+this.host._hass.user.id+':'+this.host.data.household.active;
-   const displayed=dialog?.release&&!dialog.release.hidden&&dialog.dialog.open&&!document.hidden;
-   if(displayed)this.seenUpdate=store+item.key;
-   unread=this.seenUpdate!==store+item.key;
-   try{
-    if(displayed)localStorage.setItem(store,item.key);
-    else if(localStorage.getItem(store)===item.key)unread=false;
-   }catch{/* Session-only acknowledgement if storage is disabled. */}
-  }
+  dialog?.showInstalled?.(installed);
+  const unread=this.unreadRelease('update',!item?.restart&&item?.key,dialog?.release,dialog);
+  const installedUnread=this.unreadRelease('installed',installed?.version,dialog?.installed,dialog);
   button.classList.toggle('has-update',!!item&&!item.restart);
-  const count=(this.mailUnread||0)+(this.host.journey?.reminder?.unread?1:0)+(unread?1:0),badge=button.querySelector('[data-mail-count]');
-  const label=this.translate('Berichten')+(item?' · '+this.translate(item.restart?'Update geïnstalleerd':'Update beschikbaar')+' '+item.version:'')+(count?' · '+this.translate('Ongelezen')+' '+count:'');
+  const count=(this.mailUnread||0)+(this.host.journey?.reminder?.unread?1:0)+(unread?1:0)+(installedUnread?1:0),badge=button.querySelector('[data-mail-count]');
+  const label=this.translate('Berichten')+(item?' · '+this.translate(item.restart?'Update geïnstalleerd':'Update beschikbaar')+' '+item.version:'')+
+    (installedUnread?' · '+this.translate('Update geïnstalleerd')+' '+installed.version:'')+
+    (count?' · '+this.translate('Ongelezen')+' '+count:'');
   button.title=label;
   button.setAttribute('aria-label',label);
   button.classList.toggle('has-mail',count>0);
@@ -486,6 +515,7 @@ export class Mailbox{
  refreshMailbox=async()=>{
   if(this.closed||!this.host.isConnected||document.hidden||this.mailPending)return;
   this.updateMailbox();
+  this.host.refreshReleaseInfo?.();
   this.mailPending=true;
   try{await this.feedbackRequest('unread',{});}
   catch{ /* Keep the last known count while the support service is offline. */ }
