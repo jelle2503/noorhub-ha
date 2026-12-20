@@ -768,6 +768,12 @@ dialog.nh-billing{width:min(420px,calc(100vw - 28px));max-width:none;max-height:
 .plan-shop .plan-head+.note{margin-block:14px}
 .nh-billing p{margin-block:10px}
 .nh-billing .billing-consent{margin:12px 0}
+.nh-billing .billing-start{border:0;padding:0;min-width:0;margin:12px 0}
+.billing-start legend{font-weight:700;padding:0}
+.billing-start label{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:10px;margin-top:8px;cursor:pointer}
+.billing-start label:has(:checked){background:var(--nh-soft);border-color:var(--green)}
+.billing-start input[type=radio]{flex:none;width:18px;height:18px;min-height:0;margin:0;accent-color:var(--green)}
+.billing-start small{display:block;color:inherit;margin-top:3px;overflow-wrap:anywhere}
 
 
 :host{display:block;color:var(--nh-text,#233c34);--green:var(--nh-primary-ink,#18483b);--green-dark:var(--nh-sidebar,#10372e);--gold:var(--nh-accent,#bf9c56);--soft:var(--nh-soft,#f4f3ec);--line:var(--nh-line,#e2e7df);--nh-arabic-font:'Noto Naskh Arabic','Arial',sans-serif;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.45;box-sizing:border-box}*{box-sizing:border-box}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--nh-accent-ink,#b88d48);outline-offset:3px}a{color:var(--green)}
@@ -2888,6 +2894,28 @@ class NoorHubPanel extends HTMLElement {
   const s=l.automatic;
   return !!s&&(s.state==='waiting'?s.trial===true:this.canPurchase(l)&&!s.trialUsed);
  }
+ billingStartChoice(offer){
+  const labels={
+   nl:['Hoe wil je starten?','Eerst een proefmaand','Daarna','Direct starten zonder proefmaand'],
+   en:['How would you like to start?','Start with a trial month','Then','Start now without a trial'],
+   ar:['كيف تريد البدء؟','ابدأ بشهر تجريبي','ثم','ابدأ الآن بدون فترة تجريبية'],
+   fr:['Comment souhaitez-vous commencer ?','Un mois d’essai','Puis','Commencer sans essai'],
+   de:['Wie möchtest du starten?','Mit einem Probemonat','Danach','Sofort ohne Probemonat starten'],
+   tr:['Nasıl başlamak istersin?','Bir aylık deneme','Sonrasında','Deneme olmadan hemen başla'],
+   es:['¿Cómo quieres empezar?','Un mes de prueba','Después','Empezar ahora sin prueba'],
+   id:['Bagaimana Anda ingin memulai?','Coba satu bulan','Selanjutnya','Mulai sekarang tanpa uji coba'],
+   ur:['آپ کیسے شروع کرنا چاہتے ہیں؟','پہلے ایک ماہ کی آزمائش','اس کے بعد','بغیر آزمائش کے ابھی شروع کریں']
+  };
+  const [legend,trial,after,regular]=labels[this.locale?.split('-')[0]]||labels.en;
+  const cent=new Intl.NumberFormat(this.locale,{style:'currency',currency:'EUR'}).format(.01);
+  const price='<bdi>'+esc(offer.title)+'</bdi>';
+  return `<fieldset class="billing-start"><legend>${esc(legend)}</legend>
+    <label><input type="radio" name="billing-start" value="trial" autocomplete="off" required>
+     <span>${esc(trial)} · <bdi>${esc(cent)} · iDEAL</bdi><small>${esc(after)} · ${price}</small></span></label>
+    <label><input type="radio" name="billing-start" value="regular" autocomplete="off" required>
+     <span>${esc(regular)}<small>${price}</small></span></label>
+   </fieldset>`;
+ }
  trialDate(offset=0){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Amsterdam',calendar:'gregory',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const [y,m,d]=today.split('-').map(Number);
@@ -2981,6 +3009,8 @@ class NoorHubPanel extends HTMLElement {
  }
  billingPanel(l){
   const s=l.automatic,w=this.billingWords();
+  if(this.billingOwner(l)&&s.provider==='mollie'&&s.closed&&s.review)
+   return `<section class="card plan-state"><p role="status">${esc(w[10])}</p>${this.button(w[11],'license_sync')}</section>`;
   if(this.billingOwner(l)&&s.closed&&s.paymentFailed)return '<p class="note" role="status">'+esc(tr('Betaling niet gelukt. Basic blijft beschikbaar.',this.locale))+'</p>';
   if(!this.billingOwner(l)||s.provider!=='mollie'||s.closed||s.state==='idle')return '';
   const active=s.state==='active';
@@ -3017,10 +3047,12 @@ class NoorHubPanel extends HTMLElement {
   const w=this.billingWords(),cancel=v==='cancel',s=this.data.license.automatic;
   const [tier,term]=cancel?[s.tier,s.term]:v.split('-');
   const offer=this.billingOffer(tier,term),{title,consent}=offer;
-  const trial=!cancel&&this.trialAvailable(this.data.license);
+  const eligible=!cancel&&this.trialAvailable(this.data.license);
   const contact=!cancel&&s.state!=='waiting';
+  const choose=eligible&&contact;
   const dialog=this.billingDialog(cancel?w[6]:tr('Bevestig je abonnement',this.locale),
-   `<strong>${esc(title)}</strong>${trial?this.trialNote(offer):''}
+   `${choose?this.billingStartChoice(offer):'<strong>'+esc(title)+'</strong>'}
+    ${eligible?'<div data-trial-note'+(choose?' hidden':'')+'>'+this.trialNote(offer)+'</div>':''}
     ${cancel?'':`<p>${esc(w[17])} · ${esc(w[2])}</p>
      ${contact?`<label class="billing-address">${esc(tr('E-mailadres voor betaalberichten',this.locale))}
       <input type="email" dir="ltr" required maxlength="254" autocomplete="email" placeholder="naam@example.com"></label>
@@ -3031,16 +3063,30 @@ class NoorHubPanel extends HTMLElement {
   dialog.dataset.value=v;
   const accept=dialog.querySelector('[data-accept]'),consentBox=dialog.querySelector('[data-consent]');
   const email=dialog.querySelector('[type=email]');
-  if(consentBox)consentBox.onchange=()=>{accept.disabled=!consentBox.checked;};
+  const options=choose?Array.from(dialog.querySelectorAll('input[name=billing-start]')):[];
+  if(choose){
+   consentBox.disabled=true;
+   for(const option of options)option.onchange=()=>{
+    dialog.querySelector('[data-trial-note]').hidden=option.value!=='trial';
+    consentBox.checked=false;
+    consentBox.disabled=false;
+    accept.disabled=true;
+   };
+  }
+  if(consentBox)consentBox.onchange=()=>{accept.disabled=consentBox.disabled||!consentBox.checked;};
   dialog.querySelector('[data-dismiss]').onclick=()=>dialog.close();
   if(cancel)dialog.querySelector('[data-dismiss]').focus();
   accept.onclick=async()=>{
    if(!dialog.open||accept.disabled||this.busy||!this.billingAllowed(v)||!cancel&&!consentBox.checked)return;
    if(email&&!email.reportValidity())return;
    const before=this.data.license;
-   if(!cancel&&trial!==this.trialAvailable(before))return dialog.close();
+   if(!cancel&&(eligible!==this.trialAvailable(before)||contact!==(before.automatic.state!=='waiting')))return dialog.close();
+   const selected=options.find(option=>option.checked);
+   if(choose&&(!selected||!['trial','regular'].includes(selected.value)))return;
+   const trial=choose?selected.value==='trial':eligible;
    if(cancel&&(before.automatic.tier!==tier||before.automatic.term!==term))return dialog.close();
    accept.disabled=true;
+   for(const option of options)option.disabled=true;
    if(consentBox)consentBox.disabled=true;
    const dismiss=dialog.querySelector('[data-dismiss]');
    dismiss.textContent=w[15];
@@ -3126,8 +3172,8 @@ class NoorHubPanel extends HTMLElement {
   if(sync.provider==='mollie')return '';
   const link=sync.state==='pending'&&/^\d{10}-[a-f0-9]{64}$/.test(sync.challenge||'')?sync.challenge:'';
   const start=['off','expired','conflict'].includes(sync.state);
-  const state={off:'Koppel je winkelaccount één keer. NoorHub stuurt je installatie-ID naar de licentiedienst en haalt na betaling en bij elke verlenging je licentie op.',
-   pending:link?'Open Noormarket en bevestig binnen 30 minuten dezelfde herkenningscode. Gebruik bij het afrekenen hetzelfde account.':'De koppeling wordt gecontroleerd.',
+  const state={off:'Heb je al een licentie gekocht bij Noormarket? Koppel dan je winkelaccount. NoorHub stuurt je installatie-ID naar de licentiedienst en haalt je bestaande licentie en verlengingen op.',
+   pending:link?'Open Noormarket met het account van je eerdere aankoop en bevestig binnen 30 minuten dezelfde herkenningscode.':'De koppeling wordt gecontroleerd.',
    waiting:'Gekoppeld · Wachten op betaling',active:'Automatische activering is ingeschakeld.',
    inactive:'Geen betaalde periode gevonden. NoorHub blijft controleren.',
    expired:'Koppellink verlopen',conflict:'Dit account of deze installatie is al anders gekoppeld.'};
@@ -3146,7 +3192,7 @@ class NoorHubPanel extends HTMLElement {
  activationHelp(l){
   if(!this.data?.system?.marketplace&&this.data?.system?.status!=='marketplace')return `<p class="muted">Betalen is hier niet mogelijk. Vraag NoorHub om een licentie voor deze installatie.</p>`;
   // Do not include an installation identifier in either outgoing link.
-  return `<p class="muted"><a href="https://github.com/jelle2503/noorhub-ha#plans-and-activation" target="_blank" rel="noopener noreferrer">Basic · Plus · Family ↗</a> · <a href="https://shop.noorhubhome.com/apps/noorhub" target="_blank" rel="noopener noreferrer">Noormarket ↗</a></p>`;
+  return `<p class="muted"><a href="https://github.com/jelle2503/noorhub-ha#plans-and-activation" target="_blank" rel="noopener noreferrer">Basic · Plus · Family ↗</a> · <a href="https://shop.noorhubhome.com/apps/noorhub" target="_blank" rel="noopener noreferrer">Eerdere aankoop bij Noormarket ↗</a></p>`;
  }
  subscription(){
   const l=this.data.license,admin=this.profilesUI.admin;

@@ -19,6 +19,7 @@ MISSING = "Kies een beschikbare televisie in Home Assistant"
 
 
 RESET_HOUR = 6
+SIGNAL_GRACE_SECONDS = 15
 MOVIE_MINUTES = (60, 120, 180, 0)  # 0 = until the next reset
 
 
@@ -40,6 +41,7 @@ class ScreenTime:
         self.store = Store(runtime.hass, 1, f"noorhub.screen_time.{entry_id}")
         self.data = {"reset_hour": RESET_HOUR, "enabled": False, "entity": "", "account": "", "people": {}}
         self.member = self.since = self.until = self.day = None
+        self.signal_deadline = None
         self.movie_until = None
         self.unwatch = self.timer = None
         self.failures = self.retry = 0
@@ -98,17 +100,19 @@ class ScreenTime:
             old, new = event.data.get("old_state"), event.data.get("new_state")
             if old and new and old.state == new.state:
                 return
-            off = new is None or new.state not in ACTIVE_TV
-            self.rt.hass.async_create_task(self.check(force=off and self.since is not None))
+            # A transition can already be stale when the runtime lock becomes available.
+            # Only an explicit lock command or shutdown may force a newer session to end.
+            self.rt.hass.async_create_task(self.check())
         self.unwatch = async_track_state_change_event(self.rt.hass, [self.data["entity"]], changed)
 
-    async def check(self, force=False):
+    async def check(self):
         async with self.rt.lock:
             if not self.rt.closed:
-                await self.tick(dt_util.now(),force=force)
+                await self.tick(dt_util.now())
 
     def lock(self):
         self.movie_until = None
+        self.signal_deadline = None
         self.member = self.since = self.until = self.day = None
         if self.timer:
             self.timer.cancel()
@@ -127,6 +131,8 @@ class ScreenTime:
             return False
         person = self.data["people"][self.member]
         end = min(now.timestamp(), reset_at(now, self.day).timestamp())
+        if self.signal_deadline is not None:
+            end = min(end, self.signal_deadline)
         elapsed = max(0, end - self.since)
         if elapsed:
             person["used"] = min(person["minutes"] * 60, person["used"] + elapsed)
@@ -295,19 +301,47 @@ class ScreenTime:
         entity = self.data["entity"]
         state = self.state()
         on = bool(state and state.state in ACTIVE_TV)
+        missing = not state or state.state in ("unknown", "unavailable")
+        stamp = now.timestamp()
         previous = (self.member, self.movie_until, self.since is not None, self.problem)
         changed = self.charge(now)
         if self.member or self.movie_until:
-            left = self.movie_until - now.timestamp() if self.movie_until else self.remaining(self.member, now)
-            if (force or self.day != quota_day(now) or self.blocked() or left <= 0 or
-                    not state or state.state in ("unknown","unavailable") or
-                    (not on and (self.since is not None or (not self.movie_until and now.timestamp() >= self.until)))):
+            left = self.movie_until - stamp if self.movie_until else self.remaining(self.member, now)
+            # A valid PIN gets the original two minutes to start, including TV boot.
+            # While watching, one bounded signal gap counts as viewing time. Never
+            # renew the deadline on repeated missing states or a late reconnect.
+            if self.member and self.since is not None and missing and self.signal_deadline is None:
+                self.signal_deadline = stamp + SIGNAL_GRACE_SECONDS
+            reason = None
+            if force:
+                reason = "Kijken beëindigd"
+            elif self.day != quota_day(now):
+                reason = "Nieuwe kijkdag om 06.00 uur"
+            elif self.blocked():
+                reason = "Family Focus is actief"
+            elif left <= 0:
+                reason = "Filmavond afgelopen" if self.movie_until else "Daglimiet bereikt"
+            elif self.member and self.since is None and stamp >= self.until:
+                reason = "Tv niet binnen twee minuten gestart"
+            elif self.signal_deadline is not None and stamp >= self.signal_deadline:
+                reason = f"Geen tv-status gedurende {SIGNAL_GRACE_SECONDS} seconden"
+            elif self.movie_until and missing:
+                reason = "Tv niet bereikbaar tijdens Filmavond"
+            elif self.since is not None and not on and not missing:
+                reason = "Tv meldde uit of stand-by"
+            if reason:
+                # The existing local admin log needs no profile, PIN or viewing details.
+                self.rt.record(f"TV-schermtijd · {reason}")
                 self.lock()
             else:
-                if on and self.since is None:
-                    self.since = now.timestamp()
-                delay = min(left if on or self.movie_until else self.until-now.timestamp(),
-                            reset_at(now).timestamp()-now.timestamp())
+                if on:
+                    self.signal_deadline = None
+                    if self.since is None:
+                        self.since = stamp
+                delay = left if self.since is not None or self.movie_until else self.until - stamp
+                delay = min(delay, reset_at(now).timestamp() - stamp)
+                if self.signal_deadline is not None:
+                    delay = min(delay, self.signal_deadline - stamp)
                 if self.timer:
                     self.timer.cancel()
                 self.timer = asyncio.get_running_loop().call_later(max(.05,delay), lambda: self.rt.hass.async_create_task(self.check()))

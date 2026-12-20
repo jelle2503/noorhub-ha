@@ -18,7 +18,8 @@ def ipt_events(now, sensors, windows=(), previous=()):
             events[name,day]={"name":name,"start":start.isoformat(),"iqama":None}
     for row in windows:
         if isinstance(row,dict):
-            add(str(row.get("summary","")).strip().lower(),row.get("start"))
+            summary=str(row.get("summary","")).strip().lower()
+            add(SENSOR_NAMES.get(summary,summary),row.get("start"))
     for key,name in SENSOR_NAMES.items():
         stamp=timestamp(sensors.get(key))
         if stamp and stamp.astimezone(now.tzinfo).date()==today:
@@ -26,10 +27,14 @@ def ipt_events(now, sensors, windows=(), previous=()):
     if sensors.get("next_prayer") in PRAYERS:
         add(sensors["next_prayer"],sensors.get("next_prayer_starts"))
     if not any(day>=today and name in PRAYERS for name,day in events): return []
-    for row in previous:
-        stamp=timestamp(row["start"])
-        if row["name"]=="maghrib" and stamp and stamp.astimezone(now.tzinfo).date()==today-timedelta(days=1):
-            add("maghrib",row["start"])
+    yesterday=today-timedelta(days=1)
+    if ("maghrib",yesterday) not in events:
+        for row in previous:
+            if not isinstance(row,dict) or row.get("name")!="maghrib": continue
+            stamp=timestamp(row.get("start"))
+            if stamp and stamp.astimezone(now.tzinfo).date()==yesterday:
+                add("maghrib",row["start"])
+                break
     for (name,day),row in list(events.items()):
         fajr=events.get(("fajr",day+timedelta(days=1)))
         if name=="maghrib" and fajr:
