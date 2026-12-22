@@ -196,7 +196,7 @@ export class ProfileUI {
  .profile-switch strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
  .profile-switch small{display:block;color:var(--nh-side-muted);font-size:11px}
  .profile-switch>svg{flex:none;width:16px}
- .profile-switch.inactive{border:2px solid #e6bd77}
+ .profile-switch.inactive{border:2px solid var(--nh-side-accent)}
  @media(width>850px){.shell:not(.menu-compact) .sidebar-head{flex-wrap:wrap}
  .shell:not(.menu-compact) .profile-switch{flex:0 0 100%;margin-top:12px}}
  .menu-compact .profile-switch{flex:none;width:44px;height:44px;justify-content:center;padding:0;border:0;background:transparent}
@@ -211,11 +211,21 @@ export class ProfileUI {
   .profile-switch :is(.identity,svg.arrow){display:none}
   .shell:not(.menu-compact) .sidebar-head.with-ha .wordmark{font-size:16px}
  }
- .avatar-edit{display:inline-grid;place-items:center;padding:2px;border-radius:50%;background:none;border:1px solid var(--nh-card-line)}
+ .avatar-edit{position:relative;display:inline-grid;place-items:center;padding:3px;border-radius:50%;background:none;border:1px solid var(--nh-card-line)}
+ .avatar-edit .edit-mark{position:absolute;inset-inline-end:-3px;bottom:-2px;display:grid;place-items:center;background:var(--nh-card);color:var(--nh-card-primary-ink);width:20px;height:20px;border:1px solid var(--nh-card-line);border-radius:50%}
+ .family-create{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-block:.6rem 1rem}
+ .family-create [data-family-add]{flex:1 1 270px;margin:0}
+ .family-create [data-family-add] label{flex:1 1 155px}
+ .family-create [data-family-name]{box-sizing:border-box;width:100%;min-width:0}
+ .family-create [data-new-avatar]{display:flex;align-items:center;gap:9px;min-height:48px;max-width:100%;padding:6px 12px;border:1px solid var(--nh-card-line);border-radius:14px;color:var(--nh-card-primary-ink);background:var(--nh-card);font:inherit;cursor:pointer}
+ .family-create [data-new-avatar]:hover,.family-create [data-new-avatar]:focus-visible{border-color:currentColor}
  .avatar-edit:hover{border-color:var(--nh-card-primary-ink)}
  .family-settings .family-members li{align-items:center;justify-content:flex-start}
  .family-settings .family-edit{margin-inline-start:auto}
  .family-settings .family-members li{flex-wrap:wrap}
+ .family-settings .profile-origin{font-size:.77rem;line-height:1.4;border-radius:1rem;padding:.2rem .65rem;background:var(--nh-card-soft);color:var(--nh-card-primary-ink);overflow-wrap:anywhere}
+ .family-settings .account-sync{font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+ .family-settings .account-sync p{margin-block:.45rem}
  .profile-manage{width:100%;margin-inline-start:54px;min-width:0}
  .profile-manage summary{font-size:13px;font-weight:600;cursor:pointer}
  .profile-manage select{min-width:0;width:100%}
@@ -249,11 +259,18 @@ export class ProfileUI {
  [data-verse-alarm] .grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
  .verse-wake h3{margin:16px 0 4px}
  .profile-dialog{width:min(490px,94vw);padding:20px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--nh-card-line);border-radius:20px;color:var(--nh-card-text);background:var(--nh-card);box-shadow:0 30px 90px #0004}
- .profile-dialog::backdrop{background:#061f1ddd;opacity:.65}
+ .profile-dialog::backdrop{background:var(--nh-scrim,#061f1ddd);opacity:.65}
  .profile-dialog header,.profile-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
  .profile-dialog header{margin-bottom:10px}
  .profile-dialog h2{margin:0;font:650 21px/1.3 system-ui}
  .profile-dialog p{font-size:14px;line-height:1.55;color:var(--nh-card-muted)}
+ .profile-dialog .recovery-url{display:block;overflow-wrap:anywhere;padding:12px;background:var(--nh-card-soft);border-radius:10px;user-select:all}
+ .profile-dialog.recovery footer{flex-wrap:wrap}
+ .profile-dialog.competition-reset footer{flex-wrap:wrap;gap:8px}
+ .profile-dialog.competition-reset button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ .profile-dialog.competition-reset [data-confirm]{background:#972f29;color:white;border:1px solid #972f29}
+ .btn[data-action=family_competition_reset]{margin-block-start:12px;min-height:44px;white-space:normal;max-width:100%}
+ .profile-dialog.recovery [role=alert]:empty{display:none}
  .profile-dialog .close{color:inherit;background:transparent;border:1px solid var(--nh-card-line);border-radius:50%;font-size:22px;width:40px;height:40px;flex:none}
  .profile-list{display:grid;gap:7px;margin:12px 0}
  .profile-list button,.profile-list label{display:flex;align-items:center;text-align:start;gap:12px;padding:11px 12px;border-radius:13px;border:1px solid var(--nh-card-line);background:transparent;color:inherit;min-height:48px;cursor:pointer;overflow-wrap:anywhere;min-width:0}
@@ -331,7 +348,17 @@ export class ProfileUI {
  edit(id){
   if(!this.admin&&id!==this.family.active)return this.avatar(id);
   const label=this.esc(this.t('Profielicoon kiezen')+' · '+this.name(id));
-  return `<button type="button" class="avatar-edit" data-action="profile_avatar" data-value="${this.esc(id)}" aria-label="${label}" title="${label}">${this.avatar(id)}</button>`;
+  return `<button type="button" class="avatar-edit" data-action="profile_avatar" data-value="${this.esc(id)}" aria-haspopup="dialog" aria-label="${label}" title="${label}">${this.avatar(id)}<span class="edit-mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></svg></span></button>`;
+ }
+ nextIcon(){
+  const taken=Object.values(this.family.avatars||{});
+  return symbols.findIndex((_,n)=>!taken.includes(n));
+ }
+ newAvatar(){
+  return `<button type="button" data-new-avatar data-action="profile_new_avatar" aria-haspopup="dialog"><span data-icon-preview>${this.icon(this.nextIcon())}</span><span>${this.esc(this.t('Profielicoon kiezen'))}</span></button>`;
+ }
+ addValue(form,name){
+  return form.dataset.newIcon===undefined?name:{name,icon:Number(form.dataset.newIcon)};
  }
  trigger(){
   const family=this.family;
@@ -370,6 +397,32 @@ export class ProfileUI {
    </div>
   </div>`;
  }
+ accountOrigin(id){
+  const f=this.family;
+  if(!this.admin||this.panel.demo||!f.ha_users)return '';
+  const nl=this.panel.locale==='nl';
+  const account=id==='self'||f.ha_users[id];
+  const label=f.ha_inactive?.includes(id)?(nl?'Home Assistant · inactief':'Home Assistant · inactive')
+   :account?'Home Assistant':(nl?'Alleen NoorHub':'NoorHub only');
+  return `<span class="profile-origin" data-i18n-skip>${label}</span>`;
+ }
+ accountNotice(){
+  const f=this.family;
+  if(!this.admin||this.panel.demo||!f.ha_pending)return '';
+  const t=(nl,en)=>this.panel.locale==='nl'?nl:en;
+  const intro=f.pin_set
+   ?t('Actieve gewone gebruikers van Home Assistant krijgen automatisch een eigen profiel. Gezinsleden die je hier toevoegt, blijven in NoorHub.',
+      'Active regular Home Assistant users automatically get their own profile. Family members added here stay in NoorHub.')
+   :t('Stel een beheercode in om gewone Home Assistant-gebruikers automatisch hun eigen dashboard te geven.',
+      'Set an admin PIN to give regular Home Assistant users their own dashboard automatically.');
+  const pending=f.ha_pending.map(name=>'<bdi>'+this.esc(name)+'</bdi>').join(', ');
+  const hint=!f.pin_set?t('Gevonden in Home Assistant','Found in Home Assistant')
+   :Object.keys(f.members).length>=16?t('Alle 16 profielen zijn in gebruik. Controleer de koppelingen onder Profiel beheren.',
+     'All 16 profiles are in use. Check the links under Manage profile.')
+   :t('Deze naam komt al voor. Controleer het account bij Profiel beheren → Home Assistant-account en bevestig met Koppelen.',
+     'A profile already has this name. Check the account under Manage profile → Home Assistant account and confirm with Link.');
+  return `<div class="account-sync" data-i18n-skip><p class="muted">${intro}</p>${pending?`<p class="note"><strong>${pending}</strong> · ${hint}</p>`:''}</div>`;
+ }
  accountField(id){
   const f=this.family,h=this.esc,t=s=>h(this.t(s));
   if(!this.admin||this.panel.demo||!f.pin_set||!f.ha_users||id==='self'||f.admins?.includes(id))return '';
@@ -393,13 +446,14 @@ export class ProfileUI {
    try{
     const {accounts}=await p._hass.callWS({type:'noorhub/profile_accounts'});
     if(!block.isConnected||!this.admin)return;
+    const label=(id,name)=>Object.entries(accounts).some(([key,other])=>key!==id&&name===other)?name+' · '+id.slice(-6):name;
     if(linked){
-     select.replaceChildren(new Option(accounts[linked]||this.t('niet beschikbaar'),linked));
+     select.replaceChildren(new Option(label(linked,accounts[linked])||this.t('niet beschikbaar'),linked));
     }else{
      const used=new Set(Object.values(this.family.ha_users));
      const choices=Object.entries(accounts).filter(([id])=>!used.has(id));
      select.replaceChildren(new Option(this.t('Niet toegewezen'),''),...choices.map(([id,name])=>
-       new Option(choices.some(([key,label])=>key!==id&&name===label)?name+' · '+id.slice(-6):name,id)));
+       new Option(label(id,name),id)));
      select.disabled=!choices.length;
      save.disabled=true;
      if(!choices.length)status.textContent=this.t('Geen beschikbare Home Assistant-accounts.');
@@ -442,6 +496,93 @@ export class ProfileUI {
    return this.panel.button(family.pin_set?'Beheer ontgrendelen':'Beheercode instellen','profile_unlock','','small');
   return '';
  }
+ competitionResetButton(){
+  if(!this.panel.data?.household?.competition||!this.admin||!this.panel.enabled(25))return '';
+  return `<button type="button" class="btn small danger" data-action="family_competition_reset" aria-haspopup="dialog">${this.esc(this.t('Gezinscompetitie resetten'))}</button>`;
+ }
+ resetCompetition(){
+  if(!this.competitionResetButton()||this.panel.busy)return;
+  this.close();
+  const p=this.panel,owner=this.family.active,round=this.family.competition_round??0;
+  const dialog=this.dialog=document.createElement('dialog'),h=k=>this.esc(this.t(k));
+  dialog.className='profile-dialog competition-reset';
+  dialog.setAttribute('aria-labelledby','reset-title');
+  dialog.setAttribute('aria-describedby','reset-warning reset-keep');
+  dialog.innerHTML=`<h2 id="reset-title">${h('Gezinscompetitie resetten')}</h2>
+   <p id="reset-warning">${h('Je wist definitief de competitiepunten en activiteiten van alle gezinsleden. Dit geldt voor de dag-, week-, maand- en totaalstand.')}</p>
+   <p id="reset-keep">${h('Profielen, persoonlijke voortgang, doelen en de aparte quizstand blijven behouden.')}</p>
+   <footer><button type="button" class="btn" data-cancel autofocus>${h('Annuleren')}</button>
+    <button type="button" class="btn" data-confirm>${h('Punten wissen')}</button></footer>`;
+  dialog.oncancel=e=>{e.preventDefault();this.close();};
+  dialog.querySelector('[data-cancel]').onclick=()=>this.close();
+  dialog.querySelector('[data-confirm]').onclick=async()=>{
+   if(p.busy||this.dialog!==dialog)return;
+   this.close();
+   if(!this.competitionResetButton()||owner!==this.family.active)return p.toast('Alleen een beheerder kan dit aanpassen',true);
+   if(round!==(this.family.competition_round??0))return p.toast('De gezinscompetitie is opnieuw gestart. Vernieuw het scherm.',true);
+   p.cancelRead?.();
+   if(await p.change('family_competition_reset',{confirm:true,round}))p.toast('De gezinscompetitie is opnieuw gestart. Iedereen staat op nul.');
+  };
+  p.shadowRoot.append(dialog);dialog.showModal();
+ }
+ recoveryButton(){
+  const state=this.family?.pin_recovery;
+  if(this.panel.demo||!state||this.family.active!=='self')return '';
+  return this.panel.button(this.t(state==='ready'?'Nieuwe beheercode instellen':'Beheercode vergeten?'),'profile_recovery','','small');
+ }
+ recovery(){
+  const p=this.panel,state=this.family?.pin_recovery;
+  if(!this.recoveryButton())return;
+  this.close();
+  const dialog=this.dialog=document.createElement('dialog'),h=k=>this.esc(this.t(k));
+  const ready=state==='ready',waiting=state==='waiting';
+  const url=location.origin+location.pathname;
+  dialog.className='profile-dialog recovery';
+  dialog.setAttribute('aria-labelledby','recovery-title');
+  dialog.innerHTML=`<header><h2 id="recovery-title">${h(ready?'Nieuwe beheercode instellen':'Beheercode vergeten?')}</h2>
+    <button type="button" class="close" aria-label="${h('Sluiten')}">×</button></header>
+   <form autocomplete="off">
+    ${ready?`<p>${h('Gebruik 6 tot 12 cijfers')} · ${h('Na het opslaan wordt het beheer op alle apparaten vergrendeld.')}</p>
+      <label class="field">${h('Nieuwe beheercode')}<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" required autocomplete="new-password"></label>
+      <label class="field">${h('Herhaal beheercode')}<input type="password" name="repeat" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" required autocomplete="new-password"></label>`
+     :waiting?`<p>${h('Open dit adres in een nieuw privévenster en meld je binnen 10 minuten aan met de gebruikersnaam en het wachtwoord van de Home Assistant-eigenaar.')}</p>
+      <code class="recovery-url" dir="ltr">${this.esc(url)}</code>
+      <p>${h('Kies in dat venster het hoofdprofiel en ga naar Instellingen → Gezinsprofielen → Nieuwe beheercode instellen.')}</p>`
+     :`<p>${h('Alleen de eigenaar van Home Assistant kan na een nieuwe aanmelding de beheercode vervangen. De huidige code blijft geldig totdat je de nieuwe opslaat.')}</p>`}
+    <p role="alert"></p>
+    <footer><button type="button" class="btn" data-cancel>${h(state==='start'?'Annuleren':'Herstel annuleren')}</button>
+     <button type="submit" class="btn primary">${h(ready?'Opslaan':waiting?'Sluiten':'Herstel starten')}</button></footer>
+   </form>`;
+  const close=()=>this.close(),form=dialog.querySelector('form');
+  const send=async value=>{
+   if(p.busy||this.dialog!==dialog)return;
+   if(this.family.pin_recovery!==state){close();p.toast('Herstel niet beschikbaar. Start opnieuw via Beheercode vergeten.',true);return;}
+   const ok=await p.change('profile_recovery',value);
+   if(this.dialog!==dialog)return;
+   if(!ok){dialog.querySelector('[role=alert]').textContent=p.shadowRoot.querySelector('#toast').textContent;return;}
+   close();
+   if(value.op==='begin')this.recovery();
+   if(value.op==='replace')p.toast('Beheercode gewijzigd. Ontgrendel het beheer met je nieuwe code.');
+  };
+  dialog.querySelector('.close').onclick=close;
+  dialog.oncancel=event=>{event.preventDefault();close();};
+  dialog.querySelector('[data-cancel]').onclick=()=>state==='start'?close():send({op:'cancel'});
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(waiting){close();return;}
+   if(!ready){send({op:'begin'});return;}
+   const {pin,repeat}=form.elements;
+   if(pin.value!==repeat.value){
+    dialog.querySelector('[role=alert]').textContent=this.t('De codes verschillen');
+    repeat.value='';repeat.focus();return;
+   }
+   const code=pin.value;
+   form.reset();
+   send({op:'replace',code});
+  };
+  p.shadowRoot.append(dialog);dialog.showModal();
+  form.elements.pin?.focus();
+ }
  unlock(){
   const p=this.panel;
   if(p.demo)return p.change('profile_unlock',null);
@@ -453,8 +594,10 @@ export class ProfileUI {
    <p>${h('Gebruik 6 tot 12 cijfers')} · ${h('Beheer vergrendelt na 10 minuten of bij een profielwissel.')}</p>
    <label class="field">${h('Beheercode')}<input type="password" inputmode="numeric" name="pin" autocomplete="off" required pattern="[0-9]{6,12}" maxlength="12"></label>
    ${create?`<label class="field">${h('Herhaal beheercode')}<input type="password" name="repeat" inputmode="numeric" autocomplete="off" required maxlength="12"></label>`:''}
-   <p role="alert"></p><footer><button type="button" class="btn">${h('Annuleren')}</button><button type="submit" class="btn primary">${h(create?'Opslaan':'Beheer ontgrendelen')}</button></footer></form>`;
-  dialog.querySelector('button').onclick=()=>this.close();
+   <p role="alert"></p><footer><button type="button" class="btn">${h('Annuleren')}</button><button type="submit" class="btn primary">${h(create?'Opslaan':'Beheer ontgrendelen')}</button></footer></form>
+   ${create?'':this.recoveryButton()}`;
+  dialog.querySelector('footer button').onclick=()=>this.close();
+  dialog.oncancel=event=>{event.preventDefault();this.close();};
   dialog.querySelector('form').onsubmit=async e=>{
    e.preventDefault();if(p.busy)return;
    const f=e.target.elements,code=f.pin.value;
@@ -825,14 +968,18 @@ export class ProfileUI {
   this.cancelSort?.();this.cancelSort=null;
   this.dialog?.close();this.dialog?.remove();this.dialog=null;
  }
- show(kind,id){
+ show(kind,id,source){
   this.close();
   const panel=this.panel,family=this.family;
   if(!family)return;
+  const creating=kind==='profile_new_avatar';
+  const form=creating?source?.closest('.family-create')?.querySelector('[data-family-add]'):null;
+  if(creating&&(!form||!this.admin||!family.pin_set))return;
+  if(kind==='profile_avatar'&&(!Object.hasOwn(family.members,id)||(!this.admin&&id!==family.active)))return;
   const dialog=this.dialog=document.createElement('dialog');
   dialog.className='profile-dialog';
   dialog.setAttribute('aria-labelledby','profile-dialog-title');
-  const title={profile_avatar:'Profielicoon kiezen',profile_switch:'Profiel wisselen',profile_overview:'Overzicht aanpassen'}[kind];
+  const title={profile_avatar:'Profielicoon kiezen',profile_new_avatar:'Profielicoon kiezen',profile_switch:'Profiel wisselen',profile_overview:'Overzicht aanpassen'}[kind];
   const text=key=>this.esc(this.t(key));
   dialog.innerHTML=`<header><h2 id="profile-dialog-title">${text(title)}</h2><button class="close" type="button" aria-label="${text('Sluiten')}">×</button></header>`;
   dialog.querySelector('.close').onclick=()=>this.close();
@@ -854,12 +1001,20 @@ export class ProfileUI {
     panel.shadowRoot.querySelector('[data-family-settings]')?.scrollIntoView({block:'center'});
    };
    dialog.querySelector('[data-edit-avatar]').onclick=()=>this.show('profile_avatar',family.active);
-  }else if(kind==='profile_avatar'){
+  }else if(kind==='profile_avatar'||creating){
    dialog.classList.add('avatar-picker');
-   const taken=Object.entries(family.avatars||{}).filter(([key])=>key!==id).map(([,n])=>n);
-   add(`<p><bdi>${this.esc(this.name(id))}</bdi></p><div class="profile-icons">${symbols.map(([label],n)=>`<button type="button" data-icon="${n}" aria-pressed="${family.avatars?.[id]===n}" aria-label="${text(label)}" title="${text(label)}" ${taken.includes(n)?'disabled':''}>${this.icon(n)}</button>`).join('')}</div>`);
+   const taken=Object.entries(family.avatars||{}).filter(([key])=>creating||key!==id).map(([,n])=>n);
+   const current=creating?Number(form.dataset.newIcon??this.nextIcon()):family.avatars?.[id];
+   const name=creating?form.elements.name.value.trim()||this.t('Nieuw gezinslid'):this.name(id);
+   add(`<p><bdi>${this.esc(name)}</bdi></p><div class="profile-icons">${symbols.map(([label],n)=>`<button type="button" data-icon="${n}" aria-pressed="${current===n}" aria-label="${text(label)}" title="${text(label)}" ${taken.includes(n)?'disabled':''}>${this.icon(n)}</button>`).join('')}</div>`);
    for(const button of dialog.querySelectorAll('[data-icon]'))button.onclick=async()=>{
-    if(panel.busy)return;
+    if(panel.busy||button.disabled)return;
+    if(creating){
+     if(!form.isConnected)return this.close();
+     form.dataset.newIcon=button.dataset.icon;
+     source.querySelector('[data-icon-preview]').innerHTML=this.icon(Number(button.dataset.icon));
+     this.close();form.elements.name.focus({preventScroll:true});return;
+    }
     if(await panel.change('family_avatar',{member:id,icon:Number(button.dataset.icon)}))this.close();
    };
   }else{

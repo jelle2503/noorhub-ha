@@ -59,9 +59,13 @@ class Runtime:
         self.quran_requests={}
         self.suhoor_voice={}
         self.families={}
+        self.ha_directory = None
+        self._account_retry = None
         self.house_profile=None
         self.profile_lock=asyncio.Lock()
         self.profile_sessions={}
+        self.live_quizzes={}
+        self.pin_recovery=None
         self.verse_wakes={}
         self.wake_recordings={}
         self.ledger={}
@@ -134,9 +138,6 @@ class Runtime:
         self.previous_access = has_previous_access(data)
         if self.house_profile:
             self.primary_account = self.house_profile.partition("/")[0]
-        elif getattr(self.hass, "auth", None):
-            users = await self.hass.auth.async_get_users()
-            self.primary_account = next((u.id for u in users if u.is_owner), None)
         self.wake_recordings=data.get("wake_recordings",{})
         try:
             await self.hass.async_add_executor_job(voice.clean_unused,self.hass.config.media_dirs,self.suhoor_voice,list(self.wake_recordings.values()))
@@ -259,6 +260,7 @@ class Runtime:
         self.cancel.append(async_track_time_interval(self.hass,self.refresh_system,timedelta(seconds=60)))
 
         self.cancel.append(self.hass.bus.async_listen("entity_registry_updated", self.speaker_registry_changed))
+        await self.start_account_sync()
         await self.save()
         self.watch_tv()
         self.cancel.append(async_track_time_interval(self.hass,self.refresh,timedelta(minutes=15)))
@@ -272,7 +274,46 @@ class Runtime:
         self.started=dt_util.now()
         await self.screen_time.start()
         self.running=True
+        # A browser's HA websocket can survive a reload of just NoorHub.
+        # Its existing subscription must recheck the new runtime once ready.
+        if self.ha_directory is not None:
+            self.hass.bus.async_fire("noorhub_family_changed")
         self.hass.async_create_background_task(self.refresh(),"noorhub initial calendar")
+
+    async def start_account_sync(self):
+        """Listen before reading the initial directory so setup cannot miss a change."""
+        if not getattr(self.hass, "auth", None):
+            return
+        for event in ("user_added", "user_updated", "user_removed"):
+            self.cancel.append(self.hass.bus.async_listen(event, self.sync_accounts))
+        self.cancel.append(async_track_time_interval(self.hass, self.sync_accounts, timedelta(hours=24)))
+        await self.sync_accounts()
+
+    def _cancel_account_retry(self):
+        if getattr(self, "_account_retry", None) is not None:
+            self._account_retry.cancel()
+            self._account_retry = None
+
+    @callback
+    def _retry_accounts(self):
+        self._account_retry = None
+        if not self.closed:
+            self.hass.async_create_task(self.sync_accounts(retry=True))
+
+    async def sync_accounts(self, trigger=None, *, retry=False):
+        # A bus event or daily timer is only a signal. Never trust a name, role
+        # or account ID supplied in the event when granting profile access.
+        if not getattr(self.hass, "auth", None) or self.closed:
+            return
+        try:
+            await access.sync_accounts(self)
+        except Exception:
+            _LOGGER.exception("Synchronisatie van gezinsprofielen mislukt")
+            # One retry after a transient fault, never a recurring polling loop.
+            if not self.closed and not retry and getattr(self, "_account_retry", None) is None:
+                self._account_retry = asyncio.get_running_loop().call_later(60, self._retry_accounts)
+        else:
+            self._cancel_account_retry()
 
     async def speaker_registry_changed(self, event):
         change = event.data
@@ -305,6 +346,10 @@ class Runtime:
     async def close(self):
         self.closed=True
         self.running=False
+        self._cancel_account_retry()
+        for room in self.live_quizzes.values():
+            room.dispose()
+        self.live_quizzes.clear()
         self._watch_prayers([])
         if getattr(self,"_prayer_timer",None): self._prayer_timer.cancel()
         for cancel in self.cancel: cancel()
@@ -892,7 +937,7 @@ class Runtime:
                     # Apply only explicit household changes to the common configuration.
                     shared = {k:v for k,v in patch.items() if not household.personal_key(k)}
                     if "modules" in patch:
-                        fixed = {20, 25, 28}
+                        fixed = household.SHARED_MODULES
                         shared["modules"] = sorted(set(old["modules"]) - fixed | set(scoped["modules"]) & fixed)
                     settings = validate_settings(self.settings_for_storage(), shared, self.catalog())
                     if 15 not in scoped["modules"]:
@@ -1101,7 +1146,7 @@ class Runtime:
                 self.house_profile = previous
                 raise
             self.families,self.settings=families,settings
-            if action in ("family_add","family_name","family_competition","family_score","family_avatar","family_overview",
+            if action in ("family_add","family_name","family_competition","family_competition_reset","family_score","family_avatar","family_overview",
                           "family_learning","family_challenge","family_week_goal"):
                 self.hass.bus.async_fire("noorhub_family_changed")
 

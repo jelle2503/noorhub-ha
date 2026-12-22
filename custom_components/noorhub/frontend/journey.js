@@ -201,11 +201,11 @@ const css=`
  .jq-fan-amount b{font-size:40px}
 }
 @media(pointer:coarse){.jq .jq-fan-rate select,.jq .jq-fan input[type=range],.jq-fan .btn{min-height:44px}}
-.jq-intro{isolation:isolate;position:relative;overflow:hidden;padding:22px;border-radius:17px;background:linear-gradient(112deg,var(--nh-sidebar),var(--nh-primary));color:white}
-.jq-intro::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#00132755,#00132720)}
+.jq-intro{isolation:isolate;position:relative;overflow:hidden;padding:22px;border-radius:17px;background:linear-gradient(112deg,var(--nh-scene-shade),var(--nh-scene-bg));color:white}
+.jq-intro::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--nh-scene-shadow),transparent);opacity:.28}
 .jq-intro h3{font-size:clamp(22px,6.6cqw,31px);color:inherit;letter-spacing:-.6px;max-width:68%;margin:7px 0}
-.jq-intro p{font-size:14px;max-width:65%;line-height:1.55;color:#f0f6ff}
-.jq-intro small{color:#ffdc91;letter-spacing:1.6px;font-size:11px;text-transform:uppercase;font-weight:700}
+.jq-intro p{font-size:14px;max-width:65%;line-height:1.55;color:var(--nh-scene-muted)}
+.jq-intro small{color:var(--nh-scene-accent);letter-spacing:1.6px;font-size:11px;text-transform:uppercase;font-weight:700}
 .jq-intro svg{width:37%;height:100%;position:absolute;right:0;bottom:0;opacity:.94;z-index:-1}
 .jq-row,.jq-actions,.jq-step{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.jq-row{justify-content:space-between}
 .jq .btn{min-height:40px;padding:8px 13px;border-radius:11px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
@@ -225,7 +225,7 @@ const css=`
 .jq-marks .earned{background:var(--nh-card-note);border-color:var(--g);color:var(--nh-card-note-text)}
 .jq summary{cursor:pointer;line-height:2;font-weight:600}.jq details[open] summary{margin-bottom:10px}
 .jq-dialog{padding:0;max-width:none;width:min(760px,96vw);max-height:93dvh;background:var(--nh-card);color:var(--nh-card-text);border:1px solid var(--nh-card-line);border-radius:22px;overscroll-behavior:contain}
-.jq-dialog::backdrop{background:#031321bc;backdrop-filter:blur(4px)}
+.jq-dialog::backdrop{background:var(--nh-scrim,#031321bc);backdrop-filter:blur(4px)}
 .jq-dialog .jq{padding:0 clamp(14px,4vw,27px) 25px;gap:18px}
 .jq-head{position:sticky;z-index:3;top:0;padding:16px 0 11px;background:var(--nh-card);border-bottom:1px solid var(--nh-card-line)}
 .jq-head strong{display:block;font-size:1.13rem}.jq-head>div{flex:1;min-width:0;overflow-wrap:anywhere}.jq-dialog form{display:grid;gap:15px;margin:0}
@@ -240,21 +240,21 @@ const css=`
 .jq-reader-footer small{display:block}.jq-read.is-playing{background:var(--nh-card-note);border-radius:10px;padding:14px}
 .jq .jq-split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jq .jq-split .btn{padding:15px 9px}
 .jq .jq-medal{text-align:center;padding:30px 12px;place-items:center;display:grid;gap:16px}
-.jq-medal svg{width:min(55vw,245px);color:#e7bc70;animation:j-rise .8s ease-out both}
-.jq-khatm{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 30%,var(--nh-primary),var(--nh-sidebar));color:#fff}
-.jq-khatm .jq{min-height:95dvh;color:white;align-content:center}.jq-khatm .jq-head{position:static;background:none}.jq-khatm .jq small{color:#f9db98}.jq-khatm .btn{background:var(--nh-card);color:var(--nh-card-text)}
+.jq-medal svg{width:min(55vw,245px);color:var(--nh-scene-accent);animation:j-rise .8s ease-out both}
+.jq-khatm{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 30%,var(--nh-scene-bg),var(--nh-scene-shade));color:#fff}
+.jq-khatm .jq{min-height:95dvh;color:white;align-content:center}.jq-khatm .jq-head{position:static;background:none}.jq-khatm .jq small{color:var(--nh-scene-accent)}.jq-khatm .btn{background:var(--nh-card);color:var(--nh-card-text)}
 .jq-khatm h2{color:white;font-size:clamp(30px,5vw,68px);margin:0}.jq-khatm svg{animation:j-rise 1s ease-out both,j-star 3s ease-in-out 2}
 @keyframes j-rise{from{transform:translateY(15px) scale(.8);opacity:0}}
-@keyframes j-star{50%{filter:drop-shadow(0 0 18px #f4cd7b88)}}
+@keyframes j-star{50%{filter:drop-shadow(0 0 18px var(--nh-scene-glow))}}
 @media(prefers-reduced-motion:reduce){.jq-medal svg,.jq-khatm svg{animation:none}}
 @container(max-width:360px){.jq-intro{padding:16px}.jq-intro h3{max-width:80%}.jq-intro svg{width:32%}.jq-actions .btn{flex:auto}.jq-field{font-size:13px}.jq-slot{gap:7px}}
 `;
-const artwork=`<svg viewBox="0 0 190 190" aria-hidden="true" fill="none" stroke="#f4d293" stroke-linecap="round" stroke-linejoin="round">
+const artwork=`<svg viewBox="0 0 190 190" aria-hidden="true" fill="none" stroke="var(--nh-scene-accent)" stroke-linecap="round" stroke-linejoin="round">
  <path d="M24 188V84Q24 38 95 8Q166 38 166 84V188M30 188V86Q30 42 95 15Q160 42 160 86V188" opacity=".53"/>
- <g stroke-width="1.5"><path d="M99 35a20 20 0 1 0 19 29A21 21 0 0 1 99 35Z" fill="#ffdc8a"/>
+ <g stroke-width="1.5"><path d="M99 35a20 20 0 1 0 19 29A21 21 0 0 1 99 35Z" fill="var(--nh-scene-glow)"/>
  <path d="m122 36 2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM56 77v14m-7-7h14m79-12v10m-5-5h10M69 51v5m-2-2h4"/>
  <path d="m48 152 94 23m-94 0 94-23M29 139l66 18 66-18" stroke-width="4"/>
- <path d="M95 151q-26-19-55-20l-5-31q35 4 60 22 25-18 60-22l-5 31q-29 1-55 20Z" fill="#ffd88b26" stroke-width="2"/>
+ <path d="M95 151q-26-19-55-20l-5-31q35 4 60 22 25-18 60-22l-5 31q-29 1-55 20Z" fill="var(--nh-scene-accent)" fill-opacity=".15" stroke-width="2"/>
  <path d="M95 122v29m-49-39 34 12m-32-3 32 12m64-21-34 12m32-3-32 12"/></g></svg>`;
 
 export class QuranJourney{

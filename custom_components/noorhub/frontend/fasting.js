@@ -138,11 +138,11 @@ export class FastingPlanner {
  }
  static css=`
 .sf-planner{
- --sky:color-mix(in srgb,var(--nh-primary) 44%,#04101b);
- --deep:color-mix(in srgb,var(--nh-primary) 27%,#030f19);
- --haze:color-mix(in srgb,var(--nh-primary) 68%,#9fb5a4);
- --shade:color-mix(in srgb,var(--nh-primary) 35%,#040916);
- --gold:color-mix(in srgb,var(--nh-accent) 60%,#ffda8b);
+ --sky:var(--nh-scene-bg);
+ --deep:var(--nh-scene-shade);
+ --haze:var(--nh-scene-ridge);
+ --shade:var(--nh-scene-shadow);
+ --gold:var(--nh-scene-accent);
  --glow:color-mix(in srgb,var(--gold) 46%,#fff5d5);
  --apricot:color-mix(in srgb,var(--gold) 52%,#ffa56f);
  --star:#fff8e9;container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;

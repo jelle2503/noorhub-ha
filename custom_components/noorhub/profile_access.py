@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import re
 import secrets
+from datetime import datetime, timezone
 from time import monotonic
 
 from . import household
@@ -14,9 +15,9 @@ from .multiroom import visible_targets
 
 LOCKED = "Alleen een beheerder kan dit aanpassen"
 ASSIGN = "Laat een beheerder eerst een persoonlijke speaker toewijzen"
-HOME_MODULES = {1, 2, 3, 5, 10, 11, 13, 14, 15, 20, 25, 28}
-# Control Center is permanent. Competition and screen-time policy are household-wide.
-SWITCHABLE = {row[0] for row in MODULES} - {20, 25, 28}
+HOME_MODULES = {1, 2, 3, 5, 10, 11, 13, 14, 15, 17, 20, 25, 28}
+# The wall, Control Center, competition and screen-time policy are household-wide.
+SWITCHABLE = {row[0] for row in MODULES} - household.SHARED_MODULES
 WAKE = {"suhoor", "tahajjud", "fast_alarm"}
 PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "card_motion", "wall_layout", "iqama_visible", "modules"}
 ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
@@ -50,13 +51,120 @@ def paired(rt, user_id):
 
 def eligible_login(rt, user):
     from .wall import eligible
-    return (eligible(user) and not user.is_owner and user.id != rt.wall.user_id
+    return (eligible(user) and not user.is_owner
             and not any(p.get("user") == user.id for p in rt.kids.profiles.values()))
+
+
+def _account_name(user):
+    name = " ".join((user.name or "").split())
+    return name[:household.MAX_NAME].rstrip() or "Home Assistant"
+
+
+def _sync_family(rt, account, owner_name, directory, known_ids):
+    """Match by HA ID only. A matching local name never confers access."""
+    family = dict(rt.families.get(account, {}))
+    # Scores, learning history and alarm settings can be large. Do not copy them
+    # on every directory refresh or modify them when reconciling identities.
+    for key in ("members", "ha_users", "ha_names"):
+        if key in family:
+            family[key] = dict(family[key])
+    members = family.get("members", {})
+    links = family.get("ha_users", {})
+    tracked = family.get("ha_names", {})
+    for member, uid in list(links.items()):
+        if uid not in known_ids:
+            # A removed login leaves a local profile. Keep suspended logins reserved.
+            del links[member]
+            tracked.pop(member, None)
+
+    names = {household.BASE: family.get("name", "Mijn profiel"), **members}
+    used = {name.casefold() for name in names.values()}
+    for member, current_name in names.items():
+        if member == household.BASE:
+            desired = owner_name
+            if "name" in family and member not in tracked:
+                continue
+        else:
+            desired = directory.get(links.get(member))
+            if member not in tracked:
+                continue
+        if not desired or desired == current_name or desired.casefold() in used - {current_name.casefold()}:
+            continue
+        used.discard(current_name.casefold())
+        used.add(desired.casefold())
+        if member == household.BASE:
+            family["name"] = desired
+        else:
+            members[member] = desired
+        family.setdefault("ha_names", {})[member] = desired
+
+    if not family.get("pin"):
+        return family
+    excluded = set(family.get("ha_excluded", []))
+    local_names = {name.casefold() for key, name in members.items() if key not in links}
+    for uid, name in directory.items():
+        if uid in excluded or paired(rt, uid) or name.casefold() in local_names:
+            continue
+        if len(family.get("members", {})) >= household.MAX_PROFILES - 1:
+            break
+        # Two separate logins may have identical display names. Keep both distinct.
+        label = name
+        index = 1
+        while label.casefold() in used:
+            index += 1
+            suffix = f" ({index})"
+            label = name[:household.MAX_NAME - len(suffix)].rstrip() + suffix
+        member = household.add_member(family, label)
+        used.add(label.casefold())
+        family.setdefault("ha_users", {})[member] = uid
+        family.setdefault("ha_names", {})[member] = label
+    if len(family.get("members", {})) != len(rt.families.get(account, {}).get("members", {})):
+        family["setups"] = dict(family.get("setups", {}))
+        household.initialise(family, rt.settings)
+    return family
+
+
+async def sync_accounts(rt):
+    """Read the HA directory under the same lock as profile creation and unlinking."""
+    async with rt.lock:
+        if rt.closed:
+            return
+        users = await rt.hass.auth.async_get_users()
+        if rt.closed:
+            return
+        if not rt.house_profile:
+            rt.primary_account = next((user.id for user in users if user.is_owner), None)
+        directory = {u.id: _account_name(u) for u in users if eligible_login(rt, u)}
+        previous = getattr(rt, "ha_directory", None)
+        rt.ha_directory = directory
+        account = (rt.house_profile or getattr(rt, "primary_account", None) or "").partition("/")[0]
+        admin = next((u for u in users if u.id == account and u.is_active and u.is_admin
+                      and not u.system_generated), None)
+        if not admin:
+            return
+        original = rt.families.get(account, {})
+        family = _sync_family(rt, account, _account_name(admin), directory, {u.id for u in users})
+        if family != original:
+            families = {**rt.families, account: family}
+            old_anchor = rt.house_profile
+            if not old_anchor and family.get("members"):
+                rt.house_profile = account
+            try:
+                await rt.save(families=families)
+            except BaseException:
+                rt.house_profile = old_anchor
+                raise
+            rt.families = families
+        if rt.running and not rt.closed and (previous != directory or family != original):
+            rt.hass.bus.async_fire("noorhub_family_changed")
 
 
 def linked_profile(rt, user):
     """Recheck the stored binding on every request. Never accept an account from the client."""
     if user.is_admin or not paired(rt, user.id) or not eligible_login(rt, user):
+        return None
+    directory = getattr(rt, "ha_directory", None)
+    if directory is not None and user.id not in directory:
         return None
     matches = [(account, member) for account, family in rt.families.items()
                for member, uid in family.get("ha_users", {}).items() if uid == user.id]
@@ -88,7 +196,7 @@ async def account_choices(rt, connection):
     if not family.get("pin"):
         raise ValueError(LOCKED)
     own = set(family.get("ha_users", {}).values())
-    return {user.id: user.name for user in users
+    return {user.id: _account_name(user) for user in users
             if eligible_login(rt, user) and (user.id in own or not paired(rt, user.id))}
 
 
@@ -227,6 +335,8 @@ def snapshot(rt, connection, member):
     speaker = assignment(rt, user)
     info.update(admin=admin, can_unlock=not linked and role(family, member), pin_set=bool(family.get("pin")),
                 wake_speaker=speaker, home_modules=sorted(locked_modules(family, member)))
+    if recovery := recovery_state(rt, connection, member):
+        info["pin_recovery"] = recovery
     if getattr(rt, "screen_time", None):
         from homeassistant.util import dt as dt_util
         devices = rt.screen_time.devices(result["catalog"]["tvs"])
@@ -253,6 +363,12 @@ def snapshot(rt, connection, member):
                     ha_users=dict(family.get("ha_users", {})),
                     module_permissions=family.get("module_permissions", {}),
                     switchable_modules=sorted(SWITCHABLE), default_switches=sorted(SWITCHABLE - HOME_MODULES))
+        directory = getattr(rt, "ha_directory", None)
+        anchor = (getattr(rt, "house_profile", None) or getattr(rt, "primary_account", None) or "").partition("/")[0]
+        if directory is not None and account == anchor:
+            info["ha_pending"] = [name for uid, name in directory.items()
+                                  if not paired(rt, uid) and uid not in family.get("ha_excluded", [])]
+            info["ha_inactive"] = [key for key, uid in info["ha_users"].items() if uid not in directory]
     else:
         result["release_notice"] = release_notice(result.get("system", {}))
         result.update(log=[], system={}, tv_results={}, adhan_entities=[], adhan_catalog=[])
@@ -283,6 +399,70 @@ def snapshot(rt, connection, member):
 
 def digest(pin, salt):
     return hashlib.pbkdf2_hmac("sha256", pin.encode(), bytes.fromhex(salt), 600_000).hex()
+
+
+def recovery_state(rt, connection, member):
+    """Only a new, interactive owner login may replace the existing household PIN."""
+    user = connection.user
+    pin = rt.families.get(user.id, {}).get("pin")
+    if (member != "self" or not pin or not user.is_owner or not user.is_admin
+            or not getattr(user, "is_active", False) or getattr(user, "system_generated", False)
+            or current(rt, connection) != "self" or not rt.running or rt.closed
+            or (rt.house_profile and not household.selected_member(user.id, rt.house_profile))):
+        return None
+    # HA keeps this server-side. Ignore client dates, role flags and token IDs.
+    token_id = getattr(connection, "refresh_token_id", None)
+    token = user.refresh_tokens.get(token_id)
+    if not token or token.user is not user or token.token_type != "normal":
+        return None
+    request = getattr(rt, "pin_recovery", None)
+    if (not request or request["account"] != user.id or request["salt"] != pin["salt"]
+            or monotonic() >= request["expires"]):
+        return "start"
+    # Renewing the access token or reconnecting a WebSocket reuses the same
+    # refresh token. Neither that nor a trusted-network login proves identity.
+    credential = token.credential
+    if (token_id not in request["existing"] and credential and credential.auth_provider_type == "homeassistant"
+            and any(c.id == credential.id for c in user.credentials)
+            and request["started"] < token.created_at <= datetime.now(timezone.utc)):
+        return "ready"
+    return "waiting"
+
+
+async def recover_pin(rt, connection, member, value):
+    """Keep the original PIN in force until the replacement has been saved."""
+    async with rt.lock:
+        state = recovery_state(rt, connection, member)
+        if not state or not isinstance(value, dict):
+            raise ValueError(LOCKED)
+        account = connection.user.id
+        family = rt.families[account]
+        if value == {"op": "begin"} and state == "start":
+            rt.pin_recovery = {"account": account, "salt": family["pin"]["salt"],
+                               "existing": frozenset(connection.user.refresh_tokens),
+                               "started": datetime.now(timezone.utc), "expires": monotonic() + 600}
+            return
+        if value == {"op": "cancel"} and state in ("waiting", "ready"):
+            rt.pin_recovery = None
+            return
+        if state != "ready" or set(value) != {"op", "code"} or value["op"] != "replace":
+            raise ValueError("Herstel niet beschikbaar. Start opnieuw via Beheercode vergeten.")
+        code = value["code"]
+        if not isinstance(code, str) or not re.fullmatch(r"[0-9]{6,12}", code):
+            raise ValueError("Gebruik 6 tot 12 cijfers")
+        salt = secrets.token_hex(16)
+        hashed = await asyncio.to_thread(digest, code, salt)
+        if recovery_state(rt, connection, member) != "ready":
+            raise ValueError(LOCKED)
+        families = {**rt.families, account: {**family, "pin": {"hash": hashed, "salt": salt}}}
+        await rt.save(families=families)
+        rt.families = families
+        rt.pin_recovery = None
+        rt.pin_failures = rt.pin_retry = 0
+        for state in rt.profile_sessions.values():
+            if state["connection"].user.id == account:
+                state["grant"] = None
+        rt.hass.bus.async_fire("noorhub_family_changed")
 
 
 async def unlock(rt, connection, member, code):
@@ -336,8 +516,14 @@ async def manage(rt, connection, value):
                 if target in links or paired(rt, uid) or uid not in await account_choices(rt, connection):
                     raise ValueError("Dit Home Assistant-account is niet beschikbaar.")
                 links[target] = uid
+                if uid in family.get("ha_excluded", []):
+                    family["ha_excluded"].remove(uid)
             else:
-                links.pop(target, None)
+                previous_uid = links.pop(target, None)
+                if previous_uid:
+                    # Explicit revocation survives all later refreshes and restarts.
+                    family["ha_excluded"] = sorted({*family.get("ha_excluded", []), previous_uid})
+                    family.get("ha_names", {}).pop(target, None)
         elif "plus" in value:
             if value["plus"] is not True or rt.license_info()["plan"] != "plus":
                 raise ValueError(LOCKED)
@@ -400,6 +586,10 @@ def check(rt, connection, member, action, value):
         return
     if connection.user.is_admin and member != current(rt, connection):
         raise ValueError("Kies eerst je profiel in de zijbalk")
+    if action == "profile_recovery":
+        if not recovery_state(rt, connection, member):
+            raise ValueError(LOCKED)
+        return
     if action in ("profile_unlock", "profile_lock") or action in PERSONAL:
         return
     if action=="family_challenge" and isinstance(value,dict) and value.get("op") in ("log","night"):

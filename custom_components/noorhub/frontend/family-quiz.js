@@ -2,7 +2,8 @@ import {ProfileUI} from './profiles.js';
 // Only anonymous turn points and selected profile IDs are submitted. Names and typed answers stay here.
 (()=>{
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const topics={mix:'Van alles',faith:'Koran',stories:'Profeten',worship:'Aanbidding',sunnah:'Hadieth'};
+const topics={mix:'Van alles',faith:'Koran',stories:'Profeten',worship:'Aanbidding',sunnah:'Hadieth',companions:'Metgezellen',sierah:'Sierah',history:'Geschiedenis',arabic:'Arabisch'};
+const levels={0:'Alle niveaus',1:'Basis',2:'Verdieping',3:'Uitdaging'};
 const types={choice:'Kies één antwoord',truth:'Klopt het?',many:'Kies twee antwoorden',word:'Open vraag',talk:'Praat samen'};
 const letters='ABCD';
 const check='<path d="m5 12 4 4L19 6"/>';
@@ -21,6 +22,10 @@ const icon=(name,size=19)=>`<svg aria-hidden="true" width="${size}" height="${si
 const sparkle=(x,y,n=1)=>`<path fill="currentColor" transform="translate(${x} ${y}) scale(${n})" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>`;
 const moon='<path fill="#ffcd69" d="M39 7a25 25 0 1 0 18 36A24 24 0 0 1 39 7"/>';
 const art={
+ companions:'<circle cx="18" cy="21" r="10" fill="#db8531"/><circle cx="46" cy="21" r="10" fill="#db8531"/><path fill="#28736e" d="M2 52Q2 18 32 41Q62 18 62 52Z"/><circle cx="32" cy="30" r="10" fill="#ffcd69"/><path fill="#ea9558" d="M18 57Q19 30 46 45L48 57Z"/>',
+ sierah:'<path fill="#28736e" d="M8 53V35Q7 24 30 9Q54 24 53 35V53Z"/><path stroke="#e9a546" stroke-width="5" d="M5 53H58M30 4V12M18 49V32M30 49V32M42 49V32"/>',
+ history:'<path d="M13 14Q13 4 25 4H57Q49 8 49 17V51Q49 58 40 58H6Q13 55 13 47Z" fill="#ffcf83"/><path stroke="#995b36" stroke-width="4" d="M20 18H42M20 28H42M20 38H34M7 51H42"/>',
+ arabic:'<circle cx="32" cy="32" r="27" fill="#28736e"/><text x="32" y="42" text-anchor="middle" font-size="35" fill="#fff1d2" lang="ar">ض</text>',
  mix:moon+sparkle(45,24,1.3)+sparkle(29,36,.59)+sparkle(56,10,.5),
  faith:'<path fill="#985a39" d="M10 15 44 6l11 6v41l-35 7-10-6Z"/><path fill="#fffdf3" d="m11 14 32-6 10 5-33 6Z"/><path fill="#0b7262" d="m19 19 36-7v41l-36 7Z"/><path fill="none" stroke="#fdd37d" stroke-width="2" d="m23 22 28-5v32l-28 6Z"/><path fill="#ffcd69" d="m37 24 4 6 6 3-6 4-4 9-4-7-6-2 6-5Z"/><path fill="#dc6a4b" d="M24 13v13l3-4 4 2V12Z"/>',
  stories:'<path fill="#c15f38" d="M4 35h56L48 52H17Z"/><path d="M30 7v29" stroke="#794233" stroke-width="4"/><path fill="#28736e" d="M26 10 9 31h17Z"/><path fill="#fffdf5" d="M34 12v19h20Z"/><path fill="#ed9343" d="M32 6h17l-5 5 5 4H32Z"/><path stroke="#25879a" stroke-linecap="round" stroke-width="5" d="M5 52q6 6 13 0t14 0 14 0 13 0" fill="none"/>',
@@ -34,27 +39,27 @@ const art={
 };
 function picture(key){return `<svg aria-hidden="true" viewBox="0 0 64 64" width="50" height="50" style="color:#f39426">${art[key]}</svg>`;}
 function skyline(lit=0,total=6){
- const tower='<path fill="#115052" d="M-6 0v-55h-4v-5h4v-13l6-14 6 14v13h4v5H6V0Z"/><path stroke="#eabe72" stroke-width="3" d="M0-86v-9M-10-59h20M0-66v-6"/>';
+ const tower='<path fill="var(--nh-scene-shade,#115052)" d="M-6 0v-55h-4v-5h4v-13l6-14 6 14v13h4v5H6V0Z"/><path stroke="var(--nh-scene-accent,#eabe72)" stroke-width="3" d="M0-86v-9M-10-59h20M0-66v-6"/>';
  const arch='<path d="M0 0V-11Q0-17 6-21Q12-17 12-11V0Z"/>';
  if(total>18){lit=lit===total?18:Math.max(1,Math.floor(lit*18/total));total=18;}
  const scale=Math.min(1,10/total);
- const windows=Array.from({length:total},(_,i)=>`<g transform="translate(${258-6*scale+(i-(total-1)/2)*15*scale} 172) scale(${scale} 1)" fill="${i<lit?'#ffdb84':'#27585c'}">${arch}</g>`).join('');
- return `<svg class="sky" aria-hidden="true" viewBox="0 0 440 185" fill="none" style="color:#ffdc88">
-  <defs><radialGradient id="glow"><stop stop-color="#ffe2a8" stop-opacity=".7"/><stop offset="1" stop-color="#ffce96" stop-opacity="0"/></radialGradient></defs>
+ const windows=Array.from({length:total},(_,i)=>`<g transform="translate(${258-6*scale+(i-(total-1)/2)*15*scale} 172) scale(${scale} 1)" fill="${i<lit?'var(--nh-scene-glow,#ffdb84)':'var(--nh-scene-dusk,#27585c)'}">${arch}</g>`).join('');
+ return `<svg class="sky" aria-hidden="true" viewBox="0 0 440 185" fill="none" style="color:var(--nh-scene-accent,#ffdc88)">
+  <defs><radialGradient id="glow"><stop stop-color="var(--nh-scene-glow,#ffe2a8)" stop-opacity=".7"/><stop offset="1" stop-color="var(--nh-scene-accent,#ffce96)" stop-opacity="0"/></radialGradient></defs>
   <circle cx="282" cy="121" r="121" fill="url(#glow)"/>
   <g transform="translate(282 11) scale(.93)">${moon}</g>
   ${[[82,74,.66],[125,40,.44],[175,19,.78],[205,66,.73],[245,28,.41],[334,35,.6],[371,21,.4],[409,68,.8],[308,85,.6]].map(p=>sparkle(...p)).join('')}
-  <path fill="#40827e" d="M0 186q92-97 201-64Q365 56 458 107v79Z"/>
-  <path fill="#286969" d="M26 185q100-65 175-41Q319 73 453 130v55Z"/>
+  <path fill="var(--nh-scene-ridge,#40827e)" d="M0 186q92-97 201-64Q365 56 458 107v79Z"/>
+  <path fill="var(--nh-scene-light,#286969)" d="M26 185q100-65 175-41Q319 73 453 130v55Z"/>
   <g transform="translate(130 173) scale(.86)">${tower}</g><g transform="translate(332 151) scale(1.13)">${tower}</g>
-  <path fill="#17605a" d="M149 151q-9-20 31-41 37 20 29 41ZM307 152q-6-25 39-48 38 22 32 48Z"/>
-  <path fill="#f3b473" d="M206 135C185 95 241 88 258 63c18 26 73 38 52 72Z"/>
-  <path fill="#cb7656" d="M258 64q48 37 24 70h28c21-34-34-46-52-70"/>
-  <path stroke="#ffdc8a" stroke-width="3" d="M258 65V52M207 126h103"/><circle fill="#ffdc8a" cx="258" cy="52" r="3.5"/>
-  <path fill="#0c3f41" d="M78 185q45-32 89-27v-22h24v-5h134v5h22v20q47-4 100-31v60Z"/>
-  <path d="M183 138h150" stroke="#e7b678" stroke-width="3"/>${windows}
+  <path fill="var(--nh-scene-tone,#17605a)" d="M149 151q-9-20 31-41 37 20 29 41ZM307 152q-6-25 39-48 38 22 32 48Z"/>
+  <path fill="var(--nh-scene-accent,#f3b473)" d="M206 135C185 95 241 88 258 63c18 26 73 38 52 72Z"/>
+  <path fill="var(--nh-scene-haze,#cb7656)" d="M258 64q48 37 24 70h28c21-34-34-46-52-70"/>
+  <path stroke="var(--nh-scene-glow,#ffdc8a)" stroke-width="3" d="M258 65V52M207 126h103"/><circle fill="var(--nh-scene-glow,#ffdc8a)" cx="258" cy="52" r="3.5"/>
+  <path fill="var(--nh-scene-shade,#0c3f41)" d="M78 185q45-32 89-27v-22h24v-5h134v5h22v20q47-4 100-31v60Z"/>
+  <path d="M183 138h150" stroke="var(--nh-scene-accent,#e7b678)" stroke-width="3"/>${windows}
   <g transform="translate(135 177) scale(-1.6 1.6) translate(-32 -57)">${art.palm}</g><g transform="translate(352 86) scale(1.8)">${art.palm}</g>
-  <path fill="#093837" d="M16 185q77-35 179-10 182 18 245-47v57Z"/>
+  <path fill="var(--nh-scene-shadow,#093837)" d="M16 185q77-35 179-10 182 18 245-47v57Z"/>
  </svg>`;
 }
 
@@ -105,12 +110,12 @@ function periodLabel(starts,period){
 
 const style=`
  ${rankingCSS}
- :host{display:block;color-scheme:light;--green:#076557;--ink:#123b39;--line:#d7e4dc;--muted:#466762;font:16px/1.48 "Segoe UI",system-ui,sans-serif;letter-spacing:normal;color:var(--ink);text-align:left}
+ :host{display:block;color-scheme:var(--nh-scheme,light);--green:var(--nh-card-primary-ink,#076557);--ink:var(--nh-card-text,#123b39);--line:var(--nh-card-line,#d7e4dc);--muted:var(--nh-card-muted,#466762);--paper:var(--nh-card,#fffef9);--soft:var(--nh-card-soft,#f4f6ee);--tint:var(--nh-card-note,#daf2e7);--on-tint:var(--nh-card-note-text,#065044);--quiz-active:var(--nh-action,#076557);--quiz-ink:var(--nh-on-action,#fff);--sky:var(--nh-scene-bg,#064943);--star:var(--nh-scene-accent,#ffdb91);font:16px/1.48 "Segoe UI",system-ui,sans-serif;letter-spacing:normal;color:var(--ink);text-align:left}
  [hidden]{display:none!important}
  *,*::before,*::after{box-sizing:border-box}
- dialog,section{width:min(850px,96vw);background:#fffef9;color:var(--ink);border:0;border-radius:26px;box-shadow:0 20px 70px #002f3240;margin:auto;padding:0;overscroll-behavior:contain}
+ dialog,section{width:min(850px,96vw);background:var(--paper);color:var(--ink);border:0;border-radius:26px;box-shadow:0 20px 70px #002f3240;margin:auto;padding:0;overscroll-behavior:contain}
  main:fullscreen,dialog.quiz-expanded,section.quiz-expanded{
-  background:#fffef9;color:var(--ink);width:100%;height:100dvh;max-height:100dvh;max-width:none;margin:0;
+  background:var(--paper);color:var(--ink);width:100%;height:100dvh;max-height:100dvh;max-width:none;margin:0;
   overflow:auto;overscroll-behavior:contain;border-radius:0;padding-inline:max(20px,calc((100vw - 1060px)/2))}
  dialog.quiz-expanded,section.quiz-expanded{position:fixed;inset:0;z-index:10000}
  main:fullscreen nav,.quiz-expanded nav{padding-top:max(18px,env(safe-area-inset-top))}
@@ -119,54 +124,64 @@ const style=`
   button[data-do=fullscreen]{display:inline-flex}
  }
  button[data-do=fullscreen][aria-pressed=true]{display:inline-flex}
- dialog{max-width:100vw;max-height:94dvh;overflow:auto}dialog::backdrop{background:#071d2ad9}
+ dialog{max-width:100vw;max-height:94dvh;overflow:auto}dialog::backdrop{background:var(--nh-scrim,#071d2ad9)}
  section{margin:clamp(12px,4vh,56px) auto}
  main{padding:0 32px 28px}
  nav,.row,.end,.bar,.actions,.pill,.brand,.controls,button,.badge{display:flex;align-items:center;gap:10px}
  nav,.bar,.controls,.end{justify-content:space-between}
  nav{padding:17px 0;flex-wrap:wrap}
- .brand{font-size:18px;font-weight:800;letter-spacing:-.4px}.brand i{background:var(--green);color:#fff3cb;padding:7px;display:grid;border-radius:15px 15px 7px 7px}
+ .brand{font-size:18px;font-weight:800;letter-spacing:-.4px}.brand i{background:var(--quiz-active);color:var(--quiz-ink);padding:7px;display:grid;border-radius:15px 15px 7px 7px}
  button,input,select{font:inherit;color:inherit;min-width:0}
- button,select,input{background:white;border:1.5px solid var(--line);border-radius:14px;padding:10px 15px}
+ button,select,input{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:10px 15px}
  button,select{cursor:pointer;min-height:44px;font-weight:650;font-size:15px;justify-content:center;line-height:1.3}
  button svg{flex-shrink:0}button:disabled{opacity:.52;cursor:default}
- button:hover:enabled,summary:hover{border-color:var(--green);background:#f1faf3}
+ button:hover:enabled,summary:hover{border-color:var(--green);background:var(--soft)}
  button:active:enabled{transform:translateY(1px)}
- button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #bc691e;outline-offset:3px}
+ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--nh-card-accent-ink,#bc691e);outline-offset:3px}
  h1,h2,h3,p{margin:0}h1:focus,h2:focus{outline:none}
  h1{font-size:clamp(32px,5.6vw,46px);letter-spacing:-1.55px;line-height:1.1;font-weight:800}
  h2{font-size:clamp(23px,3.8vw,31px);line-height:1.24;letter-spacing:-.7px}h3{font-size:18px;letter-spacing:-.25px}
  small,.sub{color:var(--muted);font-size:14px}.sub{margin-top:5px}
- .hero{margin:0;position:relative;overflow:hidden;padding:28px 30px;background:linear-gradient(112deg,#064943 0%,#135856 47%,#18415a 86%);border-radius:21px;color:white}
- .hero p{margin-top:10px;max-width:49%;color:#e1f3eb;line-height:1.5}
+ .hero{margin:0;position:relative;overflow:hidden;padding:28px 30px;background:linear-gradient(112deg,var(--nh-scene-shade,#064943) 0%,var(--sky) 47%,var(--nh-scene-light,#18415a) 86%);border-radius:21px;color:white}
+ .hero p{margin-top:10px;max-width:49%;color:var(--nh-scene-muted,#e1f3eb);line-height:1.5}
  .hero>*:not(.sky){position:relative}
  .sky{position:absolute;bottom:0;right:0;width:54%}
- .label{display:block;text-transform:uppercase;letter-spacing:1.65px;font-size:12px;color:#ffdb91;font-weight:750;margin-bottom:8px}
- .main{background:var(--green);border-color:var(--green);color:white;min-height:49px;font-size:16px;padding:12px 23px}
- .main:hover:enabled{background:#074741;border-color:#074741}
+ .label{display:block;text-transform:uppercase;letter-spacing:1.65px;font-size:12px;color:var(--star);font-weight:750;margin-bottom:8px}
+ .main{background:var(--quiz-active);border-color:var(--quiz-active);color:var(--quiz-ink);min-height:49px;font-size:16px;padding:12px 23px}
+ .main:hover:enabled{color:var(--nh-on-primary-hover,white);background:var(--nh-primary-hover,#074741);border-color:var(--nh-primary-hover,#074741)}
  .bare{background:none;color:var(--green);border-color:transparent;padding:9px}
  .topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));gap:10px;margin-top:12px}
- .topic{flex-direction:column;border:2px solid transparent;position:relative;background:var(--pastel);gap:4px;padding:12px 4px}
- .topic:hover:enabled{background:var(--pastel)}
- .topic[aria-pressed=true]{border-color:var(--green);box-shadow:0 2px 0 var(--green)}
- .tick{display:grid;background:var(--green);color:white;padding:2px;border-radius:50%;position:absolute;top:7px;right:7px}
+ .topic{min-width:0;overflow-wrap:anywhere;flex-direction:column;border:2px solid transparent;position:relative;background:var(--soft);background:color-mix(in srgb,var(--pastel) 9%,var(--paper));gap:4px;padding:12px 4px}
+ .topic:hover:enabled{background:var(--tint);color:var(--on-tint)}
+ .topic[aria-pressed=true]{background:var(--tint);color:var(--on-tint);border-color:var(--green);box-shadow:0 2px 0 var(--green)}
+ .tick{display:grid;background:var(--quiz-active);color:var(--quiz-ink);padding:2px;border-radius:50%;position:absolute;top:7px;right:7px}
  .pad{margin-top:23px}
  .setup{display:flex;gap:20px;flex-wrap:wrap;margin-top:22px;justify-content:space-between}
  .round-size{min-width:0;flex:0 1 auto}
  .custom-count{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:14px}
- .round-size input{width:78px;min-height:44px;margin:0;padding:7px 8px;font-size:16px;text-align:center;border-color:#94b3aa}
- .round-size input[aria-invalid=true]{border-color:#b44f1c}
+ .round-size input{width:78px;min-height:44px;margin:0;padding:7px 8px;font-size:16px;text-align:center;border-color:var(--line)}
+ .round-size input[aria-invalid=true]{border-color:var(--nh-danger,#b44f1c)}
  #round-note{display:block;margin-top:6px}
- .board .source{margin-top:12px;padding-top:12px;border-top:1px solid #d5e0d9}
- .effect-toggle{font-size:14px;gap:6px;padding:8px 11px;background:#edf7ef;color:var(--green)}
- .effect-toggle[aria-pressed=false]{background:white;color:var(--muted)}
+ .read-source{color:inherit;font-weight:750;display:inline-flex;align-items:center;gap:7px;min-height:44px;text-underline-offset:3px;overflow-wrap:anywhere}
+ .read-source svg{flex:none}
+ .journey-stop{padding:16px 19px;margin:16px 0;border-radius:16px;background:var(--tint);color:var(--on-tint);overflow-wrap:anywhere}
+ .journey-stop strong{display:flex;align-items:center;gap:8px}
+ .conversation{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+ .journey-stop p{color:inherit;margin:7px 0}
+ .journey-stop details{background:var(--paper);color:var(--ink);border-radius:11px;padding:4px 12px;margin:10px 0 0}
+ .journey-stop summary{min-height:44px;line-height:1.55;padding:10px 0;cursor:pointer}
+ .journey-stop [hidden]{display:none}
+ .journey-stop .row{flex-wrap:wrap;margin:8px 0}
+ .board .source{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+ .effect-toggle{font-size:14px;gap:6px;padding:8px 11px;background:var(--tint);color:var(--on-tint)}
+ .effect-toggle[aria-pressed=false]{background:var(--paper);color:var(--muted)}
  .lit.win::before{content:'';display:var(--nh-glow-display,block);position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,#fff5b866 50%,transparent 80%);animation:var(--nh-extra-animation,glow .7s ease-out both)}
  .lit.win b{display:flex;gap:8px;align-items:center}
  .lit.win b svg{flex-shrink:0;animation:var(--nh-extra-animation,spark .65s ease-out both);filter:drop-shadow(0 0 6px #ffc94a88)}
  @keyframes glow{from{transform:translateX(-105%)}to{transform:translateX(105%)}}
  @keyframes spark{0%{transform:scale(.45) rotate(-35deg)}55%{transform:scale(1.55) rotate(12deg)}100%{transform:scale(1)}}
  @media(prefers-reduced-motion:reduce){.lit.win::before,.lit.win b svg{animation:none}.lit.win::before{display:none}}
- .track.long{gap:0;background:#dfeae3;border-radius:6px;overflow:hidden}.track.long span{flex:none}
+ .track.long{gap:0;background:var(--line);border-radius:6px;overflow:hidden}.track.long span{flex:none}
  @media(max-width:500px){
   nav .controls{max-width:100%;flex-wrap:wrap}
   .round-size .seg button{min-width:38px;padding-inline:9px}
@@ -175,36 +190,51 @@ const style=`
   .round-size .seg{gap:4px}
  }
  .setup h3{margin-bottom:10px}
+ [data-live-quiz] h1{font-size:clamp(25px,4vw,36px);margin-bottom:14px}
+ [data-live-quiz] .board{margin-top:12px}
+ [data-live-error]:not(:empty){border-inline-start:4px solid var(--green);padding:10px;margin-bottom:12px}
+ .live-settings{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:18px}
+ .live-settings :is(select,input){display:block;width:100%;margin-top:6px;min-height:48px;padding:10px}
+ .live-players{display:grid;gap:6px;margin:18px 0;padding:0;list-style:none}
+ .live-players li{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:var(--soft);border-radius:14px;padding:10px}
+ .live-players li b{margin-inline-start:auto}
+ .live-players .pill{max-width:100%;flex-wrap:wrap}
+ .live-settings label,[data-live-quiz] .end>*{min-width:0;overflow-wrap:anywhere}
+ [data-live-quiz] .end{margin-top:16px}
+ [data-live-quiz] .hint .actions{margin-top:12px;flex-wrap:wrap}
  .seg{gap:6px;flex-wrap:wrap}.seg button{min-width:50px}
- .seg [aria-pressed=true],.option[aria-pressed=true]{color:#065044;background:#daf2e7;border-color:var(--green)}
+ .seg [aria-pressed=true],.option[aria-pressed=true]{color:var(--on-tint);background:var(--tint);border-color:var(--green)}
  .end{padding-top:18px;border-top:1px solid var(--line);margin-top:24px;flex-wrap:wrap}
  .end .main{min-width:213px}.end>.sub{max-width:450px}
- .note{font-size:12px;color:#64756c;text-align:center;padding-top:16px}
- .roles{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:#f4f6ee;padding:11px;border-radius:14px;margin-top:15px}
+ .note{font-size:12px;color:var(--muted);text-align:center;padding-top:16px}
+ .roles{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:var(--soft);padding:11px;border-radius:14px;margin-top:15px}
  .pill{gap:5px;font-weight:600;font-size:14px}.pill svg{width:26px;height:26px}
- .track{display:flex;gap:5px;margin:12px 0 23px}.track span{height:8px;border-radius:6px;background:#dfeae3;flex:1}
- .track .on{background:#198576}.track .now{background:#efac49}
- .board{background:#f6f7ed;padding:23px;border-radius:21px}
+ .track{display:flex;gap:5px;margin:12px 0 23px}.track span{height:8px;border-radius:6px;background:var(--line);flex:1}
+ .track .on{background:var(--green)}.track .now{background:var(--nh-card-accent-ink,#efac49)}
+ .board{background:var(--soft);padding:23px;border-radius:21px}
  .bar{flex-wrap:wrap}.badge{gap:7px;font-size:14px;font-weight:650;color:var(--green)}
  .board h2{margin:12px 0 4px}.actions{flex-wrap:wrap;margin-top:15px}
  .choices{display:grid;gap:10px;margin-top:16px}
  .option{justify-content:flex-start;padding:12px;gap:12px;font-size:17px;text-align:left;overflow-wrap:anywhere}
- .option b{border-radius:11px;background:#eef2e7;min-width:36px;height:36px;display:grid;place-items:center}
- .option[aria-pressed=true] b{color:white;background:var(--green)}
+ .option b{border-radius:11px;background:var(--soft);min-width:36px;height:36px;display:grid;place-items:center}
+ .option[aria-pressed=true] b{color:var(--quiz-ink);background:var(--quiz-active)}
  .many{grid-template-columns:repeat(2,minmax(0,1fr))}
  form{margin-top:15px}label{font-weight:600}input{width:100%;margin-top:8px;padding:15px;font-size:18px}
- .hint,.box{margin-top:16px;padding:16px 19px;border-radius:16px;background:#fff0d0;color:#69421f}
- .box{background:#e2f5e9;color:#12534a;padding:22px;animation:var(--nh-card-animation,open .34s ease-out)}
+ .hint,.box{margin-top:16px;padding:16px 19px;border-radius:16px;background:var(--tint);color:var(--on-tint)}
+ .box{background:var(--soft);color:var(--ink);padding:22px;animation:var(--nh-card-animation,open .34s ease-out)}
  .box h3{margin-top:8px;font-size:22px}.box p{margin:10px 0}
+ .quiz-levels{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+ .quiz-levels button[aria-pressed=true]{background:var(--green);color:var(--paper)}
+ .proof{font-family:serif;line-height:2;font-size:1.28em;overflow-wrap:anywhere}
  .source{font-size:14px;display:flex;align-items:center;gap:7px;font-weight:650;color:var(--green)}
  details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600;padding:7px 0}
  details p{margin:6px 0}.review{margin-top:17px}
  .blank{padding:42px 10px;text-align:center}.blank p{margin:14px auto;max-width:440px}.blank .actions{justify-content:center}
 
- .roster{background:#f4f6ee;border-radius:17px;padding:17px}
+ .roster{background:var(--soft);border-radius:17px;padding:17px}
  .people,.roles,.guest{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
  .people button,.roles button{padding:7px 10px;max-width:100%}
- .people [aria-pressed=true]{background:#daf2e7;border-color:var(--green)}
+ .people [aria-pressed=true]{background:var(--tint);color:var(--on-tint);border-color:var(--green)}
  .guest{align-items:flex-end}.guest label{flex:1 1 190px;font-size:14px}
  .guest input{padding:10px;font-size:16px;margin-top:4px;height:44px}
  .roles{padding:0;background:transparent}
@@ -213,14 +243,14 @@ const style=`
  .pill{min-width:0;gap:7px}.pill>svg,.pill .nh-person-icon{flex-shrink:0;width:31px;height:31px}
  .nh-person-icon{overflow:hidden;display:inline-grid;place-items:center;border-radius:50%;background:var(--avatar-bg)}
  .nh-person-icon svg{width:100%;height:100%}
- .lit{background:#0b504d;color:#ffdf91;position:relative;overflow:hidden;padding:13px 15px;border-radius:16px;margin-top:16px;min-height:84px;display:flex;align-items:center}
+ .lit{background:var(--sky);color:var(--star);position:relative;overflow:hidden;padding:13px 15px;border-radius:16px;margin-top:16px;min-height:84px;display:flex;align-items:center}
  .lit .sky{width:197px}.lit b{position:relative;max-width:52%;font-size:15px}
 
 
- .family-rank{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:white;padding:5px 15px}
+ .family-rank{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:5px 15px}
  .family-rank summary{display:flex;align-items:center;gap:8px;list-style:none;padding:10px 0;color:var(--green)}
  .family-rank summary::-webkit-details-marker{display:none}
- .family-rank summary svg{color:#db962d}
+ .family-rank summary svg{color:var(--nh-card-accent-ink,#db962d)}
  .family-rank summary::after{content:'';margin-inline-start:auto;border-right:2px solid;border-bottom:2px solid;width:9px;height:9px;transform:rotate(45deg);margin-right:5px}
  .family-rank[open] summary::after{transform:rotate(225deg)}
  .family-rank table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
@@ -232,8 +262,8 @@ const style=`
  .rank-player .nh-person-icon{height:36px;width:36px}
  .rank-player small{display:block;font-weight:400;font-size:12px}
  .rank-number{color:var(--muted);text-align:center}
- .leader{background:#fff5da}.leader .rank-number{color:#9a5c04}
- .family-rank .sub{padding:5px 0 10px}.save-warning{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:#874b1e}
+ .leader{background:var(--tint);color:var(--on-tint)}.leader .rank-number{color:var(--nh-card-note-accent,#9a5c04)}
+ .family-rank .sub{padding:5px 0 10px}.save-warning{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--nh-warning,#874b1e)}
  [data-save-status]:not(:empty){margin-top:14px;color:var(--green);font-size:14px}
  @media(max-width:500px){
   .family-rank{padding:5px 9px}.family-rank table{font-size:14px}.family-rank th,.family-rank td{padding:8px 3px}
@@ -243,23 +273,23 @@ const style=`
  .rules{display:flex;align-items:flex-start;gap:12px;padding:15px 0 0;max-width:100%}
  .rules>svg{flex:none;width:36px;height:36px}.rules p{margin:3px 0}
  .turn{max-width:100%;flex-wrap:wrap;gap:7px}.turn .pill{max-width:100%}
- .total,.earned{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:5px 10px;color:#684412;background:#fff0c8;font-size:14px;font-weight:700}
+ .total,.earned{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:5px 10px;color:var(--on-tint);background:var(--tint);font-size:14px;font-weight:700}
  .total svg,.earned svg{width:17px;height:17px}
  .earned{animation:var(--nh-card-animation,appear .38s ease-out)}
  .score-note{color:var(--muted);font-size:14px;font-weight:600}
  .standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:7px;margin:12px 0}
- .standing{background:#f2f6ef;border-radius:12px;padding:9px 11px;display:flex;gap:7px;align-items:center;font-size:14px}
+ .standing{background:var(--soft);border-radius:12px;padding:9px 11px;display:flex;gap:7px;align-items:center;font-size:14px}
  .standing b{margin-left:auto;white-space:nowrap}.standing small{font-weight:650}
  .podium{
   position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:26px 5% 0;
-  background:radial-gradient(ellipse at 50% 104%,#2c8a78 0%,transparent 73%),linear-gradient(170deg,#103248,#0d4c50 85%);
-  color:#fffef8;border-radius:22px;container-type:inline-size
+  background:radial-gradient(ellipse at 50% 104%,var(--nh-scene-light,#2c8a78) 0%,transparent 73%),linear-gradient(170deg,var(--nh-scene-shade,#103248),var(--sky) 85%);
+  color:var(--nh-side-text,#fffef8);border-radius:22px;container-type:inline-size
  }
  .podium .label{margin-bottom:5px}.podium h1{font-size:clamp(29px,5vw,41px);letter-spacing:-1.3px}
- .podium .subtitle{margin:8px 0 0;color:#daeee7;font-size:15px}
- .festive{position:absolute;inset:0 auto auto 0;color:#ffdd8a;fill:#fff0bf;width:100%;z-index:-1}
- .podium:before,.podium:after{content:"";position:absolute;z-index:-1;bottom:-50px;left:-15%;width:67%;height:39%;background:#0b4444aa;transform:rotate(12deg);border-radius:100% 100% 0 0}
- .podium:after{left:58%;height:46%;transform:rotate(-13deg);background:#07383b88}
+ .podium .subtitle{margin:8px 0 0;color:var(--nh-scene-muted,#daeee7);font-size:15px}
+ .festive{position:absolute;inset:0 auto auto 0;color:var(--star);fill:var(--nh-scene-glow,#fff0bf);width:100%;z-index:-1}
+ .podium:before,.podium:after{content:"";position:absolute;z-index:-1;bottom:-50px;left:-15%;width:67%;height:39%;background:var(--nh-scene-shade,#0b4444aa);transform:rotate(12deg);border-radius:100% 100% 0 0}
+ .podium:after{left:58%;height:46%;transform:rotate(-13deg);background:var(--nh-scene-shadow,#07383b88)}
  .stage{margin:47px auto 0;display:flex;align-items:flex-end;justify-content:center;gap:6px;max-width:635px}
  .place{flex:1;min-width:0;max-width:45%;--width:76px;--height:84px;animation:var(--nh-card-animation,appear .45s ease-out)}
  .place:only-child{max-width:94%}
@@ -276,8 +306,8 @@ const style=`
   background:linear-gradient(140deg,var(--rim),var(--metal),var(--shade));box-shadow:0 4px 15px #081c2861,0 0 0 4px #ffffff18;padding:4px}
  .gold .ring{box-shadow:0 4px 20px #061f3040,0 0 0 5px #ffe08f25,0 0 36px #ffcf6657}
  .ring .crown{position:absolute;bottom:94%;width:49%;filter:drop-shadow(0 3px 1px #46372133)}
- .ring .nh-person-icon,.ring>svg:not(.crown){width:100%;height:auto;aspect-ratio:1;border:2px solid #13484b;border-radius:50%}
- .ring>svg:not(.crown){background:#fff7de;padding:8%}
+ .ring .nh-person-icon,.ring>svg:not(.crown){width:100%;height:auto;aspect-ratio:1;border:2px solid var(--sky);border-radius:50%}
+ .ring>svg:not(.crown){background:var(--nh-scene-glow,#fff7de);padding:8%}
  .pod-score{font-size:15px;color:var(--rim);font-weight:700;margin:5px auto 19px;line-height:1.25}
  .step{position:relative;margin:0 auto;height:var(--height);background:linear-gradient(120deg,var(--metal) 8%,var(--shade));color:var(--edge);
   border-top:3px solid var(--rim);border-radius:4px 4px 0 0;font-weight:900;font-size:clamp(25px,6cqw,38px);display:flex;justify-content:center;align-items:flex-start;padding-top:7px}
@@ -329,10 +359,65 @@ const style=`
 `;
 
 const turnIcons=['mix','palm','star','sun','heart','cloud'];
-const colors={mix:'#e2eff7',faith:'#fff1d2',stories:'#e5f4ed',worship:'#f0efd8',sunnah:'#fce7df'};
+const colors={mix:'#e2eff7',faith:'#fff1d2',stories:'#e5f4ed',worship:'#f0efd8',sunnah:'#fce7df',companions:'#ffd28d',sierah:'#beeada',history:'#efc8a9',arabic:'#e1cff9'};
 const plain=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(de|het|een) /,'');
 const answer=q=>[].concat(q.answer).join(' · ');
-const source=q=>q.ref.startsWith('B')?'Sahih al-Bukhari '+q.ref.slice(1):'Koran '+q.ref;
+const source=q=>q.cite|| (q.ref.startsWith('B')?'Sahih al-Bukhari '+q.ref.slice(1):'Koran '+q.ref);
+// An explicit tap is the only point where the quiz contacts a source website.
+function readSource(q){
+ const ref=q.ref;
+ const url=/^H[1-9]\d*$/.test(ref)?'https://hadeethenc.com/nl/browse/hadith/'+ref.slice(1):/^B[1-9]\d*$/.test(ref)?'https://sunnah.com/bukhari:'+ref.slice(1):
+  /^[1-9]\d{0,2}:[1-9]\d{0,2}(-[1-9]\d{0,2})?$/.test(ref)?'https://quran.com/'+ref.replace(':','/'):'';
+ const proof=q.evidence?`<p lang="ar" dir="rtl" class="proof">${escape(q.evidence)}</p>`:'';
+ const dutch=q.evidence&&ref.includes(':')?` · <a class="read-source" target="_blank" rel="noopener noreferrer" href="https://quranenc.com/en/browse/dutch_center/${ref.split(':')[0]}#${ref.split(':')[1].split('-')[0]}">QuranEnc · NL ↗</a>`:'';
+ return url?`${proof}<a class="read-source" target="_blank" rel="noopener noreferrer" href="${url}">${icon('book',17)} Lees ${escape(source(q))} ↗</a>${dutch}`:'';
+}
+function journey(pos,total){
+ const end=Math.min(Math.ceil(pos/5)*5,total);
+ return `<span class="sub">Etappe ${Math.ceil(pos/5)} van ${Math.ceil(total/5)} · ${pos===end?'Tijd om terug te kijken':'Tot vraag '+end}</span>`;
+}
+const tasks=[
+ 'Geef de vraag door aan iemand anders. Wie weet het antwoord nog zonder de keuzes?',
+ 'Leg aan de jongste speler uit wat het antwoord betekent. Laat diegene het in eigen woorden navertellen.',
+ 'Lees samen de bron. Welk detail hadden jullie bij de eerste keer gemist?',
+ 'Eén speler geeft een hint zonder het antwoord te zeggen. De rest probeert het te raden.',
+ 'Bedenk samen hoe je deze les morgen aan iemand zou vertellen. Controleer het daarna in de bron.'
+];
+function checkpoint(pos,total,q,discussion){
+ if(!q||pos%5!==0&&pos!==total)return '';
+ const n=Math.ceil(pos/5);
+ return `<aside class="journey-stop"><strong>${icon('star',18)} Lichtpunt ${n} · Vertel het door</strong>
+  <p>${tasks[(n-1)%tasks.length]}</p><b>${escape(q.prompt)}</b>
+  <details><summary>${q.kind==='talk'?'Vergelijk jullie voorbeelden':'Controleer samen'}</summary>
+  <b>${q.kind==='talk'?'Voorbeeld · ':''}${escape(answer(q))}</b><p>${escape(q.why)}</p>${readSource(q)}</details>
+  ${discussion?`<div class="conversation"><strong>Praat samen · ${topics[discussion.topic]}</strong>
+   <p>${escape(discussion.prompt)}</p>
+   <details><summary>Een mogelijk antwoord</summary><p>${escape(discussion.answer)}</p>
+   <p>${escape(discussion.why)}</p>${readSource(discussion)}</details></div>`:''}</aside>`;
+}
+// Self-assessment only. This never mutates a game, an award or a stored score.
+function practice(rows){
+ if(!rows.length)return `<p class="journey-stop">Alle kennisvragen in één keer goed. Welke les wil je aan iemand doorgeven?</p>`;
+ return `<div class="journey-stop" data-practice><strong>${icon('book')} Oefen samen · ${rows.length} ${rows.length===1?'vraag':'vragen'}</strong>
+ <p>Probeer het zonder antwoordopties. Jullie eindstand blijft gelijk.</p>
+ ${rows.map((q,i)=>`<div data-card ${i?'hidden':''}><b>${escape(q.prompt)}</b>
+ <details><summary>Bekijk de uitleg</summary><b>${escape(answer(q))}</b><p>${escape(q.why)}</p>${readSource(q)}
+ <div class="row">${btn('learn-again','Nog eens') }${btn('learn-done','Die weet ik','main')}</div></details></div>`).join('')}
+ <p data-learn-count role="status">Nog ${rows.length} te oefenen</p></div>`;
+}
+function advanceCard(button){
+ const holder=button.closest('[data-practice]'),card=button.closest('[data-card]');
+ if(!holder||!card)return;
+ if(button.dataset.do==='learn-again'){
+  card.hidden=true;card.querySelector('details').open=false;
+  holder.insertBefore(card,holder.querySelector('[data-learn-count]'));
+ }else card.remove();
+ const cards=holder.querySelectorAll('[data-card]'),count=holder.querySelector('[data-learn-count]');
+ count.textContent=cards.length?'Nog '+cards.length+' te oefenen':'Alle oefenvragen besproken!';
+ if(cards.length){cards[0].hidden=false;cards[0].querySelector('summary').focus();}
+ else{count.tabIndex=-1;count.focus();}
+}
+
 function shuffled(rows){
  const out=rows.slice();
  for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
@@ -353,12 +438,376 @@ function draw(pool,n,seen){
 const btn=(a,t,cls='',attrs='')=>`<button type="button" class="${cls}" data-do="${a}" ${attrs}>${t}</button>`;
 const pick=(a,t,v,sel,cls='')=>btn(a,t,cls,`data-value="${v}" aria-pressed="${sel===v}"`);
 const ref=(q,live=false)=>`<div class="source"${live?' id="quiz-source"':''}>${icon('book')}${escape(source(q))}</div>`;
+// An open dialog owns one long-poll loop. Never replay a mutation on reconnect.
+class SharedQuiz {
+ constructor(game){
+  this.game=game;
+  this.topic=game.topic;
+  this.length=Math.min(50,Math.max(10,game.length));
+  this.selected=[];
+  this.word='';
+  this.serial=0;
+  this.retry=0;
+  this.wake=()=>{if(!document.hidden&&!this.busy)this.request('status');};
+  window.addEventListener('online',this.wake);
+  document.addEventListener('visibilitychange',this.wake);
+ }
+ stop(){
+  this.stopped=true;
+  this.serial++;
+  clearTimeout(this.timer);
+  window.removeEventListener('online',this.wake);
+  document.removeEventListener('visibilitychange',this.wake);
+ }
+ schedule(ms,wait=false){
+  clearTimeout(this.timer);
+  if(!this.stopped)this.timer=setTimeout(()=>{if(!document.hidden)this.request('status',{},wait)},ms);
+ }
+ async request(op,data={},wait=false){
+  if(this.stopped||this.busy)return;
+  clearTimeout(this.timer);
+  const old=this.room,serial=++this.serial;
+  const message={op,...data};
+  if(old?.id&&op!=='create'){
+   message.id=old.id;message.index=old.index;
+   if(wait)message.version=old.version;
+  }
+  if(op!=='status'){
+   this.busy=true;
+   this.message='';
+   this.game.main.setAttribute('aria-busy','true');
+   this.game.main.querySelectorAll('[data-live-quiz] button').forEach(b=>b.disabled=true);
+  }
+  let timeout;
+  try{
+   const room=await Promise.race([this.game.live(message),new Promise((_,reject)=>{
+    timeout=setTimeout(()=>reject(Error('timeout')),20000);
+   })]);
+   if(this.stopped||serial!==this.serial)return;
+   this.busy=false;this.retry=0;
+   this.game.main.removeAttribute('aria-busy');
+   const changed=!old||old.id!==room.id||old.phase!==room.phase||old.index!==room.index;
+   const refresh=changed||old.version!==room.version||old.takeover!==room.takeover||op!=='status'||this.offline;
+   this.offline=false;
+   if(changed){
+    this.selected=[];this.word='';this.confirm='';this.message='';
+    if(room.phase==='reveal'&&room.points&&old?.phase==='question')this.game.reward();
+   }
+   this.room=room;
+   if(refresh){
+    const sameQuestion=!changed&&room.phase==='question'&&op==='status'&&room.joined&&!this.game.main.querySelector('[data-live-error]')?.textContent;
+    const progress=this.game.main.querySelector('[data-live-progress]');
+    if(sameQuestion&&progress&&!this.message&&this.game.main.querySelector('[data-live-options]')&&!this.me.answered){
+     progress.innerHTML=this.progress();
+    }else this.game.render();
+   }
+   this.schedule(room.id?80:2200,!!room.id);
+  }catch(error){
+   if(this.stopped||serial!==this.serial)return;
+   this.busy=false;
+   this.game.main.removeAttribute('aria-busy');
+   if(['unauthorized','unavailable','invalid_auth'].includes(error?.code)){
+    this.stop();this.game.container.close();return;
+   }
+   if(['invalid_request','storage_error'].includes(error?.code)){
+    this.message=error.message||'Deze actie is niet meer beschikbaar.';
+    this.game.render();
+    this.schedule(900);
+   }else{
+    this.offline=true;
+    const status=this.game.main.querySelector('[data-live-error]');
+    if(status)status.textContent='Verbinding herstellen… Je kunt deze ronde straks hervatten.';
+    this.schedule(Math.min(10000,1000*2**this.retry++));
+   }
+  }finally{clearTimeout(timeout)}
+ }
+ get me(){return this.room?.players?.find(p=>p.me);}
+ get limit(){return Math.min(50,this.game.pool(this.topic).filter(q=>q.kind!=='talk').length);}
+ act(action,value){
+  if(this.busy||this.stopped)return;
+  if(action==='back'){
+   this.stop();this.game.shared=null;this.game.state='setup';this.game.render();return;
+  }
+  if(action==='create'){
+   const input=this.game.main.querySelector('[name=live-count]');
+   if(input.reportValidity())this.request(action,{topic:this.topic,level:this.game.level,length:input.valueAsNumber});
+   return;
+  }
+  if(action==='choose'){
+   const index=Number(value);
+   if(this.room.question.kind==='many'){
+    if(this.selected.includes(index))this.selected=this.selected.filter(i=>i!==index);
+    else if(this.selected.length<2)this.selected.push(index);
+   }else this.selected=[index];
+   this.updateChoices();return;
+  }
+  if(action==='send'){
+   if(this.ready)this.request('answer',{answer:this.room.question.kind==='word'?this.word:this.selected});
+   return;
+  }
+  if(['close','cancel'].includes(action)&&this.confirm!==action){
+   this.confirm=action;this.game.render();return;
+  }
+  this.confirm='';
+  if(action==='keep'){this.game.render();return;}
+  if(['join','leave','start','close','next','finish','takeover','cancel'].includes(action))this.request(action);
+ }
+ get ready(){
+  const q=this.room.question;
+  return q.kind==='word'?!!plain(this.word):this.selected.length===(q.kind==='many'?2:1);
+ }
+ updateChoices(){
+  const root=this.game.main;
+  root.querySelectorAll('[data-do="live-choose"]').forEach((b,i)=>b.setAttribute('aria-pressed',String(this.selected.includes(i))));
+  const send=root.querySelector('[data-do="live-send"]');if(send)send.disabled=!this.ready;
+ }
+ bind(){
+  const root=this.game.main,field=root.querySelector('[name=live-word]');
+  if(field)field.oninput=()=>{this.word=field.value;this.updateChoices();};
+  const topic=root.querySelector('[name=live-topic]'),count=root.querySelector('[name=live-count]');
+  if(count){
+   count.oninput=()=>{if(count.validity.valid)this.length=count.valueAsNumber};
+   topic.onchange=()=>{this.topic=topic.value;this.length=Math.min(this.length,this.limit);count.max=this.limit;count.value=this.length;};
+  }
+ }
+ progress(){
+  const players=this.room.players;
+  return `<div class="bar"><strong>${players.filter(p=>p.answered).length} van ${players.length} antwoorden binnen</strong>
+    ${this.room.takeover?btn('live-takeover','Leiding overnemen'):''}</div>`;
+ }
+ list(){
+  const r=this.room,showScores=['reveal','finished'].includes(r.phase);
+  const players=[...r.players];
+  if(showScores)players.sort((a,b)=>b.score-a.score);
+  return `<ul class="live-players">${players.map(p=>`<li>${this.game.person(p)}<small>${p.me?'Jij · ':''}${p.host?'Spelleider':'Speler'}</small>
+   <b>${showScores?points(p.score):r.phase==='lobby'?'Klaar':p.answered?'Binnen':'Denkt na'}</b></li>`).join('')}</ul>`;
+ }
+ setup(){
+  return `<p>Iedereen opent de gezinsquiz op dezelfde NoorHub met een eigen gezinsprofiel. Kies op elk apparaat ‘Ieder op eigen apparaat’. De anderen zien je ronde en tikken op ‘Meedoen’.</p>
+   <p>${levels[this.game.level]} · Niveau wijzigen kan op het startscherm.</p><div class="live-settings"><label>Onderwerp<select name="live-topic">${Object.entries(topics).filter(([id])=>this.game.pool(id).filter(q=>q.kind!=='talk').length>=10).map(([id,name])=>`<option value="${id}" ${this.topic===id?'selected':''}>${name}</option>`).join('')}</select></label>
+   <label>Vragen<input required name="live-count" type="number" min="10" max="${this.limit}" value="${Math.min(this.limit,this.length)}"></label></div>
+   <p class="sub">Kies 10 tot 50 vragen. Na elke vijf vragen volgt een lichtpunt om samen terug te kijken.</p>
+   <div class="end"><b>2 tot 6 spelers</b>${btn('live-create','Ronde aanmaken','main')}</div>`;
+ }
+ view(){
+  const r=this.room;
+  if(!r)return '<p role="status">Ronde zoeken…</p>';
+  if(r.phase==='idle')return this.setup();
+  const summary=`<p class="sub">${escape(r.leader)} leidt de ronde · ${topics[r.topic]} · ${levels[r.level||0]} · ${r.length} ${r.length===1?'vraag':'vragen'}</p>`;
+  if(!r.joined){
+   if(r.phase==='finished')return this.setup();
+   return summary+`<div class="end"><b>${r.count} van 6 spelers</b>${r.phase!=='lobby'?'De ronde is al begonnen.':r.count===6?'De ronde zit vol.':btn('live-join','Meedoen','main')}</div>`;
+  }
+  if(r.phase==='lobby'){
+   return summary+this.list()+`<p>Laat iedereen op het eigen apparaat ‘Ieder op eigen apparaat’ openen en op ‘Meedoen’ tikken.</p>
+    <p class="sub">Geen aftelklok. Jullie zien de uitslag zodra iedereen heeft geantwoord. Elk goed antwoord is 2 punten waard. Na 30 minuten zonder spelactie vervalt de ronde. ${r.ranked?'De eindscore telt mee voor de quizranglijst.':'Jullie spelen zonder registratie in de quizranglijst.'}</p>
+    <div class="end"><b>${r.count} van 6 spelers</b>${r.host?btn('live-start','Start','main',r.count<2?'disabled':''):btn('live-leave','Wachtkamer verlaten')}</div>`;
+  }
+  if(r.phase==='finished'){
+   const best=Math.max(...r.players.map(p=>p.score));
+   return `<div class="lit">${skyline(r.length,r.length)}<b>${best?escape(r.players.filter(p=>p.score===best).map(p=>p.name).join(' en '))+' bovenaan!':'Samen de ronde voltooid!'}</b></div>${this.list()}
+    <p>${r.ranked?'De scores zijn opgeslagen in de quizranglijst.':'De scores blijven alleen in deze ronde.'}</p>
+    ${practice((r.practice||[]).map(id=>this.game.rows.find(q=>q.id===id)).filter(Boolean))}
+   <details class="pad"><summary>Nieuwe ronde</summary>${this.setup()}</details>`;
+  }
+  const q=r.question;
+  const head=`${journey(r.index+1,r.length)}<div class="board"><div class="badge">${types[q.kind]} · ${levels[q.level||0]}</div><h2 tabindex="-1">${escape(q.prompt)}</h2>${ref(q)}</div>`;
+  if(r.phase==='reveal'){
+   const last=r.index+1===r.length;
+   return head+`<div class="box" role="status"><b>${r.points?'Goed! +2 punten':r.points===null?'Geen antwoord':'0 punten'}</b><h3>${escape(answer(q))}</h3><p>${escape(q.why)}</p>${readSource(q)}</div>${checkpoint(r.index+1,r.length,r.recall,r.discussion)}${this.list()}
+   <div class="end">${r.host?btn(last?'live-finish':'live-next',last?'Ronde afronden':'Volgende vraag','main'):'Wachten op de spelleider…'}</div>`;
+  }
+  const progress=`<div class="pad" aria-live="polite" data-live-progress>${this.progress()}</div>`;
+  if(this.me.answered)return head+`<p class="box">Je antwoord is binnen. Zodra iedereen heeft geantwoord, verschijnt de uitslag.</p>`+progress+this.list()+
+   (r.host&&!this.confirm?btn('live-close','Vraag eerder sluiten','bare'):'');
+  const field=q.kind==='word'?`<label>Jouw antwoord<input name="live-word" autocomplete="off" maxlength="160" value="${escape(this.word)}"></label>`:
+    `<div class="choices">${q.options.map((o,i)=>btn('live-choose',`<b>${letters[i]}</b>${escape(o)}`,'option',`data-value="${i}" aria-pressed="${this.selected.includes(i)}"`)).join('')}</div>`;
+  return head+`<form data-live-options>${field}<div class="end">${btn('live-send','Antwoord insturen','main',this.ready?'':'disabled')}</div></form>`+progress;
+ }
+ markup(){
+  const r=this.room;
+  const title=!r||r.phase==='idle'?'Ieder op eigen apparaat':r.phase==='lobby'?'Wachtkamer':r.phase==='finished'?'Eindstand':`Vraag ${r.index+1} van ${r.length}`;
+  const confirm=this.confirm;
+  return `<div data-live-quiz><h1 tabindex="-1">${title}</h1><p role="alert" data-live-error>${escape(this.message||'')}</p>
+    ${this.view()}
+    ${confirm?`<div class="hint"><b>${confirm==='close'?'Spelers die nog niet hebben geantwoord krijgen 0 punten.':'De ronde stopt voor iedereen. De punten worden niet opgeslagen.'}</b>
+      <div class="actions">${btn('live-keep','Terug')}${btn('live-'+confirm,confirm==='close'?'Vraag sluiten':'Ronde stoppen','main')}</div></div>`:''}
+    <div class="end">${btn('live-back','Terug naar start','bare')}
+    ${r?.host&&r.phase!=='finished'&&!confirm?btn('live-cancel','Ronde stoppen','bare'):''}
+    ${r?.takeover&&['reveal','lobby'].includes(r.phase)?btn('live-takeover','Leiding overnemen'):''}</div></div>`;
+ }
+}
+
+// Online mode is opt-in. The directory uses generated aliases, never family names.
+class OnlineQuiz extends SharedQuiz {
+ constructor(game){
+  super(game);
+  window.removeEventListener('online',this.wake);
+  document.removeEventListener('visibilitychange',this.wake);
+  this.cards=new Map(game.rows.map(q=>[q.id,q]));
+  this.level=game.level;this.max=6;this.length=20;this.creating=false;
+  this.room={phase:'intro'};this.message='';this.session=0;this.filter='mix';
+  this.restore=()=>{if(!document.hidden&&!this.busy&&this.socket?.readyState===3&&!this.stopped)this.connect()};
+  window.addEventListener('online',this.restore);
+  document.addEventListener('visibilitychange',this.restore);
+ }
+ stop(){
+  super.stop();clearTimeout(this.watchdog);clearTimeout(this.ticketTimer);this.session++;
+  window.removeEventListener('online',this.restore);
+  document.removeEventListener('visibilitychange',this.restore);
+  this.socket?.close(1000);
+ }
+ retryConnection(){
+  if(this.stopped||++this.retry>5){
+   this.message='De verbinding is verbroken. Kies opnieuw verbinden.';this.game.render();return;
+  }
+  this.message='Verbinding herstellen…';this.game.render();
+  clearTimeout(this.timer);
+  this.timer=setTimeout(()=>this.connect(),Math.min(8000,500*2**this.retry));
+ }
+ async connect(){
+  if(this.stopped||this.busy)return;
+  const stamp=++this.session;
+  clearTimeout(this.timer);clearTimeout(this.watchdog);
+  this.busy=true;this.message='Verbinding maken…';this.game.render();
+  try{
+   const {ticket}=await Promise.race([this.game.live({op:'online'}),new Promise((_,reject)=>{
+    this.ticketTimer=setTimeout(()=>reject(Error('timeout')),12000);
+   })]);
+   clearTimeout(this.ticketTimer);
+   if(this.session!==stamp)return;
+   const ws=this.socket=new WebSocket('wss://quiz.noorhubhome.com/v1/play',['noorhub.quiz.v1',ticket]);
+   this.watchdog=setTimeout(()=>ws.close(),15000);
+   ws.onmessage=e=>{
+    if(stamp!==this.session)return;
+    clearTimeout(this.watchdog);this.retry=0;this.busy=false;
+    try{this.receive(JSON.parse(e.data))}catch{ws.close(1000);this.message='Open de quiz opnieuw met dezelfde versie van NoorHub.';this.game.render()}
+   };
+   ws.onclose=e=>{
+    if(stamp!==this.session)return;
+    this.busy=false;clearTimeout(this.watchdog);
+    if(e.code===1000||e.code===1008){
+     this.message='De verbinding is verbroken. Kies opnieuw verbinden.';this.game.render();return;
+    }
+    this.retryConnection();
+   };
+  }catch(e){
+   if(stamp!==this.session)return;
+   clearTimeout(this.ticketTimer);this.busy=false;
+   if(['unauthorized','invalid_auth'].includes(e?.code)){this.stop();this.game.container.close();return;}
+   if(this.room.id&&e?.code!=='invalid_request'){this.retryConnection();return;}
+   this.message=e?.code==='invalid_request'?e.message:'De lobby is nog niet bereikbaar. Probeer het later of speel thuis.';this.game.render();
+  }
+ }
+ receive(r){
+  const old=this.room;
+  if(r.card){
+   const q=this.cards.get(r.card),opts=[q.answer,...q.others];
+   r.question={...q,options:r.order.map(i=>opts[i])};
+   if(r.recall)r.recall=this.cards.get(r.recall);
+   if(r.discussion)r.discussion=this.cards.get(r.discussion);
+  }
+  if(r.phase!==old.phase||r.index!==old.index||r.id!==old.id){
+   this.confirm='';this.selected=[];
+   if(r.phase!=='browse')this.creating=false;
+   if(old.phase==='question'&&r.phase==='reveal'&&r.points)this.game.reward();
+  }
+  this.room=r;this.message=r.notice||'';
+  if(r.fullDay)this.creating=false;
+  if(this.creating&&old.phase==='browse'&&r.phase==='browse'&&!this.message)return;
+  if(r.phase==='question'&&old.phase==='question'&&old.index===r.index&&!this.me.answered&&!this.message){
+   const progress=this.game.main.querySelector('[data-live-progress]');
+   if(progress&&this.game.main.querySelector('[data-live-options]')){
+    progress.innerHTML=this.progress();this.game.main.querySelector('[data-live-error]').textContent='';return;
+   }
+  }
+  this.game.render();
+ }
+ send(op,args={}){
+  if(this.socket?.readyState!==1){this.message='Geen verbinding. Verbind opnieuw.';this.game.render();return}
+  this.socket.send(JSON.stringify({op,id:this.room.id,index:this.room.index,...args}));
+ }
+ request(op,data={}){
+  if(op==='answer')this.send('answer',{choice:data.answer[0]});
+  else this.send(op);
+ }
+ act(action,value){
+  if(action==='back'){
+   if(this.room.id&&this.socket?.readyState===1)this.send('leave');
+   this.stop();this.game.shared=null;this.game.state='setup';this.game.render();return;
+  }
+  if(action==='connect')return this.connect();
+  if(action==='new'||action==='browse'){
+   this.creating=action==='new';this.message='';this.game.render();return;
+  }
+  if(action==='publish')return this.send('create',{topic:this.topic,level:this.level,length:this.length,max:this.max});
+  if(action==='apply')return this.send('join',{id:value});
+  if(['approve','deny','remove'].includes(action))return this.send(action,{key:value});
+  if(['toggle','withdraw','exit'].includes(action))return this.send(action==='toggle'?'toggle':'leave');
+  return super.act(action,value);
+ }
+ bind(){
+  for(const field of this.game.main.querySelectorAll('[data-online]')){
+   field.onchange=()=>{
+    const k=field.dataset.online;
+    this[k]=['topic','filter'].includes(k)?field.value:+field.value;
+    this.game.render();
+   };
+  }
+ }
+ list(){
+  const r=this.room;
+  return `<ul class="live-players">${[...r.players].sort((a,b)=>b.score-a.score).map(p=>`<li>${picture(['mix','palm','star','worship','stories','faith'][r.players.indexOf(p)%6])}<bdi>${escape(p.name)}</bdi>
+   <small>${p.me?'Jij · ':''}${p.host?'Spelleider':''}${p.away?' · Verbinding verbroken':''}</small>
+   <b>${r.phase==='lobby'?r.host&&!p.me?onlineButton('remove','Verwijder',p.key):'Klaar':r.phase==='question'?p.answered?'Binnen':'Denkt na':points(p.score)}</b></li>`).join('')}</ul>`;
+ }
+ view(){
+  const r=this.room;
+  const choices=(key,label,values)=>`<label>${label}<select data-online="${key}">${Object.entries(values).map(([v,n])=>`<option value="${v}" ${String(this[key])===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  if(r.phase==='intro')return `<div class="box"><h2>Speel met andere gezinnen</h2><p>Je krijgt een tijdelijke spelnaam. Andere gezinnen zien geen profielnaam. De spelleider beslist wie meedoet. Je scores blijven buiten de gezinsranglijst.</p>
+   <p>Bij verbinden controleert NoorHub je Family-licentie. De lobby verwerkt via Cloudflare een tijdelijke spelidentiteit, vraagcodes, antwoordkeuzes en punten. De ronde vervalt na 30 minuten zonder spelactie.</p>
+   ${btn('live-connect','Verbinden met de lobby','main',this.busy?'disabled':'')}</div>`;
+  if(r.fullDay&&r.phase==='browse')return '<p>Je kunt de gezinsquiz op één scherm of op eigen apparaten thuis spelen.</p>';
+  if(r.phase==='browse'){
+   if(this.creating){
+    const count=this.game.rows.filter(q=>q.kind==='choice'&&q.others.length===3&&(!this.level||q.level===this.level)&&(this.topic==='mix'||q.topic===this.topic)).length;
+    return `<div class="live-settings">${choices('topic','Onderwerp',topics)}${choices('level','Niveau',levels)}
+     ${choices('length','Vragen',{20:20,30:30,50:50})}${choices('max','Spelers',{2:2,3:3,4:4,5:5,6:6})}</div>
+     <p>${count} passende meerkeuzevragen. ${count<this.length?'Kies minder vragen of combineer niveaus.':'Anderen kunnen een verzoek sturen zodra je de quiz opent.'}</p>
+     <div class="end">${btn('live-browse','Terug')}${btn('live-publish','Quiz openzetten','main',count<this.length?'disabled':'')}</div>`;
+   }
+   const rooms=r.rooms.filter(x=>this.filter==='mix'||x.topic===this.filter);
+   return `<div class="bar">${btn('live-new','Quiz openzetten','main')}</div><div class="live-settings">${choices('filter','Toon',{...topics,mix:'Alle onderwerpen'})}</div>
+    ${rooms.map(x=>`<div class="box"><b>${escape(x.name)} · ${topics[x.topic]}</b><p>${levels[x.level]} · ${x.length} vragen · ${x.count} van ${x.max} spelers</p>${onlineButton('apply','Meedoen',x.id)}</div>`).join('')||'<p class="box">Geen open quiz gevonden. Zet zelf een ronde open.</p>'}`;
+  }
+  const header=`<p>${escape(r.name)} · ${topics[r.topic]} · ${levels[r.level]} · ${r.length} vragen</p>`;
+  if(r.phase==='pending')return header+`<p>Je verzoek als ${escape(r.alias)} wacht op goedkeuring.</p>${btn('live-withdraw','Verzoek intrekken')}`;
+  if(r.phase==='lobby')return header+`<p>${r.count} van ${r.max} plekken bezet · ${r.count===r.max?'Vol':r.open?'Open voor verzoeken':'Gesloten'}</p>${this.list()}
+   ${r.host?`${r.pending.map(p=>`<div class="box"><b>${escape(p.name)} wil meedoen</b><div class="actions">${onlineButton('approve','Toelaten',p.key)}${onlineButton('deny','Weigeren',p.key)}</div></div>`).join('')}
+   <div class="end">${btn('live-toggle',r.open?'Lobby sluiten':'Lobby openen')}${btn('live-start','Quiz starten','main',r.fullDay||r.count<2||r.players.some(p=>p.away)?'disabled':'')}</div>`:'De spelleider start de ronde.'}`;
+  if(r.phase==='finished')return header+this.list()+practice(r.practice.map(id=>this.cards.get(id)).filter(Boolean))+btn('live-exit','Terug naar de lobby','main');
+  return super.view();
+ }
+ markup(){
+  const r=this.room;
+  const title={intro:'Open quizlobby',browse:this.creating?'Nieuwe quiz':'Open quizzen',pending:'Verzoek verstuurd',lobby:'Wachtkamer',finished:'Eindstand'}[r.phase]||`Vraag ${r.index+1} van ${r.length}`;
+  return `<div data-live-quiz><h1 tabindex="-1">${title}</h1><p role="alert" data-live-error>${escape(this.message||'')}</p>
+   ${r.phase!=='intro'&&this.message&&this.socket?.readyState!==1?btn('live-connect','Opnieuw verbinden','',this.busy?'disabled':''):''}
+   ${this.view()}
+   ${this.confirm?`<div class="hint"><b>${this.confirm==='close'?'Spelers die nog niet hebben geantwoord krijgen geen punten.':'De ronde stopt voor iedereen.'}</b><div class="actions">${btn('live-keep','Terug')}${btn('live-'+this.confirm,'Bevestigen','main')}</div></div>`:''}
+   <div class="end">${btn('live-back','Terug naar start','bare')}
+   ${r.joined&&r.phase!=='finished'&&!this.confirm?(r.host?btn('live-cancel','Ronde stoppen','bare'):btn('live-exit','Ronde verlaten','bare')):''}</div></div>`;
+ }
+}
+function onlineButton(op,label,key){return btn('live-'+op,label,'',`data-value="${escape(key)}"`)}
+
 class FamilyQuiz extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});}
- open({rows,standalone=false,speech=false,profiles=[],board=null,saveRound=null,refreshBoard=null}){
+ open({rows,standalone=false,speech=false,profiles=[],board=null,saveRound=null,refreshBoard=null,live=null,online=false}){
+  this.live=live;this.online=online&&!!live&&rows.length===2500;this.level=0;
   if(!Array.isArray(rows)||!rows.length){this.remove();return;}
   this.rows=rows;this.speech=speech;this.standalone=standalone;
-  this.topic='mix';this.length=Math.min(6,rows.length);this.pass=false;this.requested=this.length;this.awards=[];
+  this.topic='mix';this.length=Math.min(20,rows.length);this.pass=false;this.requested=this.length;this.awards=[];
   this.board=board;this.saveRound=saveRound;this.refreshBoard=refreshBoard;this.period="week";
   this.people=profiles.map(({id,name,avatar},i)=>({id,name,avatar:Number.isInteger(avatar)?avatar:i}));
   this.icons=new ProfileUI();this.chosenPeople=[];this.guestName='';this.turns=null;this.restoreRotation();
@@ -375,6 +824,7 @@ class FamilyQuiz extends HTMLElement{
    const period=e.target.closest('button[data-quiz-period]')?.dataset.quizPeriod;
    if(period){this.period=period;this.showPeriod();return;}
    const b=e.target.closest('button[data-do]');
+   if(b?.dataset.do.startsWith('learn-')){advanceCard(b);return;}
    if(b&&b.type!=='submit'&&!b.disabled)this.act(b.dataset.do,b.dataset.value);
   };
   if(board&&refreshBoard){
@@ -383,7 +833,8 @@ class FamilyQuiz extends HTMLElement{
   }
   this.main.onsubmit=e=>{
    e.preventDefault();
-   if(this.state==='setup'&&this.pass)this.addGuest();else this.submit();
+   if(this.shared)this.shared.act('send');
+   else if(this.state==='setup'&&this.pass)this.addGuest();else this.submit();
   };
   this.container=this.main.parentElement;
   if(!standalone){
@@ -395,7 +846,7 @@ class FamilyQuiz extends HTMLElement{
   this.render();
  }
  disconnectedCallback(){
-  clearInterval(this.boardTimer);this.quiet();
+  this.shared?.stop();clearInterval(this.boardTimer);this.quiet();
   if(this.audio){this.audio.close().catch(()=>{});this.audio=null;}
  }
  quiet(){if(this.reading){window.speechSynthesis?.cancel();this.reading=false;}}
@@ -408,7 +859,7 @@ class FamilyQuiz extends HTMLElement{
   msg.onend=msg.onerror=()=>{this.reading=false;};window.speechSynthesis.speak(msg);
  }
  pool(key=this.topic){
-  return this.rows.filter(q=>(key==='mix'||q.topic===key)&&(!this.pass||q.kind!=='talk'));
+  return this.rows.filter(q=>(key==='mix'||q.topic===key)&&(!this.level||q.level===this.level)&&(!this.pass||q.kind!=='talk'));
  }
  get players(){return this.pass?this.chosenPeople.length:1;}
  get maxPeople(){return Math.min(6,this.pool().length);}
@@ -427,11 +878,11 @@ class FamilyQuiz extends HTMLElement{
  }
  // Only question IDs, in display order. Never store players, typed answers or scores here.
  restoreRotation(){
-  this.seen=new Map();this.serial=0;this.effects=true;
+  this.discussed=new Map();this.seen=new Map();this.serial=0;this.effects=true;
   try{
    this.effects=localStorage.getItem('noorhub-quiz-muted')!=='1';
    const previous=JSON.parse(localStorage.getItem('noorhub-quiz-order-v1')||'[]');
-   if(Array.isArray(previous))for(const id of previous.slice(-1000)){
+   if(Array.isArray(previous))for(const id of previous.slice(-this.rows.length)){
     if(typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id))this.seen.set(id,++this.serial);
    }
   }catch{/* Offline browsers can disable storage. */}
@@ -439,7 +890,7 @@ class FamilyQuiz extends HTMLElement{
  remember(id){
   this.seen.delete(id);
   this.seen.set(id,++this.serial);
-  try{localStorage.setItem('noorhub-quiz-order-v1',JSON.stringify([...this.seen.keys()].slice(-1000)));}catch{}
+  try{localStorage.setItem('noorhub-quiz-order-v1',JSON.stringify([...this.seen.keys()].slice(-this.rows.length)));}catch{}
  }
  fullscreenButton(){
   const expanded=this.shadowRoot.fullscreenElement===this.main||this.container.classList.contains('quiz-expanded');
@@ -508,20 +959,21 @@ class FamilyQuiz extends HTMLElement{
   if(this.effects)this.reward();
  }
  get step(){return this.pass?Math.max(2,this.players):1;}
+ get minTurns(){return Math.min(this.maxTurns,Math.ceil(10/this.step));}
  get maxTurns(){return Math.floor(this.pool().length/this.step);}
  get ready(){return !this.pass||this.players>=2&&this.players<=this.maxPeople;}
  roundSizes(){
-  const quick=this.pass?(this.step===2?[2,3,5]:this.step===3?[1,2,3,4]:[1,2,3]):[4,6,10];
+  const quick=[20,30,50].map(total=>Math.ceil(total/this.step));
   return quick.filter(v=>v<=this.maxTurns).map(v=>v*this.step);
  }
  resizeRound(){
-  const count=this.pass?this.turns??Math.round(6/this.step):this.requested;
-  this.length=this.step*Math.max(1,Math.min(count,this.maxTurns));
+  const count=this.pass?this.turns??Math.ceil(20/this.step):this.requested;
+  this.length=this.step*Math.max(this.minTurns,Math.min(count,this.maxTurns));
  }
  countNote(){
   if(this.pass&&this.players<2)return 'Kies minimaal twee spelers.';
   const amount=this.length===1?'1 vraag':this.length+' vragen';
-  return `${amount} in totaal · maximaal ${this.maxTurns}${this.pass?' per speler':''}`;
+  return `${amount} in totaal · ${Math.ceil(this.length/5)} etappes · maximaal ${this.maxTurns}${this.pass?' per speler':''}`;
  }
  configureCount(){
   const input=this.main.querySelector('[name="turns"]');
@@ -534,7 +986,7 @@ class FamilyQuiz extends HTMLElement{
    }
    input.setAttribute('aria-invalid',String(!ok));
    this.main.querySelector('[data-do="start"]').disabled=!ok||!this.ready;
-   this.main.querySelector('#round-note').textContent=ok?this.countNote():`Kies een heel getal van 1 tot en met ${this.maxTurns}.`;
+   this.main.querySelector('#round-note').textContent=ok?this.countNote():`Kies een heel getal van ${this.minTurns} tot en met ${this.maxTurns}.`;
    for(const b of this.main.querySelectorAll('[data-do="count"]'))b.setAttribute('aria-pressed',String(ok&&+b.dataset.value===this.length));
   };
  }
@@ -701,7 +1153,13 @@ class FamilyQuiz extends HTMLElement{
  start(){
   this.saveState='';
   this.round=this.pass&&this.registered?Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''):null;
-  this.awards=[];this.deck=draw(this.pool(),this.length,this.seen);this.at=0;this.state='play';this.prepare();
+  this.study=[];this.awards=[];this.deck=draw(this.pool(),this.length,this.seen);
+  const talks=this.rows.filter(q=>q.kind==='talk'&&!this.deck.includes(q));
+  const slots=Math.ceil(this.length/5);
+  const same=talks.filter(q=>this.topic==='mix'||q.topic===this.topic);
+  this.discussions=draw(same,slots,this.discussed);
+  if(this.discussions.length<slots)this.discussions.push(...draw(talks.filter(q=>!same.includes(q)),slots-this.discussions.length,this.discussed));
+  this.at=0;this.state='play';this.prepare();
  }
  prepare(){
   const q=this.q;this.remember(q.id);
@@ -710,6 +1168,9 @@ class FamilyQuiz extends HTMLElement{
  }
  show(result){
   if(this.state!=='play'||this.reveal)return;
+  const talk=this.discussions[Math.floor(this.at/5)];
+  if(talk&&((this.at+1)%5===0||this.at+1===this.length))this.discussed.set(talk.id,++this.serial);
+  if(this.q.kind!=='talk'&&(this.missed||this.hint||result!=='correct'))this.study.push(this.q);
   if(this.pass)this.awards[this.at]=result==='correct'?(this.missed?1:2):0;
   this.quiet();if(result==='correct')this.reward();this.reveal=result;this.typed='';this.render();
  }
@@ -729,11 +1190,23 @@ class FamilyQuiz extends HTMLElement{
   if(action==='fullscreen'){this.toggleFullscreen();return;}
   if(action==='effects'){this.toggleEffects();return;}
   if(action==='close'){this.container.close();return;}
+  if(this.shared){if(action.startsWith('live-'))this.shared.act(action.slice(5),value);return;}
+  if(action==='online'&&this.online&&this.state==='setup'){
+   this.shared=new OnlineQuiz(this);this.state='live';this.render();return;
+  }
+  if(action==='devices'&&this.live&&this.state==='setup'){
+   this.shared=new SharedQuiz(this);this.state='live';this.render();this.shared.request('status');return;
+  }
   if(action==='retry-save'){this.saveResult();return;}
   if(action==='home'){this.quiet();this.state='setup';this.awards=[];this.deck=[];this.typed='';this.render();return;}
   if(action==='resume'&&this.state==='pause'){this.state='play';this.render();return;}
   if(this.state==='setup'){
    if(action==='start'){if(!this.ready||!this.main.querySelector('[name=turns]').reportValidity())return;this.enableAudio();this.guestName='';this.start();this.render();return;}
+   if(action==='level'){
+    this.level=Number(value);
+    if(!this.pool().length)this.topic='mix';
+    if(this.maxPeople<2)this.pass=false;
+   }
    if(action==='topic'){
     this.topic=value;
     if(this.maxPeople<2)this.pass=false;
@@ -794,17 +1267,19 @@ class FamilyQuiz extends HTMLElement{
   const topicsHtml=Object.entries(topics).filter(([id])=>this.pool(id).length&&(id!=='mix'||new Set(this.pool('mix').map(q=>q.topic)).size>1));
   if(topicsHtml.length===1)this.topic=topicsHtml[0][0];
   const sizes=this.roundSizes();
-  return `<header class="hero">${skyline(3,8)}<span class="label">${this.pool('mix').length} vragen · ${this.pass?'Om de beurt':'Samen'}</span><h1 tabindex="-1">Gezinsquiz</h1><p>Ontdek samen de verhalen van de profeten, de Koran en de sunnah. Laat de moskee stralen.</p></header>
+  return `<header class="hero">${skyline(3,8)}<span class="label">${this.pool('mix').length} vragen · ${this.pass?'Om de beurt':'Samen'}</span><h1 tabindex="-1">De Kennisreis</h1><p>Steek samen de lichtjes aan. Na elke vijf vragen vertel je elkaar wat je hebt geleerd. Oefen aan het einde nog eens wat lastig was.</p></header>
    ${this.rankingDetails()}
    <div class="bar pad"><h3>Kies een thema</h3><small>${n} vragen${unseen!==n?' · '+unseen+' nieuw':''}</small></div>
+   <div class="quiz-levels" role="group" aria-label="Niveau">${Object.entries(levels).filter(([id])=>id==='0'||this.rows.some(q=>q.level===+id)).map(([id,name])=>pick('level',name,id,String(this.level))).join('')}</div>
    <div class="topics" role="group" aria-label="Thema">${topicsHtml.map(([id,name])=>btn('topic',picture(id)+name+(this.topic===id?`<span class="tick">${icon('check',14)}</span>`:''),'topic',`data-value="${id}" aria-pressed="${this.topic===id}" style="--pastel:${colors[id]}"`)).join('')}</div>
    <div class="setup"><div><h3>Hoe spelen jullie?</h3><div class="row seg" role="group" aria-label="Speelvorm">
     ${pick('mode','Samen','team',this.pass?'pass':'team')}
-    ${n>=2?pick('mode','Om de beurt','pass',this.pass?'pass':'team'):''}</div></div>
+    ${n>=2?pick('mode','Om de beurt','pass',this.pass?'pass':'team'):''}
+    ${this.live?btn('devices','Ieder op eigen apparaat'):''}${this.online?btn('online','Open quizlobby'):''}</div></div>
    <div class="round-size"><h3><label for="round-size">${this.pass?'Vragen per speler':'Vragen per ronde'}</label></h3>
     <div class="row seg" role="group" aria-label="Aantal vragen">
      ${sizes.map(v=>btn('count',v/this.step,'',`data-value="${v}" aria-pressed="${v===this.length}"`)).join('')}
-     <span class="custom-count"><span>of typ</span><input id="round-size" name="turns" type="number" inputmode="numeric" min="1" step="1" max="${this.maxTurns}" required value="${this.length/this.step}" aria-describedby="round-note"></span>
+     <span class="custom-count"><span>of typ</span><input id="round-size" name="turns" type="number" inputmode="numeric" min="${this.minTurns}" step="1" max="${this.maxTurns}" required value="${this.length/this.step}" aria-describedby="round-note"></span>
     </div><small id="round-note" aria-live="polite">${this.countNote()}</small></div></div>
    ${this.pass?this.roster():''}
    ${this.pass?this.rules():''}
@@ -818,7 +1293,8 @@ class FamilyQuiz extends HTMLElement{
    const last=this.done===this.length;
    return `<div class="lit${this.reveal==='correct'?' win':''}">${skyline(this.done,this.length)}<b>${this.reveal==='correct'?icon('star',23):icon('light')} Lichtje ${this.done} van ${this.length}</b></div><div class="box" role="status"><div class="bar"><div class="badge">${talk?'Jullie voorbeeld mag anders zijn':this.reveal==='correct'?'Goed gevonden!':'Samen ontdekt'}</div>${this.pass?this.awards[this.at]?`<span class="earned">${picture('star')}+${points(this.awards[this.at])}</span>`:'<span class="score-note">0 punten</span>':''}</div>
     <h3>${talk?'Bijvoorbeeld: ':''}${escape(answer(q))}</h3>
-    <p>${escape(q.why)}</p></div>
+    <p>${escape(q.why)}</p>${readSource(q)}</div>
+    ${checkpoint(this.done,this.length,this.deck[Math.max(0,Math.min(this.at-1,Math.floor(this.at/5)*5))],this.discussions[Math.floor(this.at/5)])}
     <div class="end">${last?'<strong>Alle lichtjes branden!</strong>':!this.pass?'<b>De volgende is weer voor jullie samen.</b>':`<div class="row">Geef door aan ${this.player((this.at+1)%this.players)}</div>`}
      ${btn('next',(last?(this.pass?'Bekijk het podium':'Bekijk jullie ronde'):'Volgende vraag')+icon('next'),'main')}</div>`;
   }
@@ -833,10 +1309,11 @@ class FamilyQuiz extends HTMLElement{
  play(){
   const q=this.q;
   return `<div class="bar"><strong>Vraag ${this.at+1} van ${this.length}</strong>${this.turnHeader()}</div>
+   ${journey(this.at+1,this.length)}
    ${this.length>24?`<div class="track long" aria-hidden="true"><span class="on" style="width:${100*this.done/this.length}%"></span></div>`:
     `<div class="track" aria-hidden="true">${this.deck.map((_,i)=>`<span class="${i<this.done?'on':i===this.at?'now':''}"></span>`).join('')}</div>`}
    <div class="board" data-question="${escape(q.id)}">
-    <div class="bar"><span class="badge">${picture(q.topic)}${topics[q.topic]} · ${types[q.kind]}</span>
+    <div class="bar"><span class="badge">${picture(q.topic)}${topics[q.topic]} · ${types[q.kind]} · ${levels[q.level||0]}</span>
     ${!this.reveal&&this.voice()?btn('read',icon('sound')+'Voorlezen'):''}</div>
     ${ref(q,true)}
     <h2 tabindex="-1" aria-describedby="quiz-source">${escape(q.prompt)}</h2>
@@ -848,11 +1325,12 @@ class FamilyQuiz extends HTMLElement{
   return `${header}
    ${this.pass?`<div data-save-status role="status">${this.resultStatus()}</div><div data-family-ranking>${this.rankingDetails(true)}</div>`:''}
    <div class="end"><b>Jullie ronde is klaar.</b>${btn('home','Terug naar start','main')}</div>
-   <div class="review"><h3>Nog eens bekijken</h3>${this.deck.map((q,i)=>`<details><summary>${escape(q.prompt)}</summary>${this.pass?`<div class="row">${this.player(i%this.players)}<small>${points(this.awards[i])}</small></div>`:''}<b>${q.kind==='talk'?'Bijvoorbeeld: ':''}${escape(answer(q))}</b><p>${escape(q.why)}</p>${ref(q)}</details>`).join('')}</div>`;
+   ${practice(this.study)}
+   <div class="review"><h3>Nog eens bekijken</h3>${this.deck.map((q,i)=>`<details><summary>${escape(q.prompt)}</summary>${this.pass?`<div class="row">${this.player(i%this.players)}<small>${points(this.awards[i])}</small></div>`:''}<b>${q.kind==='talk'?'Bijvoorbeeld: ':''}${escape(answer(q))}</b><p>${escape(q.why)}</p>${readSource(q)}</details>`).join('')}</div>`;
  }
  render(keep){
   const active=this.state==='play',paused=this.state==='pause';
-  const page=active?this.play():paused?`<div class="blank">${picture('mix')}<h2 tabindex="-1">Even pauze</h2><p>Vraag ${this.at+1} van ${this.length} wacht op jullie. Je kunt ook hier stoppen.</p><div class="actions">${btn('resume','Verder spelen','main')}${btn('home','Ronde stoppen')}</div></div>`:this.state==='finish'?this.finish():this.intro();
+  const page=this.shared?this.shared.markup():active?this.play():paused?`<div class="blank">${picture('mix')}<h2 tabindex="-1">Even pauze</h2><p>Vraag ${this.at+1} van ${this.length} wacht op jullie. Je kunt ook hier stoppen.</p><div class="actions">${btn('resume','Verder spelen','main')}${btn('home','Ronde stoppen')}</div></div>`:this.state==='finish'?this.finish():this.intro();
   this.main.innerHTML=`<nav><div class="brand"><i>${icon('logo',23)}</i>Gezinsquiz</div><div class="controls">
    ${this.fullscreenButton()}${this.soundButton()}
    ${active?btn('pause',icon('pause',16)+'Pauze'):''}
@@ -863,7 +1341,7 @@ class FamilyQuiz extends HTMLElement{
    if(field)field.oninput=()=>{this.typed=field.value;this.refresh();};
    this.refresh();
   }
-  this.configureCount();
+  if(this.shared)this.shared.bind();else this.configureCount();
   const guest=this.main.querySelector('[name="guest"]');
   if(guest)guest.oninput=()=>{guest.setCustomValidity('');this.guestName=guest.value;};
   if(keep?.action==='guest'&&guest){guest.focus();return;}

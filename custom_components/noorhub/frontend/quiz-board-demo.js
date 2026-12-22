@@ -33,9 +33,10 @@ window.noorhubDemoQuiz=(()=>{
    return result;
   }catch{return null;}
  }
- function history(id){
+ function history(id,competitionRound=0){
   try{
    const data=read(),latest=data.periods?.day,days={...data.days?.[id]};
+   if(competitionRound)return data.competition_round===competitionRound?days:{};
    if(latest?.start&&latest.totals[id]?.points)days[latest.start]=latest.totals[id].points;
    return days;
   }catch{return {};}
@@ -51,7 +52,11 @@ window.noorhubDemoQuiz=(()=>{
    const best=Math.max(...scores);
    const periods=data.periods??={},targets=[data.totals];
    const startDates=starts(),previous=periods.day;
-   if(previous?.start&&previous.start!==startDates.day){
+   if(family.competition_round&&data.competition_round!==family.competition_round){
+    data.competition_round=family.competition_round;
+    data.days={};
+   }
+   if(!family.competition_round&&previous?.start&&previous.start!==startDates.day){
     for(const [id,row] of Object.entries(previous.totals)){
      if(!row.points||!Object.hasOwn(family.members,id))continue;
      const days=data.days??={};
@@ -64,6 +69,10 @@ window.noorhubDemoQuiz=(()=>{
    }
    players.forEach((id,i)=>{
     if(id===null)return;
+    if(family.competition_round&&scores[i]){
+     const days=data.days[id]??={};
+     days[startDates.day]=(days[startDates.day]||0)+scores[i];
+    }
     for(const totals of targets){
      const row=totals[id]??={points:0,wins:0,played:0};
      row.points+=scores[i];row.played++;

@@ -50,7 +50,7 @@ Existing installations retain their earlier free access to Kennispaden, Gezinsco
 
 ¹ Basic includes the three daily texts, 242 additional duas and 85 Adhkar entries with eight guided Adhkar sessions. Texts are stored locally. Recordings use an internet connection when played.
 
-² Family includes all 240 Dutch quiz questions. Choose Gezinsquiz in Modules to play. The 20 discussion questions are available in the cooperative mode (Samen).
+² Family includes all 2500 Dutch quiz questions. Choose Gezinsquiz in Modules to play. Every five questions the family can recall an earlier answer and discuss an example together. The 20 conversation prompts carry no points.
 
 **Getting a plan.** Basic works without a store account. [Noormarket](https://shop.noorhubhome.com/) lists the optional plans. If a product says “Coming soon”, the price is for information and you cannot order it yet. Never post an installation ID, licence code or order details in a public issue.
 
@@ -75,7 +75,7 @@ Eén licentie geldt voor één NoorHub-installatie. De aantallen geven aan tot h
 
 **Family** voegt zes gezinsmodules toe aan Plus. Maand- en jaarlicenties bieden dezelfde toegang. Bestaande installaties behouden de eerder gratis modules Kennispaden, Gezinscompetitie, Koranwekker, TV-schermtijd, Quran Journey en Sierah en hun bestaande audiofuncties.
 
-Met Family krijg je alle 240 Nederlandse quizvragen. Kies **Gezinsquiz** bij **Modules** om te spelen. De 20 gespreksvragen speel je in **Samen**. Basic bevat de drie dagelijkse teksten, 242 extra dua’s en 85 adhkar met acht begeleide sessies. Alleen voor de opnamen is een internetverbinding nodig.
+Met Family krijg je alle 2500 Nederlandse quizvragen. Kies **Gezinsquiz** bij **Modules** om te spelen. In **De Kennisreis** kijk je elke vijf vragen samen terug. Er zijn 2480 kennisvragen en 20 gespreksvragen zonder punten. Basic bevat de drie dagelijkse teksten, 242 extra dua’s en 85 adhkar met acht begeleide sessies. Voor de opnamen en het openen van externe bronlinks is een internetverbinding nodig.
 
 Voor Basic heb je geen winkelaccount nodig. [Noormarket](https://shop.noorhubhome.com/) toont de pakketten en prijzen. Bij “Binnenkort beschikbaar” kun je nog niet bestellen. Als automatische activatie beschikbaar is, kiest de eigenaar het pakket bij **NoorHub → Abonnement** en betaalt via de externe betaalpagina. Bij handmatige activatie kies je via de links hierboven je pakket en looptijd. Open als beheerder **NoorHub → Abonnement** en kopieer je **Installatie-ID**. Meld je met je bestelaccount aan bij het [licentieportaal](https://shop.noorhubhome.com/apps/noorhub), koppel die installatie en plak de ondertekende code bij **Licentie activeren**. Zet daarna de gewenste modules aan onder **Modules**.
 
@@ -94,7 +94,7 @@ NoorHub source code is available under [MPL-2.0](LICENSE). Third-party texts, tr
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Beide Planer einschließlich der Wecker sind ab Plus verfügbar. Basic enthält die vollständige Dua-Bibliothek und acht geführte Adhkar-Sitzungen. Family bietet 240 Quizfragen auf Niederländisch.
+Beide Planer einschließlich der Wecker sind ab Plus verfügbar. Basic enthält die vollständige Dua-Bibliothek und acht geführte Adhkar-Sitzungen. Family bietet 2500 Quizfragen auf Niederländisch.
 
 </details>
 
@@ -107,7 +107,7 @@ Beide Planer einschließlich der Wecker sind ab Plus verfügbar. Basic enthält 
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Les deux planificateurs et leurs réveils sont inclus dès Plus. Basic inclut la bibliothèque complète de duas et huit séances guidées d’adhkar. Family donne accès à 240 questions en néerlandais.
+Les deux planificateurs et leurs réveils sont inclus dès Plus. Basic inclut la bibliothèque complète de duas et huit séances guidées d’adhkar. Family donne accès à 2500 questions en néerlandais.
 
 </details>
 
@@ -120,7 +120,7 @@ Les deux planificateurs et leurs réveils sont inclus dès Plus. Basic inclut la
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Los dos planificadores y sus alarmas están disponibles a partir de Plus. Basic incluye la biblioteca completa de súplicas y ocho sesiones guiadas de adhkar. Family ofrece 240 preguntas en neerlandés.
+Los dos planificadores y sus alarmas están disponibles a partir de Plus. Basic incluye la biblioteca completa de súplicas y ocho sesiones guiadas de adhkar. Family ofrece 2500 preguntas en neerlandés.
 
 </details>
 
@@ -133,7 +133,7 @@ Los dos planificadores y sus alarmas están disponibles a partir de Plus. Basic 
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Kedua perencana beserta alarmnya tersedia mulai paket Plus. Basic mencakup pustaka doa lengkap dan delapan sesi zikir terpandu. Family menyediakan 240 pertanyaan kuis berbahasa Belanda.
+Kedua perencana beserta alarmnya tersedia mulai paket Plus. Basic mencakup pustaka doa lengkap dan delapan sesi zikir terpandu. Family menyediakan 2500 pertanyaan kuis berbahasa Belanda.
 
 </details>
 
@@ -146,7 +146,7 @@ Kedua perencana beserta alarmnya tersedia mulai paket Plus. Basic mencakup pusta
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-Her iki planlayıcı ve alarmları Plus ve Family ile kullanılabilir. Basic, dua kütüphanesinin tamamını ve sekiz rehberli zikir oturumunu içerir. Family ile 240 Hollandaca yarışma sorusu sunulur.
+Her iki planlayıcı ve alarmları Plus ve Family ile kullanılabilir. Basic, dua kütüphanesinin tamamını ve sekiz rehberli zikir oturumunu içerir. Family ile 2500 Hollandaca yarışma sorusu sunulur.
 
 </details>
 
@@ -159,7 +159,7 @@ Her iki planlayıcı ve alarmları Plus ve Family ile kullanılabilir. Basic, du
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-تتوفر أداتا التخطيط ومنبّهاتهما بدءًا من Plus. تشمل باقة Basic مكتبة الأدعية الكاملة وثماني جلسات أذكار موجّهة. وتضم باقة Family 240 سؤالًا باللغة الهولندية.
+تتوفر أداتا التخطيط ومنبّهاتهما بدءًا من Plus. تشمل باقة Basic مكتبة الأدعية الكاملة وثماني جلسات أذكار موجّهة. وتضم باقة Family 2500 سؤالًا باللغة الهولندية.
 
 </details>
 
@@ -172,7 +172,7 @@ Tahajjud Planner · Sunnah Fasting Planner
 
 Tahajjud Planner · Sunnah Fasting Planner
 
-دونوں پلانر اور ان کے الارم Plus اور Family میں دستیاب ہیں۔ Basic میں دعاؤں کی مکمل لائبریری اور اذکار کے آٹھ رہنمائی والے سیشن شامل ہیں۔ Family میں ڈچ زبان کے 240 سوالات دستیاب ہیں۔
+دونوں پلانر اور ان کے الارم Plus اور Family میں دستیاب ہیں۔ Basic میں دعاؤں کی مکمل لائبریری اور اذکار کے آٹھ رہنمائی والے سیشن شامل ہیں۔ Family میں ڈچ زبان کے 2500 سوالات دستیاب ہیں۔
 
 </details>
 
@@ -188,6 +188,7 @@ Settings, the licence check and the bundled reading collections run in Home Assi
 
 | Feature | When a connection is made | Hosts |
 | --- | --- | --- |
+| Family quiz, optional online lobby | When you connect, Home Assistant sends a signed Family licence, installation ID, quiz edition and a pseudonymous player identifier to the NoorHub service on Cloudflare. The browser uses a one-time ticket. During play the service processes question IDs, choices and scores. Other players see generated aliases. Local rounds work independently. | `quiz.noorhubhome.com` |
 | Inbox, feedback and usage statistics | The inbox checks for new replies and announcements automatically. Sending a report shares the entered content, module and version. If enabled, statistics use separate identifiers for installation activity and optional daily module counts. | `noorhubhome.com` |
 | Sierah | The 33 lessons and questions are stored locally in nine languages. The translations are drafts pending review. Following a reference or biography link opens the selected external site. | `data.quranacademy.com`, `eweb.furman.edu`, `www.hadithcollection.app`, `sunnah.com`, `hadeethenc.com`, `hadithe.de`, `hadith.one`, `quran.com`, `quranenc.com`, `islamhouse.com`, `d1.islamhouse.com`, `islamansiklopedisi.org.tr` |
 | Daily Hadith, Hadith Library and study paths | This release reads the Dutch corpus and eight other language packs locally. Opening a source link visits HadeethEnc. In **0.8.0** the daily card also requested a translation automatically for languages other than Dutch. | `hadeethenc.com` |
@@ -202,7 +203,9 @@ Settings, the licence check and the bundled reading collections run in Home Assi
 
 Other reading references, credits and custom donation links open their own sites when selected. Prayer times come from the Home Assistant entities you configure. Those integrations, connected devices and HACS have their own network behaviour.
 
-**Externe verbindingen.** De tabel vermeldt per functie de gebruikte diensten. De inbox controleert automatisch op nieuwe berichten. Een portret of radio-overzicht kan al bij het openen laden. De hadithteksten in alle negen talen staan in deze versie lokaal. De gekozen media en tafsir worden online opgehaald. Gebruiksstatistieken zijn apart instelbaar. Voor de controle van de licentiecode is geen internet nodig.
+**Externe verbindingen.** De tabel vermeldt per functie de gebruikte diensten. De inbox controleert automatisch op nieuwe berichten. Een portret of radio-overzicht kan al bij het openen laden. De hadithteksten in alle negen talen staan in deze versie lokaal. De gekozen media en tafsir worden online opgehaald. Gebruiksstatistieken zijn apart instelbaar. NoorHub controleert de licentiecode lokaal.
+
+**Open quizlobby.** Alleen als je kiest voor **Verbinden met de lobby** stuurt Home Assistant je ondertekende Family-licentie, installatiecode, quizversie en een afgeleide spelerscode naar de NoorHub-dienst op Cloudflare. De dienst kan je spelerscode bij een volgend bezoek herkennen. De browser gebruikt een eenmalig toegangsbewijs. De lobby verwerkt vraagcodes, antwoordkeuzes en scores. Andere spelers zien een tijdelijke spelnaam. De lokale gezinsquiz werkt zonder de lobby.
 
 ## Support
 

@@ -30,37 +30,37 @@ export function tvState(state) {
 }
 const icon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M3 9V5.8C3 4.8 3.8 4 5 4h14c1.2 0 2 .8 2 2v12c0 1-.8 2-2 2h-4M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4"/><circle cx="3" cy="20" r="1" stroke="none" fill="currentColor"/></svg>';
 const style = `
-dialog.nh-cast,dialog.nh-tv{box-sizing:border-box;position:fixed;inset:0;margin:auto;z-index:10;max-width:none;max-height:none;border:0;color:#163f37;font:normal 16px/1.45 system-ui,sans-serif;text-align:start;padding:0}
-dialog.nh-cast::backdrop,dialog.nh-tv::backdrop{background:#041f1bcc;backdrop-filter:blur(4px)}
-dialog.nh-cast{background:#fbfaf4;width:min(94vw,540px);max-height:92dvh;border-radius:22px;overscroll-behavior:contain;overflow:auto;box-shadow:0 24px 80px #0113}
+dialog.nh-cast,dialog.nh-tv{box-sizing:border-box;position:fixed;inset:0;margin:auto;z-index:10;max-width:none;max-height:none;border:0;color:var(--nh-card-text,#163f37);font:normal 16px/1.45 system-ui,sans-serif;text-align:start;padding:0}
+dialog.nh-cast::backdrop,dialog.nh-tv::backdrop{background:var(--nh-scrim,#041f1bcc);backdrop-filter:blur(4px)}
+dialog.nh-cast{background:var(--nh-card,#fbfaf4);width:min(94vw,540px);max-height:92dvh;border-radius:22px;overscroll-behavior:contain;overflow:auto;box-shadow:0 24px 80px #0113}
 .nh-cast *,.nh-tv *{box-sizing:border-box}
 .nh-cast .cast-inner{padding:clamp(14px,4vw,25px)}
 .nh-cast .cast-row,.nh-tv .tv-bar{display:flex;align-items:center;gap:12px}
 .nh-cast h2,.nh-tv b{font:600 1.48rem/1.24 Georgia,serif;color:inherit;margin:0;margin-inline-end:auto}
-.nh-cast button,.nh-cast input,.nh-cast select,.nh-tv button{margin:0;border:1px solid #c9d8d0;padding:10px 13px;border-radius:13px;font:600 14px/1.35 system-ui;color:#16483f;min-height:44px;background:white;max-width:100%;cursor:pointer;letter-spacing:normal}
-.nh-cast :is(button,input,select):focus-visible,.nh-tv button:focus-visible{outline:3px solid #bb8c42;outline-offset:2px}
+.nh-cast button,.nh-cast input,.nh-cast select,.nh-tv button{margin:0;border:1px solid var(--nh-card-line,#c9d8d0);padding:10px 13px;border-radius:13px;font:600 14px/1.35 system-ui;color:var(--nh-control-ink,#16483f);min-height:44px;background:var(--nh-card-soft,white);max-width:100%;cursor:pointer;letter-spacing:normal}
+.nh-cast :is(button,input,select):focus-visible,.nh-tv button:focus-visible{outline:3px solid var(--nh-card-accent-ink,#bb8c42);outline-offset:2px}
 .nh-cast button[disabled]{opacity:.5;cursor:default}
 .nh-cast .cast-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:18px 0}
 .nh-cast .cast-pick button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;padding:12px 4px;overflow-wrap:anywhere;white-space:normal;text-align:center}
-.nh-cast .cast-pick button[aria-pressed=true],.nh-cast .go{background:#095349;color:white;border-color:#095349}
+.nh-cast .cast-pick button[aria-pressed=true],.nh-cast .go{background:var(--nh-action,#095349);color:var(--nh-on-action,white);border-color:var(--nh-action,#095349)}
 .nh-cast .cast-pick svg{width:24px;height:24px}
 .nh-cast .go,.nh-cast select,.nh-cast input,.nh-cast .end{width:100%;margin-top:7px}
-.nh-cast .end{color:#8e2c23;border-color:#e4b7aa}
+.nh-cast .end{background:var(--nh-card,white);color:var(--nh-danger,#8e2c23);border-color:currentColor}
 .nh-cast .cast-stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .nh-cast .cast-stations button{display:grid;gap:5px;padding:5px 5px 8px}
-.nh-cast .cast-stations button[aria-pressed=true]{border-color:#095349;background:#e6f1e8;box-shadow:inset 0 0 0 1px #095349}
+.nh-cast .cast-stations button[aria-pressed=true]{border-color:var(--nh-card-primary-ink,#095349);background:var(--nh-card-note,#e6f1e8);color:var(--nh-card-note-text,#16483f);box-shadow:inset 0 0 0 1px var(--nh-card-primary-ink,#095349)}
 .nh-cast .cast-stations img{border-radius:8px;width:100%;aspect-ratio:2.35;object-fit:cover}
-.nh-cast p,.nh-cast label,.nh-cast summary,.nh-cast [role=status]{display:block;margin:10px 0;font:500 .92rem/1.5 system-ui;color:#405f56}
-.nh-cast [role=status]:empty{display:none}.nh-cast summary{cursor:pointer;display:list-item;font-weight:650;color:#0b5749}
-.nh-cast details{border-top:1px solid #cddad2;margin-top:16px;padding-top:3px}
+.nh-cast p,.nh-cast label,.nh-cast summary,.nh-cast [role=status]{display:block;margin:10px 0;font:500 .92rem/1.5 system-ui;color:var(--nh-card-muted,#405f56)}
+.nh-cast [role=status]:empty{display:none}.nh-cast summary{cursor:pointer;display:list-item;font-weight:650;color:var(--nh-card-primary-ink,#0b5749)}
+.nh-cast details{border-top:1px solid var(--nh-card-line,#cddad2);margin-top:16px;padding-top:3px}
 .nh-cast input{font-size:20px;letter-spacing:.2em;text-align:center}
 .nh-cast [hidden],.nh-tv [hidden]{display:none!important}
-dialog.nh-tv{width:100vw;height:100dvh;background:#092e29;color:#f9f4e8;padding:clamp(10px,2.2vw,36px);overflow:auto}
-.nh-tv .tv-bar{margin-bottom:1.2rem}.nh-tv .tv-bar button{background:transparent;color:inherit;border-color:#ffffff64}
+dialog.nh-tv{width:100vw;height:100dvh;background:var(--nh-scene-bg,#092e29);color:var(--nh-side-text,#f9f4e8);padding:clamp(10px,2.2vw,36px);overflow:auto}
+.nh-tv .tv-bar{margin-bottom:1.2rem}.nh-tv .tv-bar button{background:transparent;color:inherit;outline-color:var(--nh-scene-accent,currentColor);border-color:#ffffff64}
 .nh-tv :is(video,noorhub-wall-board){width:100%;display:block}
-.nh-tv video{height:calc(100dvh - 130px);object-fit:contain;background:#031712}
+.nh-tv video{height:calc(100dvh - 130px);object-fit:contain;background:black}
 .nh-tv .number{text-align:center;padding:9vh 4vw;font-size:clamp(16px,2.1vw,40px)}
-.nh-tv .number strong{display:block;color:#ffdb95;letter-spacing:.12em;font-size:clamp(29px,8vw,130px);margin:2vh 0}
+.nh-tv .number strong{display:block;color:var(--nh-scene-accent,#ffdb95);letter-spacing:.12em;font-size:clamp(29px,8vw,130px);margin:2vh 0}
 .nh-tv .number small{display:block}
 @media(max-width:390px){.nh-cast .cast-pick button{font-size:12px}.nh-cast .cast-row{gap:7px}.nh-cast h2{font-size:1.22rem}}
 `;
@@ -94,7 +94,7 @@ function presentation(host,lang,close) {
   const view=d.querySelector('.tv-view');
   d.querySelector('noorhub-wall-board').inert=true;
   // Fullscreen is requested on a child, since a dialog itself cannot enter fullscreen.
-  view.style.cssText='background:#092e29;overflow:auto;padding:1.3vw;color:#f9f4e8';
+  view.style.cssText='background:inherit;overflow:auto;padding:1.3vw;color:inherit';
   fullscreen(view);
   return d;
 }

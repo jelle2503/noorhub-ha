@@ -15,7 +15,7 @@ TOPICS = ("letters", "samen", "sierah", "koran", "dua")
 
 
 def quiz_topic(q):
-    return "samen" if q["topic"] == "sunnah" else "koran"
+    return "samen" if q["topic"] in ("sunnah", "companions", "history", "sierah") else "koran"
 
 
 def load_lessons():

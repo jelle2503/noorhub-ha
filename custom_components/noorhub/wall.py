@@ -1,10 +1,7 @@
-"""Read-only module blocks for one explicitly paired HA account."""
+"""Display data for a paired tablet and owner-only pairing controls."""
 from datetime import timedelta
-import logging
 
 from homeassistant.components import websocket_api
-from homeassistant.core import callback
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 try:
     import probatio as vol
@@ -15,26 +12,11 @@ from .const import DOMAIN, PRAYERS, WALL_MODULES
 from .engine import events_today, next_event, next_tahajjud_window, timestamp, NIGHT
 from .learning import DUAS
 from .verse_schedule import reference
-from .start_screen import StartScreenError, restore_display, start_screen
+from .start_screen import StartScreenError, start_screen
 
 
 def eligible(user):
     return bool(user and user.is_active and not user.is_admin and not user.system_generated)
-
-
-class WallAccess:
-    def __init__(self, hass, entry_id):
-        self.store = Store(hass, 1, f"noorhub.wall.{entry_id}")
-        self.user_id = None
-
-    async def load(self):
-        data = await self.store.async_load()
-        if isinstance(data, dict) and isinstance(data.get("user_id"), str):
-            self.user_id = data["user_id"]
-
-    async def select(self, user_id):
-        await self.store.async_save({"user_id": user_id})
-        self.user_id = user_id
 
 
 def get_runtime(hass, connection, msg):
@@ -45,16 +27,8 @@ def get_runtime(hass, connection, msg):
     return runtime
 
 
-@websocket_api.websocket_command({"type": "noorhub/wall", vol.Optional("layout_version"): vol.In([1])})
-@callback
-def ws_wall(hass, connection, msg):
-    runtime = get_runtime(hass, connection, msg)
-    if runtime is None:
-        return
-    user = connection.user
-    if not (runtime.active(17) and eligible(user) and runtime.wall.user_id == user.id):
-        connection.send_error(msg["id"], "unauthorized", "Display unavailable")
-        return
+def wall_snapshot(hass, runtime):
+    """Only materialize display blocks selected for this household."""
     now = dt_util.now()
     settings = runtime.effective_settings()
     layout = [block for block in settings["wall_layout"] if runtime.active(WALL_MODULES[block["kind"]])]
@@ -68,10 +42,6 @@ def ws_wall(hass, connection, msg):
     if "prayers" in kinds:
         values["prayers"] = [{"name": event["name"], "start": event["start"]}
                              for event in events_today(events, now) if event["name"] in PRAYERS]
-    if "layout_version" not in msg:
-        connection.send_result(msg["id"], {"timezone":hass.config.time_zone, "date":now.date().isoformat(),
-                                           "prayers":values.get("prayers", [])})
-        return
     if kinds & {"next", "countdown"}:
         item = next_event(events, now)
         for kind in kinds & {"next", "countdown"}:
@@ -103,7 +73,7 @@ def ws_wall(hass, connection, msg):
     if "verse_plan" in kinds:
         values["verse_plan"] = sorted(({"verse": reference(row), "time": row["time"]} for row in settings["verse_schedule"]
                                       if row["enabled"] and now.weekday() in row["days"]), key=lambda row: row["time"])
-    profile=getattr(runtime,"house_profile",None) or user.id
+    profile=getattr(runtime,"house_profile",None) or getattr(runtime,"primary_account",None)
     if "journey" in kinds:
         from .journey import shared
         values["journey"] = shared(runtime.profiles.get(profile, {}).get("journey"), "wall")
@@ -125,64 +95,35 @@ def ws_wall(hass, connection, msg):
         if runtime.profiles.get(profile, {}).get("phonetic"):
             values["dua"]["transliteration"] = dua["transliteration"]
     screen=getattr(runtime,"screen_time",None)
-    connection.send_result(msg["id"], {"timezone":hass.config.time_zone, "date":now.date().isoformat(),
+    return {"timezone":hass.config.time_zone, "date":now.date().isoformat(),
         "screen_time":screen.view(now) if screen and screen.enabled else None,
-        "language":settings["language"], "theme":settings["theme"], "layout":layout, "values":values})
+        "language":settings["language"], "theme":settings["theme"], "layout":layout, "values":values}
 
 
-@websocket_api.websocket_command({"type":"noorhub/tv_time",vol.Required("action"):vol.In(("unlock","lock")),vol.Optional("code"):str})
-@websocket_api.async_response
-async def ws_tv_time(hass,connection,msg):
-    runtime=get_runtime(hass,connection,msg)
-    if runtime is None:
-        return
-    user=connection.user
-    if not (runtime.active(17) and eligible(user) and runtime.wall.user_id==user.id):
-        connection.send_error(msg["id"],"unauthorized","Display unavailable")
-        return
-    try:
-        result=await runtime.screen_time.command(msg["action"],msg.get("code"))
-        connection.send_result(msg["id"],result)
-    except ValueError as exc:
-        connection.send_error(msg["id"],"tv_time",str(exc))
-
-
-@websocket_api.websocket_command({"type": "noorhub/wall_access", vol.Optional("user_id"): vol.Any(str, None)})
+@websocket_api.websocket_command({"type": "noorhub/wall_access",
+                                 vol.Optional("action"): vol.In(("status", "code", "revoke", "cancel"))})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_wall_access(hass, connection, msg):
-    if not connection.user.is_owner:
-        connection.send_error(msg["id"], "unauthorized", "Owner required")
-        return
+    from .profile_access import allowed
+
     runtime = get_runtime(hass, connection, msg)
     if runtime is None:
         return
-    from .profile_access import allowed, paired
-    if not allowed(runtime, connection):
-        connection.send_error(msg["id"], "unauthorized", "Beheer vereist")
-        return
-    accounts = {user.id: user.name for user in await hass.auth.async_get_users() if eligible(user)}
-    if "user_id" in msg:
-        selected = msg["user_id"]
-        if selected is not None and selected not in accounts:
-            connection.send_error(msg["id"], "invalid_user", "Select an active non-admin account")
+    async with runtime.wall.lock:
+        if not connection.user.is_owner or not allowed(runtime, connection):
+            connection.send_error(msg["id"], "unauthorized", "Beheer vereist")
             return
-        async with runtime.lock:
-            if selected and (paired(runtime, selected) or any(row["user"] == selected for row in runtime.kids.profiles.values())):
-                connection.send_error(msg["id"], "invalid_user", "Choose an account without a child profile")
-                return
-            previous = runtime.wall.user_id
-            await runtime.wall.select(selected)
-            if previous and previous != selected:
-                # A failed preference cleanup must never prevent revoking access.
-                try:
-                    await restore_display(hass, previous)
-                except Exception:
-                    logging.getLogger(__name__).warning("Could not restore former tablet start panel")
-    child_accounts = {row["user"] for row in runtime.kids.profiles.values()}
-    connection.send_result(msg["id"], {"selected": runtime.wall.user_id,
-                           "accounts": {uid: name for uid,name in accounts.items()
-                                        if uid not in child_accounts and not paired(runtime, uid)}})
+        action = msg.get("action", "status")
+        if "user_id" in msg or (action == "code" and not runtime.active(17)):
+            connection.send_error(msg["id"], "unavailable", "Controleer het wanddisplay")
+            return
+        try:
+            result = await runtime.wall.manage(action, runtime.cast)
+        except OSError:
+            connection.send_error(msg["id"], "storage_error", "Opslaan mislukt")
+            return
+        connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({
@@ -193,14 +134,14 @@ async def ws_wall_access(hass, connection, msg):
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_start_screen(hass, connection, msg):
-    """Never use the owner's default panel as a fallback for an unpaired tablet."""
+    """Change only the current owner’s or administrator’s personal start panel."""
     from .profile_access import allowed
 
     runtime = get_runtime(hass, connection, msg)
     if runtime is None:
         return
     try:
-        result = await start_screen(hass, runtime, connection, msg, allowed=allowed, eligible=eligible)
+        result = await start_screen(hass, runtime, connection, msg, allowed=allowed)
     except PermissionError:
         connection.send_error(msg["id"], "unauthorized", "Administrator access required")
     except StartScreenError:

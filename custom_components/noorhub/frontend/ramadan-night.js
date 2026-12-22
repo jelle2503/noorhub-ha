@@ -168,7 +168,7 @@ export class RamadanNight {
  static css=`
 :host .module-card.rc{
  --rc-rule:var(--nh-card-line);--rc-foil:var(--nh-card-accent-ink);--rc-soft:var(--nh-card-muted);
- --rc-shade:#101d39;--rc-sky:#213969;--rc-glint:#ffda90;--rc-start:#ffe5a7;--rc-end:#e9b969;
+ --rc-shade:var(--nh-scene-shade);--rc-sky:var(--nh-scene-bg);--rc-glint:var(--nh-scene-accent);--rc-start:var(--nh-scene-glow);--rc-end:var(--nh-scene-accent);
  container-type:inline-size;border-radius:22px;padding:0;overflow:hidden;
  background:var(--nh-card);color:var(--nh-card-text);
  font:14px/1.32 "Segoe UI",system-ui,sans-serif;letter-spacing:normal;font-variant-numeric:tabular-nums;
@@ -212,14 +212,14 @@ export class RamadanNight {
 .rc .rc-times small{font-size:clamp(12px,2cqw,14px);color:var(--rc-soft)}
 .rc .rc-times time{display:block;color:inherit;line-height:1.2;font-size:28px;letter-spacing:-.04em;font-weight:600}
 .rc footer{padding:0 16px 16px}
-.rc .rc-toggle{font:inherit;border:0;border-radius:14px;background:linear-gradient(112deg,var(--rc-start),var(--rc-end));color:#17213a;display:flex;align-items:center;gap:13px;width:100%;padding:12px 19px;text-align:start;min-height:65px}
+.rc .rc-toggle{font:inherit;border:0;border-radius:14px;background:linear-gradient(112deg,var(--rc-start),var(--rc-end));color:var(--rc-toggle-text,#17213a);display:flex;align-items:center;gap:13px;width:100%;padding:12px 19px;text-align:start;min-height:65px}
 .rc .rc-toggle:hover{filter:brightness(1.05)}
 .rc .rc-toggle b{font-size:22px;letter-spacing:-.03em;margin-inline-start:auto;font-weight:650}
 .rc .rc-toggle strong{font-size:15px;font-weight:680}
 .rc .rc-toggle small{font-size:12px;line-height:1.5}
 .rc .rc-switch{display:flex;align-items:center;background:var(--rc-shade);width:42px;height:24px;padding:3px;border-radius:30px;flex:none}
 .rc .rc-switch:after{content:"";height:18px;width:18px;background:var(--rc-start);border-radius:50%;transform:translateX(18px);transition:transform .23s}
-.rc .rc-toggle[aria-checked=false] .rc-switch{background:#695b4a}
+.rc .rc-toggle[aria-checked=false] .rc-switch{background:var(--nh-scene-tone,#695b4a)}
 .rc .rc-toggle[aria-checked=false] .rc-switch:after{transform:translateX(0)}
 @container(max-width:520px){
  :host .module-card.rc>.module-head.rc-art{height:402px}
@@ -302,16 +302,16 @@ export class RamadanNight {
    for(const name of ['id','data-action','aria-describedby','data-ramadan-toggle'])field.removeAttribute(name);
   }
   sample.replaceChildren(root);
-  if(!classic)new RamadanNight(root,host,blend,true);
+  return classic?null:new RamadanNight(root,host,blend,true);
  }
  constructor(root,host,blend,preview=false){
   this.root=root;
   this.canvas=root.querySelector('canvas');
   this.host=host;
+  this.preview=preview;
   this.visible=false;
   this.theme(host,blend);
   if(preview){
-   this.draw(0,true);
    const details=root.closest('details');
    if(details)details.ontoggle=()=>{if(details.open)this.draw(0,true);};
    return;
@@ -338,24 +338,25 @@ export class RamadanNight {
   // Preserve the original night sky in Ramadan Nights. Constrain custom
   // colors to a dark sky and light highlights, even for an all-white theme.
   const original=host.clockStyle==='ramadan';
-  const base=blend('#060e20',primary,.25);
+  const base=value('scene-shadow')||blend('#060e20',primary,.25);
   const tint=(hex,weight=.72)=>original?hex:blend(hex,base,weight);
   const light=(hex,weight)=>original?hex:blend(hex,accent,weight);
-  const sky=blend(base,primary,.34);
+  const sky=value('scene-bg')||blend(base,primary,.34);
   const colors={
    shade:tint('#101d39'),top:tint('#0c1730'),veil:tint('#152143',.87),
    sky:original?'#213969':sky,
    haze:original?'#565083':blend(blend('#555172',primary,.64),accent,.16),
-   dusk:light('#dd785e',.56),gold:light('#ffda90',.16),
+   dusk:light('#dd785e',.56),gold:original?'#ffda90':value('scene-accent')||light('#ffda90',.16),
    city:tint('#6d506f',.36),far:tint('#463856',.47),
    near:tint('#161d3c'),dome:tint('#141c37'),bank:tint('#162040'),
    ripple:tint('#54456b',.36),water:tint('#262c51',.57)
   };
   const vars={shade:colors.shade,sky:colors.sky,glint:colors.gold,
-   start:light('#ffe5a7',.3),end:light('#e9b969',.33)};
+   start:original?'#ffe5a7':value('scene-glow'),end:original?'#e9b969':value('scene-accent'),'toggle-text':original?'#17213a':value('scene-on-accent')};
   for(const [name,value] of Object.entries(vars))this.root.style.setProperty('--rc-'+name,value);
   this.root.dataset.nightMode=scheme;
   this.draw=illustrate(this.canvas,colors);
+  if(this.preview){this.draw(0,true);return;}
   this.sync();
  }
 

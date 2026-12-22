@@ -48,11 +48,11 @@ const style=`
  display:block;min-width:0;container-type:inline-size;color:var(--nh-card-text);
  --gold:color-mix(in srgb,var(--nh-card-accent-ink) 49%,#cf9e59);
  --glow:color-mix(in srgb,var(--gold) 38%,#fff0c8);
- --tile:color-mix(in srgb,var(--nh-action) 27%,#193058);
+ --tile:var(--nh-scene-tone);
  --gem:color-mix(in srgb,var(--nh-action) 46%,#4fa498);
  --clay:color-mix(in srgb,var(--nh-card-accent-ink) 38%,#8d3938);
- --sky:color-mix(in srgb,var(--tile) 70%,#10201c);
- --shade:color-mix(in srgb,var(--sky) 45%,#020615);
+ --sky:var(--nh-scene-bg);
+ --shade:var(--nh-scene-shade);
  --haze:var(--gem);
  --wash:color-mix(in srgb,var(--nh-card) 94%,var(--gold));
  --trim:color-mix(in srgb,var(--gold) 65%,transparent);

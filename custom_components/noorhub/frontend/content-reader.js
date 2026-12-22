@@ -1,4 +1,5 @@
 import './arabic-reading.js';
+import {keepConnected,leaveNoorHub} from './background-connection.js';
 import {Sierah} from './sierah.js';
 const words = {
   nl:'Lezen|Zoeken|Passage|Fonetische weergave|Fonetiek niet beschikbaar|Geen passages gevonden|Lezen niet beschikbaar',
@@ -39,11 +40,14 @@ class NoorHubContentReader extends HTMLElement {
   }
   set hass(value){
     const changed=this._hass?.user?.id!==value.user?.id || this._hass?.connected!==value.connected || this._hass?.language!==value.language;
+    const backgroundChanged=this._hass?.suspendWhenHidden!==value.suspendWhenHidden||
+      this._hass?.connection!==value.connection;
     this._hass=value;
+    if(changed||backgroundChanged)keepConnected(this);
     if(changed&&this.isConnected)this.start();
   }
-  connectedCallback(){this.start();this.timer=setInterval(()=>{if(!this.pending)this.refresh();},30000);}
-  disconnectedCallback(){clearInterval(this.timer);this.clear();}
+  connectedCallback(){keepConnected(this);this.start();this.timer=setInterval(()=>{if(!this.pending)this.refresh();},30000);}
+  disconnectedCallback(){leaveNoorHub(this);clearInterval(this.timer);this.clear();}
   clear(){
     this.generation++;
     this.pending=false;

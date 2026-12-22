@@ -6,14 +6,14 @@ const styles=`
  display:block;container-type:inline-size;min-width:0;
  --nh-fg:var(--nh-card-text);--nh-muted:var(--nh-card-muted);--nh-line:var(--nh-card-line);
  --nh-selection:var(--nh-card-note-accent);--nh-ink:var(--nh-card-accent-ink);--nh-note:var(--nh-card-note);
- --nh-panel:var(--nh-card-soft);--nh-side:var(--nh-sidebar);--nh-hero:var(--nh-hero-end);
- --nh-light:var(--nh-hero-accent);--nh-onaction:var(--nh-on-action);
+ --nh-panel:var(--nh-card-soft);--nh-side:var(--nh-scene-dusk);--nh-hero:var(--nh-scene-bg);
+ --nh-light:var(--nh-scene-accent);--nh-onaction:var(--nh-on-action);
 }
 :host .nb{
  --paper:var(--nh-card);--fg:var(--nh-fg);--mut:var(--nh-muted);--rule:var(--nh-line);--tone:var(--nh-selection);
  --ink:var(--nh-ink);--pale:var(--nh-note);--sheet:var(--nh-panel);--side:var(--nh-side);--sky:var(--nh-hero);
  --honey:color-mix(in srgb,var(--nh-light) 70%,#ffe4a3);--milk:color-mix(in srgb,var(--nh-light) 10%,#fff);
- --dusk:color-mix(in srgb,var(--sky) 61%,#080d20);--pad:clamp(14px,3.3cqw,26px);--round:19px;--scale:1;
+ --dusk:var(--nh-scene-shade);--pad:clamp(14px,3.3cqw,26px);--round:19px;--scale:1;
  display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--round);box-sizing:border-box;
  font:400 14px/1.48 "Segoe UI",Arial,sans-serif;letter-spacing:normal;color:var(--fg);background:var(--paper);
  border:1px solid var(--rule);border-top:2px solid var(--nh-accent);box-shadow:0 6px 26px color-mix(in srgb,var(--side) 12%,transparent);
@@ -136,7 +136,7 @@ const styles=`
 :host .nb .hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(74px,18cqw,116px);aspect-ratio:1;border-radius:100%;background:var(--sky);color:var(--honey);flex-direction:column;gap:2px;box-shadow:0 0 38px color-mix(in srgb,var(--honey) 21%,transparent)}
 :host .nb .hub strong{font:500 clamp(20px,4cqw,29px)/1.15 Georgia,serif}
 :host .nb .hub small{font-size:12px;color:var(--milk)}
-:host .nb .constellation{padding-bottom:10px;background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--nh-primary) 75%,#654467),var(--dusk) 79%)}
+:host .nb .constellation{padding-bottom:10px;background:radial-gradient(ellipse at 50% 70%,var(--nh-scene-bg),var(--dusk) 79%)}
 :host .nb .nightlabel{display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);gap:8px;font-size:12px}
 :host .nb .nightlabel .link{color:var(--honey)}
 :host .nb .bindings{display:flex;align-items:flex-end;justify-content:center;gap:clamp(2px,1cqw,8px);padding:22px var(--pad) 0}

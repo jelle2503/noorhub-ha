@@ -21,12 +21,12 @@ dialog.nh-live-viewer {
 .nh-live-bar {
   display:flex;align-items:center;gap:12px;flex-shrink:0;
   padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
-  background:linear-gradient(120deg,#0b1c1b,color-mix(in srgb,var(--nh-primary,#18483b) 47%,#091312));
+  background:linear-gradient(120deg,var(--nh-scene-shade,#0b1c1b),var(--nh-scene-bg,#091312));
   border-bottom:1px solid #ffffff20;
 }
 .nh-live-stage.is-playing .nh-live-bar {
   position:absolute;inset:0 0 auto;z-index:1;
-  background:linear-gradient(#020a0aee,#020a0a92,transparent);border:0;padding-bottom:24px;
+  background:linear-gradient(var(--nh-scene-shadow,#020a0aee),var(--nh-scrim,#020a0a92),transparent);border:0;padding-bottom:24px;
   transition:opacity .2s ease;
 }
 .nh-live-stage.is-playing.quiet .nh-live-bar:not(:has(:focus-visible)){opacity:0;pointer-events:none}
@@ -40,13 +40,13 @@ dialog.nh-live-viewer {
 .nh-live-stage button{min-height:44px;padding:8px 16px;border:1px solid #ffffff30;color:#fff;
   border-radius:24px;background:#ffffff09;font-size:14px;font-weight:600;white-space:nowrap}
 .nh-live-stage button:is(:hover,:focus-visible){background:#ffffff24;outline:2px solid #fff;outline-offset:2px}
-.nh-live-stage button[aria-pressed=true],.nh-live-state button{background:#fff8e4;color:#153a33}
+.nh-live-stage button[aria-pressed=true],.nh-live-state button{background:var(--nh-scene-accent,#fff8e4);color:var(--nh-scene-on-accent,#153a33)}
 .nh-live-stage .nh-live-close{font:26px/1 system-ui;width:44px;padding:0;margin-inline-start:8px}
 .nh-live-content{position:relative;min-height:0;flex:1}
 .nh-live-state{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;
-  padding:16px;text-align:center;background:linear-gradient(#0416139e,#041613f2),var(--live-cover) center/cover}
+  padding:16px;text-align:center;background:linear-gradient(var(--nh-scrim,#0416139e),var(--nh-scene-dusk,#041613f2)),var(--live-cover) center/cover}
 .nh-live-stage [hidden]{display:none}
-.nh-live-state strong{font:500 clamp(23px,4vw,48px)/1.1 Georgia,serif;color:#fff8e4}
+.nh-live-state strong{font:500 clamp(23px,4vw,48px)/1.1 Georgia,serif;color:var(--nh-scene-glow,#fff8e4)}
 .nh-live-state [role=status]{font-size:15px;max-width:38ch}
 @media(max-width:630px),(max-height:460px){
  .nh-live-bar b{display:none}.nh-live-bar{gap:6px;justify-content:center;padding-block-end:6px}
@@ -187,6 +187,11 @@ export class LivePlayer {
     video.load();
   }
 
+  connectionLost(){
+    // Invalidate only an unresolved ticket. Playing HLS does not depend on HA.
+    this.session?.waitingForUrl?.();
+  }
+
   pauseForAdhan(){
     // Drop the HLS buffer and the retry/watchdog timers together. Resuming
     // an old ticket five minutes later can otherwise replay expired segments.
@@ -240,11 +245,14 @@ export class LivePlayer {
     const video=dialog.querySelector('video');
     video.setAttribute('aria-label',item.name);
     if(this.host.adhanPause?.active){this.holdForAdhan();return;}
-    const session=this.session={video,controller:new AbortController(),attempt,played:attempt>0};
+    const session=this.session={video,controller:new AbortController(),attempt,played:false};
     const {signal}=session.controller;
-    const fail=()=>{
+    const offline=()=>navigator.onLine===false||(!this.host.demo&&this.host._hass?.connected===false);
+    const fail=error=>{
       if(signal.aborted)return;
-      const retry=session.played&&!session.paused&&session.attempt<reconnectDelays.length;
+      // The first playlist can fail before the browser emits "playing".
+      const retry=!session.paused&&!session.blocked&&error?.name!=='NotSupportedError'&&
+        !['unsupported','unauthorized','invalid_auth','access','invalid_profile'].includes(error?.code);
       this.release();
       state.hidden=false;
       status.textContent=this.t(retry?'Uitzending opnieuw verbinden…':'De uitzending is tijdelijk niet beschikbaar.');
@@ -256,30 +264,34 @@ export class LivePlayer {
         if(this.viewer!==dialog||this.current!==item||this.session)return;
         // Don't queue requests in a disconnected HA client. Closing or switching
         // stations cancels this timer, including while waiting for the network.
-        if(!navigator.onLine||this.host._hass?.connected===false){
+        if(offline()){
           this.retryTimer=setTimeout(reconnect,3000);
           return;
         }
-        this.tune(channel,session.attempt+1);
+        this.tune(channel,Math.min(session.attempt+1,reconnectDelays.length));
       };
-      this.retryTimer=setTimeout(reconnect,reconnectDelays[session.attempt]);
+      // Slow down after repeated failures, without expiring an active session.
+      this.retryTimer=setTimeout(reconnect,reconnectDelays[session.attempt]??60000);
     };
     if(this.host.demo&&!this.host.livePreview){
       this.release();
       status.textContent=this.t('Live kijken kan in NoorHub op Home Assistant.');
       return;
     }
+    if(offline()){fail();return;}
+    session.waitingForUrl=()=>fail({code:'connection_lost'});
     session.timer=setTimeout(fail,25000);
     try{
       const {url}=await (this.host.demo ? this.host.livePreview(channel,signal)
         : this.host._hass.callWS({type:'noorhub/live_video',channel}));
       if(signal.aborted)return;
+      session.waitingForUrl=null;
       const play=async()=>{
         if(signal.aborted)return;
         try{await video.play();}
         catch(e){
           if(signal.aborted)return;
-          if(e.name!=='NotAllowedError'){fail();return;}
+          if(e.name!=='NotAllowedError'){fail(e);return;}
           session.blocked=true;
           clearTimeout(session.timer);
           status.textContent='';
@@ -334,13 +346,13 @@ export class LivePlayer {
       }else{
         const {default:Hls}=await import('./live/hls.light.min.mjs');
         if(signal.aborted)return;
-        if(!Hls.isSupported()){session.played=false;fail();return;}
+        if(!Hls.isSupported()){fail({code:'unsupported'});return;}
         const hls=session.hls=new Hls({enableWorker:false,capLevelToPlayerSize:true,lowLatencyMode:false});
         hls.on(Hls.Events.ERROR,(_,error)=>{if(error.fatal)fail();});
         hls.on(Hls.Events.MANIFEST_PARSED,play);
         hls.loadSource(url);
         hls.attachMedia(video);
       }
-    }catch{fail();}
+    }catch(error){fail(error);}
   }
 }

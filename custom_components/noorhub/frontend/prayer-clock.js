@@ -1,10 +1,10 @@
 // The countdown is drawn once, outside the page that holds the live cards.
 const CLOCK_STYLE = `
 dialog.nh-clock {
- --edge:var(--nh-sidebar);
- --glow:var(--nh-hero-end);
- --gold:var(--nh-hero-accent);
- --sky:color-mix(in srgb,var(--edge) 42%,#030810);
+ --edge:var(--nh-scene-dusk);
+ --glow:var(--nh-scene-bg);
+ --gold:var(--nh-scene-accent);
+ --sky:var(--nh-scene-shadow);
  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
  margin:0;padding:0;border:0;border-radius:0;overflow:hidden;overscroll-behavior:none;
  background:radial-gradient(ellipse 75% 62% at 50% 54%,var(--glow),transparent 95%),
@@ -18,7 +18,7 @@ dialog.nh-clock {
 .nh-clock .nc-stars,.nh-clock .nc-city,.nh-clock .nc-frame,.nh-clock .nc-pattern{
  position:absolute;pointer-events:none
 }
-.nc-stars{inset:0;width:100%;height:100%;color:#fff8df;mask-image:radial-gradient(ellipse 38% 42%,transparent 65%,#000 100%)}
+.nc-stars{inset:0;width:100%;height:100%;color:var(--nh-scene-glow);mask-image:radial-gradient(ellipse 38% 42%,transparent 65%,#000 100%)}
 .nc-pattern{inset:0;background-image:var(--nh-pattern,none);background-size:95px;opacity:.34;mask-image:linear-gradient(90deg,black,transparent 30%,transparent 70%,black)}
 .nc-city{bottom:-1px;width:100%;height:min(36vh,24vw);color:var(--sky)}
 .nc-city .nc-line{stroke:var(--gold);stroke-width:1;opacity:.36;fill:none}

@@ -1,6 +1,7 @@
 // Public schedule metadata only. Audio loads directly from Assabile after a click.
 const stations = {all:'The great voices', warsh:'Warsh', mujawwad:'Mujawwad'};
 const channels = Object.keys(stations);
+const audioDelays = [2000,5000,10000,20000];
 const media = /^https:\/\/media\.assabile\.com\/assabile\/recitations_[0-9]+\/mp3\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.mp3$/;
 const by = (node,key) => node.querySelector('[data-radio-'+key+']');
 function forDemo(json,key){
@@ -38,8 +39,8 @@ function radioSky(station){
  ][station];
  // Keep each station recognisable while following the active theme, including custom colours.
  const tint=(i,amount,token='primary')=>`color-mix(in srgb,${colors[i]} ${100-amount}%,var(--nh-${token}))`;
- const zen=tint(0,32),mid=tint(1,36),horizon=tint(2,40,'accent'),far=tint(3,27,'accent');
- const hill=tint(4,32),city=tint(5,32),front=tint(6,19);
+ const zen=tint(0,78,'scene-shade'),mid=tint(1,70,'scene-tone'),horizon=tint(2,64,'scene-accent'),far=tint(3,65,'scene-haze');
+ const hill=tint(4,73,'scene-light'),city=tint(5,76,'scene-dusk'),front=tint(6,81,'scene-shadow');
  const prefix='noor-radio-sky-'+station;
  const dot=(x,y,r,fill,opacity=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" opacity="'+opacity+'"/>';
  const tower=(x,y,s,c)=>'<g transform="translate('+x+' '+y+') scale('+s+')" fill="'+c+'"><path d="M-5 1V-45L-8-51H-4V-74L-6-78H-3V-90L0-108L3-90V-78H6L4-74V-51H8L5-45V1Z"/><path d="M-7-51H7M-5-78H5M0-110v-6" fill="none" stroke="'+c+'" stroke-width="1.6"/><path d="M-2-71v7M2-71v7M-2-43v7M2-43v7" stroke="#fdd790" stroke-width="1.6" opacity=".8"/></g>';
@@ -101,13 +102,14 @@ export class RadioPlayer {
     this.panel=panel;
     this.t=translate;
     this.guide=new Map();
-    this.pending=new Set();
+    this.pending=new Map();
     this.retry=new Map();
+    this.guideFailures=0;
     this.device='';
     this.level=0.55;
     this.sequence=0;
     this.resume=()=>{
-      if(!document.hidden&&this.playing&&this.panel.isConnected&&this.panel.data)this.tick();
+      if(this.playing&&this.panel.isConnected&&this.panel.data)this.tick();
     };
   }
   windowsMarkup(){
@@ -186,28 +188,54 @@ export class RadioPlayer {
         <a href="https://www.assabile.com/radio" target="_blank" rel="noopener noreferrer">Assabile ↗</a></div>
     </section>`;
   }
+  get offline(){
+    return navigator.onLine===false||(!this.panel.demo&&this.panel._hass?.connected===false);
+  }
+  connectionLost(){
+    for(const cancel of this.pending.values())cancel();
+    this.pending.clear();
+    this.retry.clear();
+    this.guideFailures=0;
+  }
   async load(key){
-    if(this.pending.has(key))return;
-    this.pending.add(key);
+    if(this.offline||this.pending.has(key))return;
+    let cancel,timer;
+    const deadline=new Promise((_,reject)=>{
+      cancel=()=>reject(Error('Radio guide unavailable'));
+      timer=setTimeout(cancel,15000);
+    });
+    this.pending.set(key,cancel);
     try {
       let guide;
       if(this.panel.demo){
         if(!/^https?:$/.test(location.protocol))throw Error();
-        const response=await fetch('/api/radio/'+key,{signal:AbortSignal.timeout(10000),cache:'no-store'});
+        const response=await Promise.race([fetch('/api/radio/'+key,{signal:AbortSignal.timeout(10000),cache:'no-store'}),deadline]);
         if(!response.ok)throw Error();
         guide=forDemo(await response.json(),key);
       }else{
-        guide=await this.panel._hass.callWS({type:'noorhub/radio',station:key});
+        guide=await Promise.race([this.panel._hass.callWS({type:'noorhub/radio',station:key}),deadline]);
       }
+      if(this.pending.get(key)!==cancel)return;
       if(!validGuide(guide))throw Error();
       const saved=Date.now();
       this.guide.set(key,{...guide,saved});
       this.retry.set(key,saved+120000);
-    }catch{
-      this.retry.set(key,Date.now()+60000);
+    }catch(error){
+      if(this.pending.get(key)===cancel){
+        this.retry.set(key,Date.now()+60000);
+        if(['unauthorized','invalid_auth','access','invalid_profile'].includes(error?.code)){
+          this.guide.delete(key);
+          if(this.playing===key)this.cancel();
+        }else if(this.playing===key&&!this.device&&!this.offline&&!this.current(key).track){
+          this.guideFailures=Math.min(audioDelays.length+1,this.guideFailures+1);
+        }
+      }
     }finally{
-      this.pending.delete(key);
-      if(this.panel.isConnected&&this.panel.data)this.tick();
+      clearTimeout(timer);
+      if(this.pending.get(key)===cancel){
+        this.pending.delete(key);
+        if(this.panel.isConnected&&this.panel.data)this.tick();
+      }
     }
   }
   current(key){
@@ -331,31 +359,36 @@ export class RadioPlayer {
     by(root,'message').textContent=this.adhanStation?this.t('Gepauzeerd voor de adhan. Het afspelen gaat automatisch verder.'):this.note||'';
   }
   synchronize(key,{track,now}){
-    if(this.launching||this.adhanStation)return;
+    if(this.launching||this.adhanStation||this.audioRetry)return;
+    if(this.device&&this.offline)return;
     if(!track){
       // A late background tick may arrive beyond the end of the cached guide.
       // Keep local listening intent while fetching the next live position.
       if(this.audio&&!this.device){
-        const firstAttempt=this.waitingSince==null;
-        this.waitingSince??=Date.now();
-        if(Date.now()-this.waitingSince<30000){
-          if(!this.guideTimer)this.guideTimer=setTimeout(()=>{
-            this.guideTimer=null;
-            if(this.playing===key&&this.panel.isConnected&&this.panel.data){
-              this.retry.delete(key);
-              this.tick();
-            }
-          },5000);
-          if(firstAttempt&&!this.pending.has(key))this.load(key);
+        if(this.offline){
+          this.guideFailures=0;
+          this.retry.delete(key);
           return;
         }
-        this.note=this.t('Geen liveprogramma');
+        // Count real attempts. A single delayed timer in a sleeping tab
+        // may span many minutes, including the entire previous programme.
+        if(this.pending.has(key))return;
+        if(!this.guideFailures){this.load(key);return;}
+        this.note=this.t('Uitzending opnieuw verbinden…');
+        if(!this.guideTimer)this.guideTimer=setTimeout(()=>{
+          this.guideTimer=null;
+          if(this.playing===key&&this.panel.isConnected&&this.panel.data){
+            this.retry.delete(key);
+            this.tick();
+          }
+        },Math.max(5000,audioDelays[this.guideFailures-1]??60000));
+        return;
       }
       this.stop();return;
     }
     clearTimeout(this.guideTimer);
     this.guideTimer=null;
-    this.waitingSince=null;
+    this.guideFailures=0;
     if(this.device){
       const state=this.panel._hass?.states?.[this.device];
       // An idle group just before the scheduled transition may have reached
@@ -366,8 +399,11 @@ export class RadioPlayer {
       }
     }
     if(this.start!==track.start){this.play(key);return;}
-    if(this.audio?.readyState>=2&&!this.audio.paused&&Math.abs(this.audio.currentTime-(now-track.start)/1000)>4)
+    if(this.audio?.readyState>=2&&!this.audio.paused&&!this.audio.seeking&&
+       this.audio.currentTime!==this.lastSeek&&Math.abs(this.audio.currentTime-(now-track.start)/1000)>4){
       this.audio.currentTime=(now-track.start)/1000;
+      this.lastSeek=this.audio.currentTime;
+    }
   }
   ownsOutput(){
     const state=this.panel._hass?.states?.[this.device];
@@ -376,9 +412,23 @@ export class RadioPlayer {
     if(url&&url!==this.source)return false;
     return !['off','unavailable','paused'].includes(state.state);
   }
+  rejoin(key){
+    if(!channels.includes(key)||this.playing||this.device)return;
+    // The old element was removed by HA. Start at today's live position,
+    // never from a saved URL or on an external speaker.
+    this.playing=key;
+    this.audio=new Audio();
+    this.start=null;
+    this.tick();
+  }
   pauseForAdhan(){
-    if(this.device||!this.playing||!this.audio||this.audio.paused)return;
+    if(this.device||!this.playing||!this.audio||
+       (this.audio.paused&&this.start!=null&&!this.audioRetry&&!this.launching))return;
     this.adhanStation=this.playing;
+    clearTimeout(this.audioRetry);
+    this.audioRetry=null;
+    clearInterval(this.watch);
+    this.launching=false;
     this.audio.pause();
     this.tick();
   }
@@ -393,12 +443,17 @@ export class RadioPlayer {
   cancel(keepPlayer=false){
     this.adhanStation=null;
     this.sequence++;
+    clearInterval(this.watch);
+    clearTimeout(this.audioRetry);
+    this.audioRetry=null;
+    this.lastSeek=null;
     clearTimeout(this.endTimer);
     clearTimeout(this.guideTimer);
     this.guideTimer=null;
-    this.waitingSince=null;
+    this.guideFailures=0;
     document.removeEventListener('visibilitychange',this.resume);
     window.removeEventListener('pageshow',this.resume);
+    window.removeEventListener('online',this.resume);
     this.playing=null;
     this.launching=false;
     if(this.audio){
@@ -422,13 +477,13 @@ export class RadioPlayer {
     }
     if(this.panel.isConnected&&this.panel.data)this.tick();
   }
-  async play(key){
+  async play(key,attempt=0){
     const {track,now}=this.current(key);
     if(!track||this.stopping||!this.panel.enabled(26))return;
     const target=this.device;
     if(!target&&this.panel.adhanPause?.active)return;
     const hass=this.panel._hass;
-    if(target&&(!this.speakers().some(r=>r.id===target)||!(hass.states[target]?.attributes?.supported_features&2))){
+    if(target&&(this.offline||!this.speakers().some(r=>r.id===target)||!(hass.states[target]?.attributes?.supported_features&2))){
       this.note=this.t('Deze speaker kan niet live instappen. Kies een andere uitgang.');
       this.tick();return;
     }
@@ -463,6 +518,7 @@ export class RadioPlayer {
         const audio=this.audio??=new Audio();
         document.addEventListener('visibilitychange',this.resume);
         window.addEventListener('pageshow',this.resume);
+        window.addEventListener('online',this.resume);
         // Browser media events keep the programme moving even if the dashboard
         // timer is throttled. Never restart after a stop or a station change.
         const advance=()=>{
@@ -481,14 +537,48 @@ export class RadioPlayer {
         audio.preload='auto';
         audio.src=track.url;
         audio.currentTime=(now-track.start)/1000;
-        audio.onerror=()=>{if(sequence===this.sequence){this.note=this.t('Audio niet beschikbaar');this.cancel();this.tick();}};
+        const fail=()=>{
+          if(sequence!==this.sequence||this.adhanStation||this.audioRetry)return;
+          clearInterval(this.watch);
+          this.note=this.t('Uitzending opnieuw verbinden…');
+          const retry=()=>{
+            if(sequence!==this.sequence||this.adhanStation||!this.panel.isConnected)return;
+            if(navigator.onLine===false){this.audioRetry=setTimeout(retry,3000);return;}
+            this.audioRetry=null;
+            this.launching=false;
+            const live=this.current(key);
+            if(!live.track){this.start=null;this.tick();return;}
+            this.play(key,live.track.start===track.start?Math.min(attempt+1,audioDelays.length):0);
+          };
+          this.audioRetry=setTimeout(retry,audioDelays[attempt]??60000);
+          audio.pause();
+          this.tick();
+        };
+        audio.onerror=fail;
+        // A pending play() and a silent stall can both lack an error event.
+        // A seek performed by synchronize() is not progress from the source.
+        let position=audio.currentTime,progress=Date.now(),started=progress;
+        this.watch=setInterval(()=>{
+          if(sequence!==this.sequence||this.adhanStation||audio.ended)return;
+          if(!this.launching&&(audio.paused||!this.current(key).track))return;
+          if(!this.launching&&!audio.seeking&&audio.currentTime!==position&&audio.currentTime!==this.lastSeek){
+            position=audio.currentTime;
+            progress=Date.now();
+            if(progress-started>=30000)attempt=0;
+          }else if(Date.now()-progress>=20000)fail();
+        },5000);
         audio.onloadedmetadata=()=>{
           if(sequence!==this.sequence)return;
           const live=this.current(key);
           if(live.track?.start===track.start)audio.currentTime=(live.now-track.start)/1000;
         };
-        await audio.play();
-        if(sequence!==this.sequence)return;
+        try{await audio.play();}
+        catch(error){
+          if(sequence!==this.sequence||this.adhanStation||this.audioRetry)return;
+          if(error.name==='NotAllowedError'||error.name==='NotSupportedError')throw error;
+          fail();return;
+        }
+        if(sequence!==this.sequence||this.audioRetry)return;
         if(this.panel.adhanPause?.active){this.pauseForAdhan();return;}
         this.panel.trackListening?.(audio,'radio');
       }

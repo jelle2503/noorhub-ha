@@ -22,12 +22,15 @@ ALARM_DEFAULTS = {"fast_alarm_program": {}, "fast_alarm_dates": [], "fast_alarm_
 
 # These belong to the installation. Keep one list of devices, one wizard and
 # one set of locally recorded audio files even when the dashboard changes.
-SHARED_SETTINGS = {"wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_projects", "kahf_track"}
+SHARED_MODULES = {17, 20, 25, 28}
+SHARED_SETTINGS = {"wall_layout", "wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_projects", "kahf_track"}
 AVATAR_COUNT = 40
+MAX_PROFILES = 16
+MAX_NAME = 45
 
 
 def personal_key(key):
-    return key in VISUAL_OPTIONS or key in {"modules", "theme", "card_motion", "language", "currency", "wall_layout",
+    return key in VISUAL_OPTIONS or key in {"modules", "theme", "card_motion", "language", "currency",
                    "iqama_visible", "verse_schedule"} or key.startswith(("suhoor_", "tahajjud_", "fast_alarm_"))
 
 
@@ -46,7 +49,7 @@ def personal_setup(settings, saved):
         result[kind+"_url"] = saved.get(kind+"_url", "alarm:01")
     result["fast_alarm_dates"] = saved.get("fast_alarm_dates", [])
     result["fast_alarm_speaker"] = saved.get("fast_alarm_speaker", "")
-    shared = {20, 25, 28}
+    shared = SHARED_MODULES
     result["modules"] = sorted(set(result["modules"]) - shared | set(settings["modules"]) & shared)
     return result
 
@@ -215,14 +218,19 @@ def competition_summary(family, today, active):
                     for key, amount in values.items():
                         row = buckets[period]
                         row[key] = row.get(key, 0) + amount
-        for period, row in buckets.items():
-            row["quiz"] = quiz[period].get(member, {}).get("points", 0)
-
-        # Never infer dates from undated weekly, monthly or lifetime totals.
+        # After a reset only dated quiz points from the new competition count.
+        # The independent quiz leaderboard retains its full totals and wins.
         dated = dict(family.get("quiz_days", {}).get(member, {}))
-        latest = family.get("quiz_periods", {}).get("day", {})
-        if latest.get("start"):
-            dated[latest["start"]] = latest.get("totals", {}).get(member, {}).get("points", 0)
+        if family.get("competition_round"):
+            for period, start in starts.items():
+                buckets[period]["quiz"] = sum(n for stamp, n in dated.items() if start <= stamp <= starts["day"])
+        else:
+            for period, row in buckets.items():
+                row["quiz"] = quiz[period].get(member, {}).get("points", 0)
+            # Never infer dates from undated weekly, monthly or lifetime totals.
+            latest = family.get("quiz_periods", {}).get("day", {})
+            if latest.get("start"):
+                dated[latest["start"]] = latest.get("totals", {}).get(member, {}).get("points", 0)
         for stamp, amount in dated.items():
             if amount and stamp <= starts["day"] and (member == active or stamp >= cutoff):
                 details.setdefault(stamp, {})["quiz"] = amount
@@ -291,7 +299,7 @@ def record_quiz(family, value, today, *, available):
     buckets = family.setdefault("quiz_periods", {})
     # Keep one number per participating profile when the day bucket rolls over.
     previous = buckets.get("day", {})
-    if previous.get("start") and previous["start"] != today.isoformat():
+    if not family.get("competition_round") and previous.get("start") and previous["start"] != today.isoformat():
         for key, row in previous["totals"].items():
             if row["points"] and (key == BASE or key in family["members"]):
                 family.setdefault("quiz_days", {}).setdefault(key, {})[previous["start"]] = row["points"]
@@ -302,6 +310,9 @@ def record_quiz(family, value, today, *, available):
         targets.append(buckets[period]["totals"])
     for key, score in zip(players, scores):
         if key is not None:
+            if score and family.get("competition_round"):
+                days = family.setdefault("quiz_days", {}).setdefault(key, {})
+                days[today.isoformat()] = days.get(today.isoformat(), 0) + score
             for totals in targets:
                 row = totals.setdefault(key, {"points": 0, "wins": 0, "played": 0})
                 row["points"] += score
@@ -316,19 +327,40 @@ def visible(family, member, competition_available=True):
     enabled = competition_available and len(names) > 1 and family.get("competition", False)
     personal = family.get("preferences", {}).get(member, {})
     return {"members": names, "avatars": avatars(family), "active": member, "competition": enabled, "preferences": personal,
+            "competition_round": family.get("competition_round", 0),
             "own_scores": family.get("scores", {}).get(member, {}),
             "automatic_scores": family.get("automatic_scores", {}).get(member, {}) if enabled else {},
             "today_scores": family.get("scores", {}).get(member, {}) if enabled else {},
             "board": sorted(({"name": name, "points": points(family.get("scores", {}).get(key, {}))}
                              for key, name in names.items()), key=lambda row: -row["points"]) if enabled else []}
 
+def add_member(family, name, icon=None):
+    """Allocate the same local identity for imported and locally created profiles."""
+    members = family.setdefault("members", {})
+    if len(members) >= MAX_PROFILES - 1:
+        raise ValueError("Maximaal 16 profielen")
+    key = uuid4().hex
+    if icon is not None:
+        family["avatars"] = {**avatars(family), key: icon}
+    members[key] = name
+    return key
+
+
 def update(family, member, action, value, today, active):
+    new_icon = None
+    if action == "family_add" and isinstance(value, dict):
+        if set(value) != {"name", "icon"}:
+            raise ValueError("Ongeldige instellingen")
+        new_icon, value = value["icon"], value["name"]
+        if (type(new_icon) is not int or not 0 <= new_icon < AVATAR_COUNT
+                or new_icon in avatars(family).values()):
+            raise ValueError("Kies een vrij profielicoon")
     if action=="family_name" and isinstance(value,dict):
         if set(value)!={"member","name"} or not isinstance(value["member"],str) or value["member"] not in {BASE,*family.get("members",{})}:
             raise ValueError("Onbekend gezinsprofiel")
         member,value=value["member"],value["name"]
     if action in ("family_add","family_name"):
-        if not isinstance(value,str) or not 1 <= len(value.strip()) <= 45:
+        if not isinstance(value,str) or not 1 <= len(value.strip()) <= MAX_NAME:
             raise ValueError("Vul een naam van maximaal 45 tekens in")
         value=value.strip()
         members=family.setdefault("members",{})
@@ -336,10 +368,11 @@ def update(family, member, action, value, today, active):
                                 if action=="family_add" or k!=member}:
             raise ValueError("Deze naam is al in gebruik")
         if action=="family_add":
-            if len(members)>=15: raise ValueError("Maximaal 16 profielen")
-            members[uuid4().hex]=value
+            add_member(family, value, new_icon)
         elif member==BASE: family["name"]=value
         else: members[member]=value
+        if action=="family_name" and family.get("ha_names", {}).get(member) != value:
+            family.get("ha_names", {}).pop(member, None)
     elif action=="family_competition":
         if type(value) is not bool or (value and (not family.get("members") or not active(25))):
             raise ValueError("Activeer de module en maak minstens twee profielen")
@@ -349,9 +382,22 @@ def update(family, member, action, value, today, active):
             for profile in family.get("setups", {}).values():
                 if "modules" in profile and 25 not in profile["modules"]:
                     profile["modules"] = sorted([*profile["modules"], 25])
+    elif action == "family_competition_reset":
+        if not active(25) or not family.get("competition") or not family.get("members"):
+            raise ValueError("Gezinscompetitie is uitgeschakeld")
+        if not isinstance(value, dict) or set(value) != {"confirm", "round"} or value["confirm"] is not True:
+            raise ValueError("Bevestiging nodig")
+        if type(value["round"]) is not int or value["round"] != family.get("competition_round", 0):
+            raise ValueError("De gezinscompetitie is opnieuw gestart. Vernieuw het scherm.")
+        for key in ("scores", "automatic_scores", "quiz_days"):
+            family.pop(key, None)
+        # Keep quiz_rounds so a retry cannot re-award points after the reset.
+        family["competition_round"] = value["round"] + 1
     elif action=="family_score":
         if not active(25) or not family.get("competition") or not family.get("members") or not isinstance(value,dict):
             raise ValueError("Gezinscompetitie is uitgeschakeld")
+        if type(value.get("round", 0)) is not int or value.get("round", 0) != family.get("competition_round", 0):
+            raise ValueError("De gezinscompetitie is opnieuw gestart. Vernieuw het scherm.")
         event=value.get("event")
         if not isinstance(event, str) or event not in ACTIVITIES or type(value.get("enabled")) is not bool:
             raise ValueError("Onbekende activiteit")

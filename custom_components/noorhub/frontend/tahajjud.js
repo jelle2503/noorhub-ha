@@ -66,9 +66,9 @@ export class Tahajjud {
  static valid=valid;
  schedule(data,plan,now){return schedule(data,plan,now);}
  static css=`
-.tj{--sky:color-mix(in srgb,var(--nh-primary) 44%,#030d1a);--gold:color-mix(in srgb,var(--nh-accent) 70%,#ffc26e);
+.tj{--sky:var(--nh-scene-bg);--gold:var(--nh-scene-accent);
  --glow:color-mix(in srgb,var(--gold) 48%,#fff4d3);--star:#fff9ed;--shade:color-mix(in srgb,var(--sky) 50%,#010610);
- --haze:color-mix(in srgb,var(--nh-primary) 70%,#74aacc);container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums}
+ --haze:var(--nh-scene-ridge);container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums}
 .tj *{box-sizing:border-box}
 .tj [hidden]{display:none!important}
 .tj svg{display:block}

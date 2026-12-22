@@ -20,7 +20,7 @@ class ReaderInbox extends HTMLElement {
         --nh-line:var(--divider-color,#aaa);--nh-card-text:var(--primary-text-color,#202827);
         --nh-card-muted:var(--secondary-text-color,#536764);--nh-card-primary-ink:var(--nh-card-text);
         --nh-card-soft:color-mix(in srgb,var(--nh-card-text) 8%,var(--nh-card));
-        --nh-primary:#155245;--nh-on-primary:#fff;--nh-accent:#f6cb75;--nh-on-accent:#18201f}
+        --nh-primary:var(--primary-color,#155245);--nh-on-primary:var(--text-primary-color,#fff);--nh-accent:var(--accent-color,#f6cb75);--nh-on-accent:#18201f}
       ${Mailbox.css}
     </style>${Mailbox.button}`;
     const opener = this.shadowRoot.querySelector('button');

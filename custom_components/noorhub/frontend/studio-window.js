@@ -146,8 +146,8 @@ function route(w,h,theme,n,at){
 
 const style=`
 .qs-studio {
-  --gold:var(--nh-accent); --sky:color-mix(in srgb,var(--nh-primary) 52%,#041426);
-  --haze:color-mix(in srgb,var(--nh-primary) 72%,#acd8e1); --glow:color-mix(in srgb,var(--gold) 32%,#fff2cb);
+  --gold:var(--nh-scene-accent); --sky:var(--nh-scene-bg);
+  --haze:var(--nh-scene-ridge); --glow:color-mix(in srgb,var(--gold) 32%,#fff2cb);
   --deep:color-mix(in srgb,var(--sky) 64%,#060b1e); --shade:color-mix(in srgb,var(--sky) 40%,#020915);
   --olive:color-mix(in srgb,var(--haze) 30%,#b4b363);
   --light:#fff1b8; --sunset:color-mix(in srgb,var(--gold) 46%,#ff9855);

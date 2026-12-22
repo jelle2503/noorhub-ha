@@ -150,11 +150,11 @@ function stringArt(n,w=660,h=160){
 
 const style = `
 .hf {
-  --gold:color-mix(in srgb,var(--nh-accent) 72%,#f4b65b);
+  --gold:var(--nh-scene-accent);
   --glow:color-mix(in srgb,var(--gold) 38%,#fff5dc);
   --paper:color-mix(in srgb,var(--glow) 45%,#fffaf1);
-  --sky:color-mix(in srgb,var(--nh-primary) 53%,#051923);
-  --haze:color-mix(in srgb,var(--nh-primary) 68%,#73a6ac);
+  --sky:var(--nh-scene-bg);
+  --haze:var(--nh-scene-ridge);
   --mist:color-mix(in srgb,var(--haze) 48%,var(--glow));
   --stone:color-mix(in srgb,var(--gold) 24%,#ecc899);
   --terracotta:color-mix(in srgb,var(--gold) 29%,#ac5b37);

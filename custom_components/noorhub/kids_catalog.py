@@ -23,15 +23,22 @@ def validate_quiz(rows):
         prompt = q["prompt"].casefold().strip()
         others, aliases = q.get("others", []), q.get("accept", [])
         valid = (key not in ids and re.fullmatch(r"[a-z0-9-]+", key) and prompt not in prompts
-                 and q["topic"] in ("stories", "faith", "worship", "sunnah")
+                 and q["topic"] in ("stories", "faith", "worship", "sunnah", "arabic", "companions", "sierah", "history")
+                 and type(q.get("level")) is int and q["level"] in (1, 2, 3)
+                 and ("evidence" not in q or strings([q["evidence"]]))
                  and kind in ("choice", "many", "truth", "word", "talk")
                  and strings(others) and strings(aliases)
                  and (kind == "word" or not aliases)
-                 and re.fullmatch(r"B[1-9]\d*" if q["topic"] == "sunnah" else
+                 and re.fullmatch(r"B[1-9]\d*" if q["topic"] in ("sunnah", "history", "sierah") else
+                                  r"H[1-9]\d*" if q["topic"] == "companions" else
                                   r"[1-9]\d{0,2}:[1-9]\d{0,2}(?:-[1-9]\d{0,2})?", q["ref"]))
         correct = answer if kind == "many" else [answer]
-        if (not valid or not strings(correct) or len(correct) != (2 if kind == "many" else 1)
-                or len(others) != (2 if kind in ("many", "choice") else 0)
+        distractor_counts = (2, 3) if kind == "choice" else (2,) if kind == "many" else (0,)
+        if (not valid or not strings(correct)
+                or q["topic"] == "companions" and not re.fullmatch(
+                    r"Sahih (?:Muslim|al-Bukhari) [1-9]\d*", q.get("cite", ""))
+                or key.startswith("pad-") and (kind != "choice" or len(others) != 3) or len(correct) != (2 if kind == "many" else 1)
+                or len(others) not in distractor_counts
                 or len({s.strip().casefold() for s in correct + others}) != len(correct + others)
                 or kind == "truth" and answer not in ("Klopt", "Klopt niet")):
             raise ValueError(f"Ongeldige quizvraag: {key}")

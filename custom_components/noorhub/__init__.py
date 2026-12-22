@@ -15,17 +15,15 @@ from .sensor import remove_legacy_entities
 from .casting import CastSession
 from .live_tv import CHANNELS, live_video
 from . import profile_access as access
-from .wall import WallAccess, ws_wall, ws_wall_access, ws_tv_time, ws_start_screen
+from .wall import ws_wall_access, ws_start_screen
+from .wall_device import WallAccess, register_wall_device
 from .kids import KidsLibrary
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 def _personal_inbox_allowed(runtime, user):
-    """Only personal accounts. A paired tablet or Kids account is never a mailbox."""
-    return user.is_admin or (
-        runtime.wall.user_id != user.id
-        and not any(p.get("user") == user.id for p in runtime.kids.profiles.values())
-    )
+    """Only personal accounts can have a mailbox."""
+    return user.is_admin or not any(p.get("user") == user.id for p in runtime.kids.profiles.values())
 
 
 @websocket_api.websocket_command({"type": "noorhub/release_info"})
@@ -105,8 +103,6 @@ async def ws_cast(hass, connection, msg):
     from aiohttp import ClientError
     from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
-    from .wall import eligible
-
     rt = hass.data.get(DOMAIN, {}).get("runtime")
     user, action = connection.user, msg["action"]
 
@@ -114,19 +110,16 @@ async def ws_cast(hass, connection, msg):
         return bool(rt and rt.running and not rt.closed and access.allowed(rt, connection)
                     and access.role(rt.families.get(user.id, {}), access.current(rt, connection)))
 
-    display = bool(rt and rt.running and not rt.closed and eligible(user) and rt.wall.user_id == user.id and rt.active(17))
-    if not (display or manager()):
+    if not manager():
         connection.send_error(msg["id"], "unauthorized", "Geen toegang")
         return
     try:
         if action in ("list", "play", "stop"):
-            if display:
-                raise ValueError
             result = await rt.cast.playback(rt, user.id, action, msg, async_get_clientsession(hass), manager)
         else:
             if action != "end" and not rt.active(17):
                 raise ValueError
-            result = rt.cast.signal(connection, display, action, msg)
+            result = rt.cast.signal(connection, False, action, msg)
         connection.send_result(msg["id"], result)
     except (TimeoutError, ClientError, OSError, ValueError, HomeAssistantError):
         connection.send_error(msg["id"], "cast_unavailable", "Cast unavailable")
@@ -310,7 +303,12 @@ async def _profile_change(hass,connection,msg,runtime):
             connection.send_result(msg["id"], await runtime.claim_news(user, value))
             return
         if action=="profile_unlock":
+            first_pin = not runtime.families.get(account, {}).get("pin")
             await access.unlock(runtime,connection,member,value)
+            if first_pin:
+                await runtime.sync_accounts()
+        elif action=="profile_recovery":
+            await access.recover_pin(runtime,connection,member,value)
         elif action=="profile_lock":
             access.session(runtime,connection)["grant"]=None
         elif action=="profile_manage":
@@ -323,7 +321,11 @@ async def _profile_change(hass,connection,msg,runtime):
             access.select(runtime,connection,member)
         elif action=="family_challenge":
             await runtime.family_change(account,member,action,value,manage_goals=access.allowed(runtime,connection))
-        elif action.startswith("family_"): await runtime.family_change(account,member,action,value)
+        elif action.startswith("family_"):
+            await runtime.family_change(account,member,action,value)
+            # Changing a local name may resolve a pending HA name collision.
+            if action == "family_name" and getattr(runtime, "ha_directory", None):
+                await runtime.sync_accounts()
         elif action=="alarm_voice":
             audio=await runtime.edit_alarm_voice(account,member,value)
             if value.get("op")=="read":
@@ -450,10 +452,31 @@ async def ws_kids(hass,connection,msg):
     user, action, value = connection.user, msg["action"], msg.get("value", {})
     # Keep the existing quiz protocol for dashboards. The child-mode API is retired.
     bound = access.linked_profile(runtime, user) if runtime else None
-    if not (user.is_admin or bound) or action not in ("quiz", "quiz_result", "quiz_board"):
+    if not (user.is_admin or bound) or action not in ("quiz", "quiz_result", "quiz_board", "quiz_live"):
         connection.send_error(msg["id"], "unauthorized", "Geen toegang tot deze functie.")
         return
-    if runtime is None or not runtime.active(30, "/".join(bound) if bound else None):
+    if runtime is not None and action == "quiz_live":
+        from . import quiz_live
+        try:
+            result = await quiz_live.request(runtime, connection, value)
+        except PermissionError:
+            connection.send_error(msg["id"], "unauthorized", "Open de quiz opnieuw met je eigen gezinsprofiel.")
+        except ValueError as exc:
+            connection.send_error(msg["id"], "invalid_request", str(exc))
+        except OSError:
+            connection.send_error(msg["id"], "storage_error", "Opslaan mislukt. Probeer het opnieuw.")
+        else:
+            connection.send_result(msg["id"], result)
+        return
+    actor = "/".join(bound) if bound else None
+    if runtime is not None and user.is_admin:
+        from .household import identity
+        try:
+            actor = identity(user.id, access.current(runtime, connection), runtime.families)
+        except ValueError:
+            connection.send_error(msg["id"], "unauthorized", "Open de quiz opnieuw met je eigen gezinsprofiel.")
+            return
+    if runtime is None or not runtime.active(30, actor):
         connection.send_error(msg["id"], "unavailable", "Module uitgeschakeld")
         return
     try:
@@ -494,9 +517,6 @@ async def ws_content(hass,connection,msg):
     if runtime is None:
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart")
         return
-    if not connection.user.is_admin and runtime.wall.user_id == connection.user.id:
-        connection.send_error(msg["id"], "unauthorized", "Dit account is aan het wanddisplay gekoppeld.")
-        return
     try:
         if "phonetic" in msg:
             await runtime.personal_action(connection.user.id,"phonetic",msg["phonetic"])
@@ -515,14 +535,34 @@ def ws_views(hass, connection, msg):
         connection.send_error(msg["id"], "not_ready", "NoorHub is nog niet gestart")
         return
     user = connection.user
-    if runtime.wall.user_id == user.id and not user.is_admin:
-        views = ["tablet"]
-    elif bound := access.linked_profile(runtime, user):
+    if bound := access.linked_profile(runtime, user):
         connection.send_result(msg["id"], {"views": ["home"], "profile": bound[1], "inbox": True})
         return
-    else:
-        views = ["lezen"]
-    connection.send_result(msg["id"], {"views": views, "inbox": _personal_inbox_allowed(runtime, user)})
+    connection.send_result(msg["id"], {"views": ["lezen"], "inbox": _personal_inbox_allowed(runtime, user)})
+
+
+@websocket_api.websocket_command({"type":"noorhub/profile_watch"})
+@callback
+def ws_profile_watch(hass, connection, msg):
+    """Notify only this login, without exposing other users or family activity."""
+    previous = object()
+
+    @callback
+    def changed(event):
+        nonlocal previous
+        rt = hass.data.get(DOMAIN, {}).get("runtime")
+        if not rt or not rt.running or rt.closed:
+            return
+        bound = access.linked_profile(rt, connection.user)
+        member = bound[1] if bound else None
+        if member != previous:
+            previous = member
+            connection.send_message(websocket_api.event_message(msg["id"], {"profile": member}))
+
+    connection.subscriptions[msg["id"]] = hass.bus.async_listen("noorhub_family_changed", changed)
+    connection.send_result(msg["id"], None)
+    # Close the race between the initial views response and this subscription.
+    changed(None)
 
 
 async def async_setup(hass,config):
@@ -535,10 +575,10 @@ async def async_setup(hass,config):
     websocket_api.async_register_command(hass,ws_feedback)
     websocket_api.async_register_command(hass,ws_usage)
     websocket_api.async_register_command(hass, ws_views)
-    websocket_api.async_register_command(hass,ws_wall)
+    websocket_api.async_register_command(hass, ws_profile_watch)
+    register_wall_device(hass)
     websocket_api.async_register_command(hass,ws_wall_access)
     websocket_api.async_register_command(hass,ws_start_screen)
-    websocket_api.async_register_command(hass,ws_tv_time)
     websocket_api.async_register_command(hass,ws_content)
     websocket_api.async_register_command(hass,ws_kids)
     websocket_api.async_register_command(hass,ws_get)
