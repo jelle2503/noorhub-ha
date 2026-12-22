@@ -24,7 +24,8 @@ function parseCsv(source) {
 
 const [metadata, header, ...rows] = parseCsv(HADEETH_EXPORT);
 const version = metadata[0].match(/\(v[\d.]+\)/)?.[0].slice(1,-1);
-const required = ['id','hadith_text_ar','hadith_text','grade','takhrij','lang','explanation','benefits'];
+const required = ['id','title','title_ar','hadith_text_ar','hadith_text','grade','takhrij','lang','explanation','benefits',
+                  'grade_ar','takhrij_ar','explanation_ar','benefits_ar'];
 const columns = Object.fromEntries(required.map(key => [key,header.indexOf(key)]));
 const collection = rows.filter(row => /^\d+$/.test(row[columns.id]) &&
   row[columns.lang] === 'nl' && row[columns.hadith_text]?.trim())
@@ -80,7 +81,7 @@ class HadeethDagCard extends HTMLElement {
             <p id="original" class="arabic" lang="ar" dir="rtl" hidden></p><blockquote id="text"></blockquote><p class="reference" id="reference"></p>
           </div>
           <details id="details"><summary>Uitleg</summary><p class="detail-text" id="explanation"></p></details>
-          <details id="benefitsDetails"><summary>Voordelen van deze hadieth</summary><p class="detail-text" id="benefits"></p></details>
+          <details id="benefitsDetails"><summary>Voordelen van deze hadieth</summary><div class="detail-text" id="benefits"></div></details>
         </article>
         <div class="buttons">
           <button id="another">Nieuwe hadieth</button>
@@ -97,6 +98,7 @@ class HadeethDagCard extends HTMLElement {
     });
   }
 
+  static get dailyVersion(){return version;}
   static dailyEntry(day){return collection[this.dailyIndex(day)];}
   static dailyIndex(day){return ((day%collection.length)+collection.length)%collection.length;}
   static async wallReading(day,language,phonetic){
@@ -156,7 +158,7 @@ class HadeethDagCard extends HTMLElement {
     const {ui} = this;
     const entry = collection[this.currentIndex];
     ui.text.textContent = entry?.hadith_text ?? 'Geen Nederlandse hadieth beschikbaar.';
-    ui.original.hidden=!this.phonetic||!entry?.hadith_text_ar;
+    ui.original.hidden=!entry?.hadith_text_ar;
     ui.original.textContent=ui.original.hidden?'':entry.hadith_text_ar;
     window.NoorHubReading?.after(ui.original,this.phonetic,entry?.hadith_text_ar);
     ui.reference.textContent = [entry?.grade,entry?.takhrij].filter(Boolean).join('\n');

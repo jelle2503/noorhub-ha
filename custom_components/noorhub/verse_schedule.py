@@ -1,7 +1,8 @@
-"""Weekly Quran Studio recitations use one EveryAyah recording per verse."""
+"""Weekly Quran Studio recitations. Only resolve recordings from trusted catalogues."""
 import re
 
-from .profiles import valid_verse
+from .const import CHAPTER_TRACKS
+from .profiles import VERSE_COUNTS, valid_verse
 
 # Complete Arabic verse editions from https://everyayah.com/recitations_ayat.html
 RECITERS = {
@@ -49,7 +50,7 @@ def edit_rule(rules, change, allowed):
         raise ValueError("Ongeldige versplanning")
     before, after = change["before"], change["after"]
     identity = after if after is not None else before
-    if not isinstance(identity, dict) or not re.fullmatch(r"[a-f0-9]{32}", str(identity.get("id", ""))):
+    if not isinstance(identity, dict) or not isinstance(identity.get("id"), str) or not re.fullmatch(r"[a-f0-9]{32}", identity["id"]):
         raise ValueError("Ongeldige versplanning")
     index = next((i for i, row in enumerate(rules) if row["id"] == identity["id"]), len(rules))
     current = rules[index] if index < len(rules) else None
@@ -59,14 +60,25 @@ def edit_rule(rules, change, allowed):
     if after is None:
         result.pop(index)
         return result
-    if set(after) != {"id", "enabled", "days", "time", "verse", "reciter", "speaker"}:
+    fields = {"id", "enabled", "days", "time", "verse", "reciter", "speaker"}
+    if set(after) not in (fields, fields | {"end_verse"}, fields | {"mode"}):
         raise ValueError("Vul alle velden van de versplanning in.")
     days = after["days"]
     if (type(after["enabled"]) is not bool or not isinstance(days, list) or not days or
             any(type(day) is not int or not 0 <= day < 7 for day in days) or
             not isinstance(after["time"], str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", after["time"]) or
-            not valid_verse(after["verse"]) or not isinstance(after["reciter"], str) or after["reciter"] not in RECITERS):
+            not valid_verse(after["verse"]) or not isinstance(after["reciter"], str)):
         raise ValueError("Kies weekdagen, tijd, vers en reciteur.")
+    chapter, start = map(int, after["verse"].split(":"))
+    if "mode" in after:
+        if (after["mode"] != "chapter" or start != 1 or
+                chapter not in CHAPTER_TRACKS.get(after["reciter"], {})):
+            raise ValueError("Kies een beschikbare opname van de hele soera.")
+    else:
+        last = after.get("end_verse", start)
+        if (after["reciter"] not in RECITERS or type(last) is not int or
+                not start <= last <= VERSE_COUNTS[chapter - 1]):
+            raise ValueError("Kies een geldig versbereik en een reciteur.")
     if not isinstance(after["speaker"], str) or (after["speaker"] not in allowed and
             not (current and not after["enabled"] and after["speaker"] == current["speaker"])):
         raise ValueError("Kies een speaker uit de algemene instellingen.")
@@ -81,15 +93,26 @@ def edit_rule(rules, change, allowed):
     return result
 
 
-def due_rules(rules, now, ledger):
+def due_rules(rules, now, ledger, owner=None):
     for row in rules:
         if row["enabled"] and now.weekday() in row["days"] and now.strftime("%H:%M") == row["time"]:
             # The repeated hour when daylight saving ends has one local occurrence.
-            key = f"verse:{row['id']}:{now.date()}:{row['time']}"
-            if key not in ledger:
+            old_key = f"verse:{row['id']}:{now.date()}:{row['time']}"
+            key = f"{old_key}:{owner}" if owner else old_key
+            if old_key not in ledger and key not in ledger:
                 yield key, row
+
+
+def reference(row):
+    """Compact public reference without speaker or household details."""
+    chapter, start = map(int, row["verse"].split(":"))
+    last = VERSE_COUNTS[chapter - 1] if row.get("mode") == "chapter" else row.get("end_verse", start)
+    return row["verse"] if last == start else f"{row['verse']}–{last}"
 
 
 def recording(row):
     chapter, ayah = map(int, row["verse"].split(":"))
+    if row.get("mode") == "chapter":
+        path = CHAPTER_TRACKS[row["reciter"]][chapter]
+        return "https://media.assabile.com" + path if path.startswith("/") else path
     return f"https://everyayah.com/data/{row['reciter']}/{chapter:03}{ayah:03}.mp3"

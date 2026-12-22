@@ -84,7 +84,7 @@ async def save(rt, account, member, value):
     async with rt.lock:
         row = validate(value)
         user = household.identity(account, member, rt.families)
-        if not rt.active(27):
+        if not rt.active(27, user):
             raise ValueError("Module is uitgeschakeld")
         if row.get("sound") == "own":
             source(rt, row, user)
@@ -97,14 +97,16 @@ async def save(rt, account, member, value):
         await rt.save(families=families)
         rt.families = families
         # Switching one profile's alarm off must not silence another profile.
-        if (getattr(rt, "verse_wake", None) or {}).get("user") == user:
-            await stop(rt)
+        await stop(rt, user=user)
 
 
 async def start_due(rt, now, reserved):
-    user = getattr(rt, "house_profile", None)
-    if not user or not rt.active(27) or getattr(rt, "verse_wake", None):
-        return
+    for user in rt.profile_users():
+        if user and rt.active(27, user) and user not in getattr(rt, "verse_wakes", {}):
+            await start_one(rt, now, reserved, user)
+
+
+async def start_one(rt, now, reserved, user):
     account, _, member = user.partition("/")
     prefs = rt.families.get(account, {}).get("preferences", {}).get(member or "self", {})
     row = prefs.get("verse_alarm")
@@ -122,7 +124,7 @@ async def start_due(rt, now, reserved):
         raise
     entity = access.wake_target(rt, user)
     state = rt.hass.states.get(entity) if entity else None
-    if not online(state) or rt.friday.overlap([entity], [*reserved, *(rt.friday.session or {})]):
+    if not online(state) or rt.friday.overlap([entity], [*reserved, *(rt.friday.session or {}), *(c["entity"] for c in getattr(rt, "verse_wakes", {}).values())]):
         rt.record("Koranwekker overgeslagen · speaker niet beschikbaar")
         return
     if not (int(state.attributes.get("supported_features", 0)) & 4 and
@@ -133,16 +135,16 @@ async def start_due(rt, now, reserved):
         clock = {"user": user, "entity": entity, "row": row, "start": monotonic(), "last": row["volume"]}
         await play(rt, clock, 0)
         async def watch(_now):
-            if rt.lock.locked() or getattr(rt, "verse_wake", None) is not clock:
+            if rt.lock.locked() or rt.verse_wakes.get(user) is not clock:
                 return
             async with rt.lock:
                 try:
-                    await advance(rt, monotonic() - clock["start"])
+                    await advance(rt, monotonic() - clock["start"], user)
                 except Exception:
                     rt.record("Koranwekker afgebroken · controleer de speaker")
-                    await stop(rt)
+                    await stop(rt, user=user)
         clock["cancel"] = async_track_time_interval(rt.hass, watch, timedelta(seconds=1))
-        rt.verse_wake = clock
+        rt.verse_wakes[user] = clock
         rt.hass.bus.async_fire("noorhub_family_changed")
     except Exception as exc:
         rt.record(f"Koranwekker mislukt: {exc}")
@@ -168,11 +170,15 @@ async def play(rt, clock, elapsed):
         clock["next_verse"] = current + 1 if current < row["end_verse"] else int(start)
 
 
-async def stop(rt, *, control=True):
-    clock = getattr(rt, "verse_wake", None)
+async def stop(rt, *, user=None, control=True):
+    clocks = getattr(rt, "verse_wakes", {})
+    if user is None:
+        for owner in list(clocks):
+            await stop(rt, user=owner, control=control)
+        return
+    clock = clocks.pop(user, None)
     if not clock:
         return
-    rt.verse_wake = None
     clock["cancel"]()
     entity = clock["entity"]
     rt.hass.bus.async_fire("noorhub_family_changed")
@@ -187,21 +193,21 @@ async def stop(rt, *, control=True):
             await rt.finish_audio(entity, restore=control and access.wake_target(rt, clock["user"]) == entity)
 
 
-async def advance(rt, elapsed):
-    clock = rt.verse_wake
+async def advance(rt, elapsed, user):
+    clock = rt.verse_wakes[user]
     entity, row = clock["entity"], clock["row"]
     state = rt.hass.states.get(entity)
     session = rt.temporary_audio.get(entity)
     if (not online(state) or not session or session["route"] != "verse_alarm" or
             access.wake_target(rt, clock["user"]) != entity):
-        return await stop(rt, control=False)
-    if rt.house_profile != clock["user"] or not rt.active(27) or elapsed >= row["seconds"]:
-        return await stop(rt)
+        return await stop(rt, user=user, control=False)
+    if not rt.active(27, user) or elapsed >= row["seconds"]:
+        return await stop(rt, user=user)
     if state.state == "idle" and session["confirmed"]:
         current = state.attributes.get("volume_level")
         if current is not None and abs(current-clock["last"]/100) > .015:
             # Do not restart at a higher level after the listener turned it down.
-            return await stop(rt, control=False)
+            return await stop(rt, user=user, control=False)
         await play(rt, clock, elapsed)
         return
     if state.state == "playing" and session["request"].group_state(state, rt.hass.states) is not None:
@@ -215,7 +221,7 @@ async def advance(rt, elapsed):
                 if current is not None:
                     clock["last"] = clock["row"]["volume"] = round(current*100)
                     if clock["last"] == 0:
-                        await stop(rt)
+                        await stop(rt, user=user)
                 return
             await rt.hass.services.async_call("media_player", "volume_set",
                 {"entity_id":entity, "volume_level":level/100}, blocking=True)
@@ -223,4 +229,4 @@ async def advance(rt, elapsed):
             if entity in session["levels"]:
                 session["levels"][entity] = (session["levels"][entity][0], level/100)
     elif session["confirmed"] or elapsed - clock["sent"] >= 20:
-        await stop(rt, control=False)
+        await stop(rt, user=user, control=False)

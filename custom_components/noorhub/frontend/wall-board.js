@@ -1,4 +1,5 @@
-import wallCatalog from './wall-catalog.json' with {type:'json'};
+import {readCatalog} from './read-catalog.js';
+export const wallCatalog = await readCatalog('./wall-catalog.json');
 import './arabic-reading.js';
 import {donationCode} from './sadaqah.js';
 (() => {
@@ -17,22 +18,32 @@ const originalLabels=['clock','next','prayers','hijri','ramadan','friday','night
 const kinds=Object.keys(wallCatalog.blocks);
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ink=color=>{
+const luminance=color=>{
  const rgb=color.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
- return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#151718':'#ffffff';
+ return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+};
+const ink=color=>{
+ const level=luminance(color);
+ return level>.22?'#151718':level>.179?'#000000':'#ffffff';
+};
+const contrastInk=(color,base)=>{
+ const a=luminance(color),b=luminance(base);
+ return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5?color:ink(base);
 };
 const css=`
 :host([data-tv]) .tools{display:none}
 :host([data-tv]) .canvas{grid-auto-rows:minmax(clamp(8rem,29vh,24rem),auto)}
 :host([data-tv]) .tile{font-size:clamp(1.05rem,2.1vw,2.25rem);pointer-events:none}
 :host([data-tv]) .tile h3{font-size:clamp(1rem,1.45vw,1.8rem)}
-:host{display:block;container-type:inline-size;color:var(--ink);font:1rem/1.45 system-ui,sans-serif}:host(:fullscreen){overflow:auto;background:var(--bg);padding:clamp(12px,3vw,44px)}
+:host{display:block;container-type:inline-size;color:var(--ink);color-scheme:var(--scheme);font:1rem/1.45 system-ui,sans-serif}:host(:fullscreen){overflow:auto;background:var(--bg);padding:clamp(12px,3vw,44px)}
 *{box-sizing:border-box}[hidden]{display:none!important}.tools,.inspector,.library{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}.tools{justify-content:flex-end;margin-bottom:1rem}
-button,select{font:inherit;color:inherit;min-height:40px;padding:.4rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}button:disabled,select:disabled{opacity:.55;cursor:default}
+button,select{font:inherit;color:var(--cardink);min-height:40px;padding:.4rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}button:disabled,select:disabled{opacity:.55;cursor:default}
 button:focus-visible,select:focus-visible,.tile:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.primary{background:var(--brand);color:var(--onbrand);border-color:transparent}
 .canvas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.6rem,1.1vw,1.25rem);grid-auto-rows:minmax(8rem,auto)}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;isolation:isolate;grid-column:span var(--w);grid-row:span var(--h);min-width:0;min-height:calc(var(--h)*8rem);--tile-pad:clamp(.85rem,1.6vw,1.35rem);padding:var(--tile-pad);background:var(--card);color:var(--cardink);border:1px solid var(--line);border-radius:14px;cursor:pointer;container-type:inline-size}
 .tile.selected{outline:3px solid var(--focus);outline-offset:-3px}.tile.dragover{box-shadow:inset 4px 0 var(--focus)}.tile>*{position:relative;z-index:1}
+:host(:not([signature])) .tile{border-top:2px solid var(--accent)}
+:host(:not([signature])) .glyph{background:var(--brand);color:var(--onbrand);border-color:transparent}
 .tile h3{display:flex;align-items:center;gap:.55rem;margin:0 0 .65rem;font:600 clamp(.9rem,4cqw,1.15rem)/1.25 system-ui}.glyph{display:inline-grid;place-items:center;flex:none;width:1.55em;height:1.55em;border-radius:6px;border:1px solid currentColor}
 .readout{font:500 clamp(1.65rem,calc(11cqw * var(--zoom)),5rem)/1.12 Georgia,serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sub{display:block;margin-top:.4em;font-size:clamp(.84rem,3cqw,1.2rem)}.rows{display:grid;gap:.3em}.rows>div{display:flex;gap:.5em;justify-content:space-between;border-top:1px solid var(--line);padding-top:.25em}.rows time{font-weight:650;font-variant-numeric:tabular-nums}.quote{font:normal clamp(1.4rem,8cqw,3rem)/1.8 Georgia,serif}.meta{margin:0}.inspector,.library{margin:1rem 0;padding:.85rem 1rem;background:var(--card);color:var(--cardink);border:1px solid var(--line);border-radius:12px}.inspector h3{margin:0;margin-inline-end:auto}.inspector label{display:flex;align-items:center;gap:.35rem}.empty{padding:1.3rem;border:1px dashed var(--line);border-radius:12px}.library strong{display:block;width:100%;font-size:.87rem}.pieces{display:flex;gap:.45rem;flex-wrap:wrap}.pieces button{display:inline-flex;align-items:center;gap:.45em;min-height:44px;background:var(--bg);color:var(--ink)}.pieces button span{font-size:1.2em}.pieces button:hover{border-color:var(--brand)}.inspector h3{font-size:1rem}
 :host([signature=makkah]){--wall-pattern:repeating-linear-gradient(45deg,transparent 0 11px,#dac17c30 11px 12px)}
@@ -80,7 +91,11 @@ class WallBoard extends HTMLElement {
   if(!this.state)return;const theme=this.state.theme||{},dark=theme.mode==='dark'||(theme.mode==='auto'&&this.media.matches);
   const color=(key,fallback)=>/^#[0-9a-f]{6}$/i.test(theme[key])?theme[key]:fallback;
   const card=color(dark?'dark_card':'light_card',dark?'#192c25':'#ffffff'),bg=color(dark?'dark_bg':'light_bg',dark?'#101c18':'#f5f6f1'),brand=color('primary','#18483b');
-  for(const [key,value] of Object.entries({card,bg,ink:ink(bg),cardink:ink(card),brand,onbrand:ink(brand),line:'color-mix(in srgb,'+card+' 74%,'+ink(card)+')',focus:dark?'#f4cb85':'#3b6b82'}))this.style.setProperty('--'+key,value);
+  const accent=color('accent','#bf9c56');
+  const colors={card,bg,ink:ink(bg),cardink:ink(card),brand,onbrand:ink(brand),accent,
+   scheme:dark?'dark':'light',line:'color-mix(in srgb,'+card+' 74%,'+ink(card)+')',focus:contrastInk(accent,card)};
+  for(const [key,value] of Object.entries(colors))this.style.setProperty('--'+key,value);
+  this.onPalette?.(colors);
   if(['makkah','madinah','ramadan'].includes(theme.preset))this.setAttribute('signature',theme.preset);else this.removeAttribute('signature');
  }
  label(kind){
@@ -176,7 +191,12 @@ class WallBoard extends HTMLElement {
   }
   for(const el of this.shadowRoot.querySelectorAll('[data-clock]'))el.textContent=this.time.format(now);for(const el of this.shadowRoot.querySelectorAll('[data-date]'))el.textContent=this.day.format(now);}
  btn(action,index,disabled=false,primary=false){return `<button data-a="${action}" ${disabled?'disabled':''} class="${primary?'primary':''}">${escape(this.words[index])}</button>`;}
- visible(){return (this.draft||this.state.layout||[]).filter(b=>kinds.includes(b.kind)&&(!this.state.available||this.state.available.includes(b.kind)));}
+ visible(){
+  // Keep seasonal blocks in the saved layout and the editor all year.
+  return (this.draft||this.state.layout||[]).filter(b=>kinds.includes(b.kind)
+   &&(this.draft||this.state.ramadanVisible!==false||wallCatalog.blocks[b.kind].module!==2)
+   &&(!this.state.available||this.state.available.includes(b.kind)));
+ }
  render(){
   const edit=!!this.draft,blocks=this.visible(),w=this.words,available=this.state.available||[];
   if(!blocks.some(b=>b.kind===this.selected))this.selected=blocks[0]?.kind;

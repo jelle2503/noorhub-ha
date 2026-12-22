@@ -365,6 +365,7 @@ export class RecitationLibrary {
   async change(action,id,name=''){
     if(this.busy)return;
     const data=structuredClone(this.read());
+    const playbackKey=action==='resume'?this.playbackKey?.():null;
     let list=data.lists.find(row=>row.name===name);
     this.busy=true;
     this.ui.favorite.disabled=true;
@@ -410,7 +411,7 @@ export class RecitationLibrary {
         [list.tracks[index],list.tracks[next]]=[list.tracks[next],list.tracks[index]];
       }else if(action!=='create')return;
       if(!await this.save(data))return;
-      if(action==='resume')await this.play(list);
+      if(action==='resume'&&this.playbackKey?.()===playbackKey)await this.play(list);
       if(action==='delete'||action==='add'||action==='create')this.show('lists',action==='delete'?'':name);
       if(action==='remember')this.message('Luisterplek opgeslagen');
     }finally{

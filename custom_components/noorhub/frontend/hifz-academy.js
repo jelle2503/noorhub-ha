@@ -26,7 +26,9 @@ const reference = r => r.chapter + ':' + r.start + '-' + r.end;
 const fresh = {chapter:1, start:1, end:1, cursor:1, repeats:1, pause:0, iteration:1, step:'listen'};
 
 export class HifzAcademy {
-  constructor({profile, today, counts, translate, save, reciters, RecitationPlayer, playing, trackListening}) {
+  static clipFor = clipFor;
+  constructor({profile, today, counts, translate, save, reciters, RecitationPlayer, playing, trackListening, Madrassa}) {
+    this.Madrassa = Madrassa;
     this.trackListening = trackListening;
     this.RecitationPlayer = RecitationPlayer;
     this.reciters = new Map(reciters);
@@ -157,13 +159,14 @@ export class HifzAcademy {
       const {chapter, end} = this.range;
       const start = this.range.step === 'done' && end < this.counts[chapter-1] ? end+1 : 1;
       this.select({...this.range, start, end:start, cursor:start, step:'listen', iteration:1});
+      this.madrassa?.editPassage();
       ui.chapter.focus();
     };
     ui.practiceForm.oninput = event => this.edit(event.target);
     ui.practiceForm.onsubmit = event => {
       event.preventDefault();
       if(this.audio){
-        if(this.audio.paused)this.audio.play().catch(()=>this.audio?.onerror?.());
+        if(this.audio.paused)this.startAudio(this.audio);
         else this.audio.pause();
       }else this.play();
     };
@@ -173,6 +176,7 @@ export class HifzAcademy {
     ui.prevVerse.onclick = () => this.moveVerse(-1);
     ui.nextVerse.onclick = () => this.moveVerse(1);
     for (const result of ['again','remembered']) ui[result].onclick = () => this.assess(result);
+    if (this.Madrassa) this.madrassa = new this.Madrassa(this, host, labels);
     this.refreshDay();
     this.select(saved);
     this.initial = null;
@@ -180,6 +184,7 @@ export class HifzAcademy {
 
   select(passage) {
     this.stop();
+    this.madrassa?.reset();
     const ui = this.ui, r = this.range = {...fresh, ...passage, mode:'range'};
     r.reciter ??= this.reciters.keys().next().value;
     ui.reciter.value = r.reciter;
@@ -207,6 +212,7 @@ export class HifzAcademy {
     }
     this.limits();
     if (!ui.practiceForm.checkValidity()) return;
+    this.madrassa?.reset(true);
     this.range = {reciter:ui.reciter.value, chapter:Number(ui.chapter.value), start:ui.firstVerse.valueAsNumber, end:ui.lastVerse.valueAsNumber,
       cursor:ui.firstVerse.valueAsNumber, repeats:ui.repeatVerse.valueAsNumber, pause:ui.pauseVerse.valueAsNumber,
       mode:'range', iteration:1, step:'listen'};
@@ -244,6 +250,7 @@ export class HifzAcademy {
     ui.nextStep.textContent = this.t(labels[index+1] || 'Volgende');
     ui.rating.hidden = r.step !== 'check' || r.cursor !== r.end;
     ui.result.textContent = '';
+    this.madrassa?.show(index);
     if (done) {
       const review = this.profile().hifz_reviews?.[reference(r)];
       ui.result.textContent = review ? this.dueLabel(review.due) : this.t('Niet opgeslagen');
@@ -270,25 +277,30 @@ export class HifzAcademy {
     return true;
   }
 
-  async moveStep(offset) {
+  async moveStep(offset, chain = false) {
     if (!this.ui.practiceForm.reportValidity()) return;
     const step = steps[steps.indexOf(this.range.step)+offset];
     if (!step || this.sending) return;
+    if (chain && (!this.madrassa || step !== 'read' || this.range.start >= this.range.end)) return;
     if (step === 'recite' && this.playing()) {
       // Do not enter unaided recitation while our speaker is still playing.
       const current = this.range;
       if (!await this.stopSpeaker() || this.playing() || this.range !== current) return;
     }
     this.stop();
-    this.range = {...this.range, step, cursor:this.range.start, iteration:1};
+    const cursor = chain ? Math.min(this.range.cursor, this.range.end - 1) : this.range.start;
+    this.madrassa?.setChain(chain);
+    this.range = {...this.range, step, cursor, iteration:1};
     this.show();
-    this.ui.passage.focus();
+    this.ui.passage.focus({preventScroll:!!this.madrassa});
     await this.persist();
   }
 
   async moveVerse(offset) {
     this.stop();
-    this.range.cursor += offset;
+    const cursor = this.range.cursor + offset;
+    if (cursor < this.range.start || cursor > this.range.end) return;
+    this.range.cursor = cursor;
     this.range.iteration = 1;
     this.show();
     await this.persist();
@@ -368,7 +380,7 @@ export class HifzAcademy {
   async review(ref) {
     const passage = this.parse(ref);
     this.select({...this.range, ...passage, cursor:passage.start, iteration:1, step:'listen'});
-    this.ui.passage.focus();
+    this.ui.passage.focus({preventScroll:!!this.madrassa});
     await this.persist();
   }
 
@@ -403,6 +415,19 @@ export class HifzAcademy {
     this.ui.practiceStatus.textContent = '';
     this.ui.endPractice.disabled = true;
     this.wave.practice(null);
+  }
+
+  async startAudio(audio) {
+    // A quick pause can interrupt play() while metadata is still loading.
+    // A late rejection must never clear a resumed or a different verse.
+    const attempt = this.playAttempt = {};
+    try {
+      await audio.play();
+    } catch (error) {
+      if (this.audio !== audio || this.playAttempt !== attempt) return;
+      if (error?.name === 'AbortError' && audio.paused && !audio.error) return;
+      audio.onerror?.();
+    }
   }
 
   async play() {
@@ -462,7 +487,7 @@ export class HifzAcademy {
         if (finished) { this.stop(); return; }
         this.timer = setTimeout(playVerse, r.pause*1000);
       };
-      try { await audio.play(); } catch { audio.onerror?.(); }
+      await this.startAudio(audio);
     };
     if (!await this.persist() || session !== this.generation) return;
     this.show();

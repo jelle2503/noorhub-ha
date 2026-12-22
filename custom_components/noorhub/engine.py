@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 from urllib.parse import urlparse
 from .ramadan import METHODS, validate_anchor
 from .voice import managed_name
-from .const import DEFAULTS, PRAYERS, WALL_MODULES, THEME_DEFAULT, THEME_PRESETS, LANGUAGES, CURRENCIES, MODULES, ADHAN_CATALOG, KAHF_TRACKS
+from .const import DEFAULTS, VISUAL_OPTIONS, PRAYERS, WALL_MODULES, THEME_DEFAULT, THEME_PRESETS, LANGUAGES, CURRENCIES, MODULES, ADHAN_CATALOG, KAHF_TRACKS
 import copy
 import re
 import random
@@ -59,12 +59,12 @@ def scene_for(settings, prayer):
     return settings.get("scene", "")
 
 
-def program_time(program, reference, relative, zone, *, night=False):
+def program_time(program, reference, relative, zone, *, night=False, daily=False):
     """Use the Fajr date for the selected weekday and keep the original prayer boundaries."""
     if not program:
         return relative
     fajr = reference.astimezone(zone)
-    if not program["enabled"] or fajr.weekday() not in program["days"]:
+    if not program["enabled"] or (not daily and fajr.weekday() not in program["days"]):
         return None
     if program["relative"]:
         return relative
@@ -101,7 +101,28 @@ def validate_program(value):
     return {**value, "days":sorted(set(value["days"]))}
 
 
-def tahajjud_window(events, night, offset, program=None, zone=None):
+def validate_night_plan(plan):
+    """Local prayer starts, ISO weekdays (Monday = 0), elapsed minutes for each step."""
+    if plan == {}:
+        return {}
+    if not isinstance(plan, dict) or set(plan) != {"weekday", "weekend", "days", "prep", "prayer", "dua"}:
+        raise ValueError("Ongeldige nachtindeling")
+    days = plan["days"]
+    if (not isinstance(days, list) or not 1 <= len(days) <= 7
+            or any(type(day) is not int or not 0 <= day <= 6 for day in days)
+            or len(set(days)) != len(days)):
+        raise ValueError("Kies minimaal één weekdag.")
+    for key in ("weekday", "weekend"):
+        if not isinstance(plan[key], str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", plan[key]):
+            raise ValueError("Kies een geldige tijd")
+    for key, low, high in (("prep", 0, 30), ("prayer", 5, 75), ("dua", 0, 30)):
+        n = plan[key]
+        if type(n) is not int or not low <= n <= high or n % 5:
+            raise ValueError("Ongeldige nachtindeling")
+    return {**plan, "days":sorted(days)}
+
+
+def tahajjud_window(events, night, offset, program=None, zone=None, plan=None):
     """Match the official last-third event, its following Fajr and the requested alarm."""
     if type(offset) is not int or not 0 <= offset <= 120 or night.get("name") != NIGHT:
         return None
@@ -110,6 +131,21 @@ def tahajjud_window(events, night, offset, program=None, zone=None):
         return None
     fajrs = (timestamp(e["start"]) for e in events if e["name"] == "fajr")
     fajr = min((f for f in fajrs if f and 0 < (f - start).total_seconds() <= 43200), default=None)
+    if fajr and plan:
+        # A saved plan replaces only the timing, never the sound or speaker.
+        zone = zone or fajr.tzinfo
+        day = fajr.astimezone(zone).weekday()
+        clock = plan["weekend" if day >= 5 else "weekday"]
+        prayer = program_time({"days":plan["days"], "time":clock, "enabled":True, "relative":False},
+                              fajr, start, zone, night=True)
+        if prayer is None or prayer.strftime("%H:%M") != clock:
+            return None
+        # Use elapsed time across clock changes, not naive wall-clock subtraction.
+        wake = datetime.fromtimestamp(prayer.timestamp() - 60 * plan["prep"], zone)
+        end = datetime.fromtimestamp(prayer.timestamp() + 60 * (plan["prayer"] + plan["dua"]), zone)
+        if wake.timestamp() < start.timestamp() or end.timestamp() > fajr.timestamp():
+            return None
+        return {"start":start, "wake":wake, "prayer":prayer, "end":end, "fajr":fajr}
     wake = start + timedelta(minutes=offset)
     if fajr and program:
         wake = program_time(program, fajr, wake, zone or fajr.tzinfo, night=True)
@@ -123,8 +159,8 @@ def tahajjud_at(events, night, offset):
     return window["wake"] if window else None
 
 
-def next_tahajjud_window(events, now, offset, program=None):
-    windows = (tahajjud_window(events, e, offset, program, now.tzinfo) for e in events if e["name"] == NIGHT)
+def next_tahajjud_window(events, now, offset, program=None, plan=None):
+    windows = (tahajjud_window(events, e, offset, program, now.tzinfo, plan) for e in events if e["name"] == NIGHT)
     return min((w for w in windows if w and w["wake"].timestamp() >= now.timestamp()),
                key=lambda w: w["wake"].timestamp(), default=None)
 
@@ -177,7 +213,9 @@ def alarm_jobs(events, now, settings, ramadan, fasting_day=None):
                 candidates.append(("scene", start, 3))
             if (name == "fajr" and 2 in enabled and settings["suhoor_enabled"]
                     and (ramadan(start.astimezone(now.tzinfo).date()) if callable(ramadan) else ramadan)):
-                wake = program_time(settings.get("suhoor_program"), start, suhoor_at(events,start,settings["suhoor_minutes"],now.tzinfo), now.tzinfo)
+                # Ramadan is scheduled by the local Fajr date, including old programs with a weekday subset.
+                wake = program_time(settings.get("suhoor_program"), start,
+                                    suhoor_at(events,start,settings["suhoor_minutes"],now.tzinfo), now.tzinfo, daily=True)
                 if wake:
                     candidates.append(("suhoor",wake,1))
         if (name == "fajr" and 15 in enabled and settings["fast_alarm_enabled"] and fasting_day
@@ -186,7 +224,7 @@ def alarm_jobs(events, now, settings, ramadan, fasting_day=None):
             if wake:
                 candidates.append(("fast_wake",wake,3))
         if name == NIGHT and 10 in enabled and settings["tahajjud_enabled"]:
-            night_window=tahajjud_window(events,e,settings.get("tahajjud_offset",0),settings.get("tahajjud_program"),now.tzinfo)
+            night_window=tahajjud_window(events,e,settings.get("tahajjud_offset",0),settings.get("tahajjud_program"),now.tzinfo,settings.get("tahajjud_plan"))
             if night_window: candidates.append(("tahajjud",night_window["wake"],2))
         for kind, at, priority in candidates:
             if 0 <= now.timestamp()-at.timestamp() <= 20:
@@ -224,12 +262,13 @@ def suhoor_at(events, fajr, minutes, zone):
     return wake
 
 
-def next_suhoor_wake(events, now, settings, ramadan):
+def next_suhoor_wake(events, now, settings, ramadan, *, daily=True):
     for event in events:
         if event["name"] != "fajr":
             continue
         fajr = timestamp(event["start"])
-        wake = program_time(settings.get("suhoor_program"), fajr, suhoor_at(events,fajr,settings["suhoor_minutes"],now.tzinfo), now.tzinfo)
+        wake = program_time(settings.get("suhoor_program"), fajr,
+                            suhoor_at(events,fajr,settings["suhoor_minutes"],now.tzinfo), now.tzinfo, daily=daily)
         if wake and wake.timestamp() >= now.timestamp() and ramadan(fajr.astimezone(now.tzinfo).date()):
             return wake
     return None
@@ -381,8 +420,12 @@ def validate_settings(current, patch, catalog):
         default = DEFAULTS[key]
         if key == "verse_schedule":
             raise ValueError("Gebruik de versplanning in Quran Studio.")
+        elif key == "tahajjud_plan":
+            value = validate_night_plan(value)
         elif key in ("suhoor_program","tahajjud_program","fast_alarm_program"):
             value = validate_program(value)
+            if key == "suhoor_program" and value:
+                value["days"] = list(range(7))
         elif key == "wall_layout":
             value = validate_wall_layout(value)
         elif key in ("jumua_time", "kahf_time"):
@@ -404,6 +447,12 @@ def validate_settings(current, patch, catalog):
             value = validate_anchor(value)
         elif key == "calendar_method":
             if value not in METHODS: raise ValueError("Ongeldige Hijri-rekenmethode")
+        elif key == "card_motion":
+            if value not in ("off", "calm", "lively"):
+                raise ValueError("Ongeldige weergave")
+        elif key in VISUAL_OPTIONS:
+            if value not in VISUAL_OPTIONS[key]:
+                raise ValueError("Ongeldige weergave")
         elif key == "theme":
             value = validate_theme(value)
         elif key == "language":
@@ -431,8 +480,11 @@ def validate_settings(current, patch, catalog):
                 raise ValueError("Ongeldige speakerkeuze")
             value=list(dict.fromkeys(value))
         elif key == "fast_alarm_volumes":
+            from .multiroom import valid_group_level
             known={row["id"] for row in catalog["speakers"]} | set(current.get(key,{}))
-            if not isinstance(value,dict) or any(i not in known or type(v) is not int or not 0<=v<=100 for i,v in value.items()):
+            if not isinstance(value,dict) or any(not isinstance(i,str)
+                    or (i not in known and not valid_group_level(i,catalog["speakers"]))
+                    or type(v) is not int or not 0<=v<=100 for i,v in value.items()):
                 raise ValueError("Kamervolume moet tussen 0 en 100 liggen")
         elif key == "multiroom":
             from .multiroom import validate_routes
@@ -454,6 +506,9 @@ def validate_settings(current, patch, catalog):
             if key == "scene_mode" and value not in ("shared","per_prayer"): raise ValueError(key)
             if key == "name" and not (1<=len(value.strip())<=60): raise ValueError(key)
         result[key] = value
+    if "tahajjud_plan" in patch and not result["tahajjud_plan"]:
+        # Do not silently resume an older alarm when removing the weekly schedule.
+        result["tahajjud_enabled"] = False
     if result.get("calendar_anchor") and result["calendar_anchor"]["method"] != result["calendar_method"]:
         raise ValueError("De lokale maandstart hoort bij een andere rekenmethode")
     if "tvs" in patch:

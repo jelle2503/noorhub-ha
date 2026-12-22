@@ -1,4 +1,5 @@
-import monthTable from './ummalqura.json' with {type:'json'};
+import {readCatalog} from './read-catalog.js';
+const monthTable = await readCatalog('./ummalqura.json');
 // Civil dates are ISO date keys. UTC is used for date arithmetic, never for deciding the local day.
 const DAY = 86400000;
 const MIN_DATE = '1900-01-01', MAX_DATE = '2099-12-31';
@@ -46,7 +47,9 @@ export function saveCalendarSettings(scope, settings) {
   localStorage.setItem(scope, JSON.stringify(settings));
 }
 export function calendarScope(panel) {
-  return 'noorhub-calendar-v1:' + (panel.demo ? 'demo' : (panel._hass?.user?.id || 'local'));
+  const member = panel.data?.household?.active || 'self';
+  return 'noorhub-calendar-v1:' + (panel.demo ? 'demo' : (panel._hass?.user?.id || 'local')) +
+    (member === 'self' ? '' : ':' + member);
 }
 export function getCalendarSettings(panel) {
   const scope = calendarScope(panel);
@@ -107,6 +110,18 @@ export function monthGrid(selected, mode, context) {
     : keyOf(new Date(Date.UTC(+start.slice(0,4), +start.slice(5,7), 1)));
   const days = Array.from({length:(at(end) - at(start))/DAY}, (_, i) => shift(start, i));
   return { start, end, days, leading:(new Date(at(start)).getUTCDay()+6)%7 };
+}
+
+// Use the installation's calendar day, including the last fasting day.
+// A date seven days ahead in Ramadan marks the start of the preparation week.
+export function ramadanWindow(context) {
+  const {today, date} = context;
+  const current = date(today);
+  if (!current) return null;
+  if (current.month === 9) return {start: shift(today, 1-current.day), day: current.day};
+  const ahead = date(shift(today, 7));
+  if (ahead?.month !== 9 || ahead.day > 7) return null;
+  return {start: shift(today, 8-ahead.day), day: 0};
 }
 
 // Use the same observed month and local offset as the calendar grid.
@@ -229,6 +244,16 @@ const CERTAINTY = {
 const METHOD_NAMES = { 'islamic-umalqura':'Umm al-Qura', 'islamic-civil':'Tabular (civil)' };
 const LANGUAGE_IDS = ['nl','en','ar','fr','de','tr','es','id','ur'];
 const UI = {
+  city:['Maan boven de stad','Moon over the city','القمر فوق المدينة','Lune sur la ville','Mond über der Stadt','Şehrin üzerinde ay','Luna sobre la ciudad','Bulan di atas kota','شہر کے اوپر چاند'],
+  wheel:['Maanwiel','Moon wheel','عجلة القمر','Roue lunaire','Mondrad','Ay çarkı','Rueda lunar','Roda bulan','قمری پہیہ'],
+  calendar:['Islamitische kalender','Islamic calendar','التقويم الهجري','Calendrier islamique','Islamischer Kalender','Hicri takvim','Calendario islámico','Kalender Hijriah','اسلامی تقویم'],
+  month:['Deze maand','This month','هذا الشهر','Ce mois-ci','Diesen Monat','Bu ay','Este mes','Bulan ini','اس ماہ'],
+  plan:['Plan vastendag met herinnering','Plan fast with reminder','جدولة الصيام مع تذكير','Planifier le jeûne avec rappel','Fastentag mit Erinnerung planen','Hatırlatmalı oruç planla','Planificar ayuno con aviso','Jadwalkan puasa dan pengingat','یاد دہانی کے ساتھ روزہ طے کریں'],
+  planned:['Vastendag gepland','Fast scheduled','تمت جدولة الصيام','Jeûne planifié','Fastentag geplant','Oruç planlandı','Ayuno programado','Puasa dijadwalkan','روزہ طے ہے'],
+  cancelFast:['Dag en herinnering verwijderen','Remove day and reminder','إزالة اليوم والتذكير','Retirer le jour et le rappel','Tag und Erinnerung entfernen','Günü ve hatırlatmayı kaldır','Quitar día y aviso','Hapus hari dan pengingat','دن اور یاد دہانی ہٹائیں'],
+  remindFast:['Herinnering toevoegen','Add reminder','إضافة تذكير','Ajouter un rappel','Erinnerung hinzufügen','Hatırlatma ekle','Añadir aviso','Tambahkan pengingat','یاد دہانی شامل کریں'],
+  removeReminder:['Herinnering uitzetten','Turn off reminder','إيقاف التذكير','Désactiver le rappel','Erinnerung ausschalten','Hatırlatmayı kapat','Desactivar aviso','Matikan pengingat','یاد دہانی بند کریں'],
+  enablePlanner:['Zet Sunnah Fasting Planner aan om te plannen.','Enable Sunnah Fasting Planner to schedule a fast.','فعّل مخطط صيام السنة للجدولة.','Activez Sunnah Fasting Planner pour planifier.','Zum Planen Sunnah Fasting Planner aktivieren.','Planlamak için Sunnah Fasting Planner’ı açın.','Activa Sunnah Fasting Planner para programar.','Aktifkan Sunnah Fasting Planner untuk menjadwalkan.','منصوبہ بندی کے لیے Sunnah Fasting Planner فعال کریں۔'],
   dates:['Komende feestdagen en bijzondere datums','Upcoming holidays and dates','الأعياد والمناسبات القادمة','Fêtes et dates à venir','Kommende Feiertage und wichtige Termine','Yaklaşan bayramlar ve önemli günler','Festividades y fechas próximas','Hari raya dan tanggal mendatang','آنے والی عیدیں اور اہم تاریخیں'],
   dayUnit:['dag','day','يوم','jour','Tag','gün','día','hari','دن'],
   daysUnit:['dagen','days','أيام','jours','Tage','gün','días','hari','دن'],
@@ -376,17 +401,140 @@ function datesMarkup(panel,context,ui){
   </section>`;
 }
 
-export function calendarMarkup(panel, context, settingsOnly=false) {
+const calendarSequence=(count,fn)=>Array.from({length:count},(_,i)=>fn(i)).join('');
+const calendarIcons={ok:'m4 12 5 5L20 6',bell:'M5 10a7 7 0 0 1 14 0c0 6 2 6 2 8H3c0-2 2-2 2-8M10 21q2 2 4 0M12 1v2',prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12zM18 3v6m-3-3h6',dome:'M2 21h20M4 21v-9h16v9M5 12c0-5 5-5 7-9 2 4 7 4 7 9M12 1v3m-2 17v-4a2 2 0 0 1 4 0v4',sun:'M2 17h20M6 17a6 6 0 0 1 12 0M12 3v4M3 8l2 2m16-2-2 2M6 21h12',star:'m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z'};
+const calendarIcon=(name,size=17)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="'+calendarIcons[name]+'"/></svg>';
+const calendarStars=calendarSequence(57,i=>'<circle class="nh-spark" cx="'+((i*137+34)%913)+'" cy="'+(8+(i*49)%117)+'" fill="var(--nh-scene-glow)" r="'+(i%8===0?1.8:.94)+'" style="animation-delay:-'+(i*1.37%5).toFixed(2)+'s"/>');
+function mosque(x,y,scale,shade){
+ const tower='<path d="M-3 1v-42l-2-4h2v-17l-2-4h3v-14L0-93l2 13v14h3l-2 4v17h2l-2 4V1Z"/><path stroke="var(--sun)" stroke-width="1" d="M-1-60v6m0 14v5"/>';
+ return '<g transform="translate('+x+' '+y+') scale('+scale+')" fill="'+shade+'"><path d="M-51 8v-23q8-11 17-11v-6h6C-29-53-4-55 0-68c4 13 29 15 28 36h6v6q9 0 17 11V8Z"/><path d="M0-67v-9" stroke="'+shade+'" stroke-width="2"/><g transform="translate(-51 0)">'+tower+'</g><g transform="translate(51 0)">'+tower+'</g>'+calendarSequence(8,i=>'<path transform="translate('+(i*10-35)+' -9)" d="M-1 0v-6Q0-8 1-6V0Z" fill="var(--nh-scene-glow)" opacity=".8"/>')+'</g>';
+}
+const moonPhase=n=>'<span aria-hidden="true" class="nh-glow '+(n>15?'nh-waning':'')+'" style="--shadow:'+Math.round((1+Math.cos(n*Math.PI/15))*49)+'%"></span>';
+function vista(n){
+ const dark='var(--night-ink)';
+ return '<div class="nh-art" aria-hidden="true"><svg viewBox="0 0 920 180" preserveAspectRatio="none">'+calendarStars+'</svg>'+moonPhase(n)+'<svg viewBox="0 0 920 180" preserveAspectRatio="xMaxYMax slice"><path d="M0 180Q300 145 452 160T785 120T920 124V180Z" fill="var(--nh-scene-light)" opacity=".65"/><path d="M0 159Q110 135 410 173T780 131Q883 142 920 122V180H0" fill="var(--night-ink)" opacity=".65"/>'+mosque(476,177,.58,'var(--nh-scene-bg)')+mosque(689,151,.59,'var(--nh-scene-tone)')+mosque(840,150,.87,'var(--nh-scene-bg)')+'<path d="M0 156Q165 134 390 163T650 149Q800 165 920 142V180H0Z" fill="'+dark+'"/>'+mosque(597,162,1.18,dark)+mosque(908,177,.65,dark)+'<path d="M537 126h120M569 118h56" stroke="var(--nh-scene-glow)" opacity=".55"/></svg></div>';
+}
+const wheelArtwork='<div class="nh-art" aria-hidden="true"><svg viewBox="0 0 500 500"><g fill="none" stroke="var(--sun)"><circle cx="250" cy="250" r="248" opacity=".35"/><circle cx="250" cy="250" r="190" opacity=".7"/><circle cx="250" cy="250" r="184" opacity=".25"/>'+calendarSequence(120,i=>'<path transform="rotate('+(i*3)+' 250 250)" opacity="'+(i%4===0?.85:.34)+'" d="M250 65v'+(i%4===0?14:6)+'"/>')+calendarSequence(12,i=>'<path transform="rotate('+(i*30)+' 250 250)" opacity=".15" d="M250 90Q280 124 330 111Q315 165 368 188"/>')+'</g><g class="nh-wheel-stars" fill="var(--nh-scene-glow)">'+calendarSequence(20,i=>'<circle class="nh-spark" cx="'+(250+133*Math.cos(Math.PI*i/10))+'" cy="'+(250+133*Math.sin(Math.PI*i/10))+'" r="'+(i%4===0?2.65:1.5)+'" style="animation-delay:-'+(i*1.37%5).toFixed(2)+'s"/>')+'</g></svg></div>';
+
+function monthScene(panel, context, grid, selected, mode, monthTitle, previous, next, words, preview) {
+  const {ui,pick} = words, {locale} = panel, {settings,today} = context;
+  const wheel = (preview || panel.visual('calendar_layout')) === 'wheel';
+  const lunar = context.date(selected);
+  const title = lunar ? hijriLabel(lunar,locale).replace(/ AH$/,'') : monthTitle;
+  const short = key => civilLabel(key,locale,{day:'numeric',month:'short'});
+  const dates = grid.days.map((key,i) => {
+    const date = context.date(key);
+    const entries = [...dayEntries(key,context),...dayEntries(key,context,true)];
+    const occasion = date && occasions.get(date.month*100+date.day);
+    const planned = !preview && panel.data.personal?.planned_fasts?.includes(key);
+    const note = planned ? ui('planned') : occasion ? ui(occasion) : entries.length ? pick(entries[0].title) : '';
+    const primary = mode === 'hijri' && date ? date.day : Number(key.slice(-2));
+    const secondary = mode === 'hijri' && date ? Number(key.slice(-2)) : date?.day;
+    const label = [fullDate(key,locale),hijriLabel(date,locale),note].filter(Boolean).join(' · ');
+    const angle = 2*Math.PI*i/grid.days.length;
+    const position = wheel ? `style="left:${50+44*Math.sin(angle)}%;top:${50-44*Math.cos(angle)}%"` : '';
+    const friday = (i+grid.leading)%7 === 4;
+    const button = `<button type="button" class="nh-day calendar-day${friday?' nh-fri':''}${planned?' nh-planned':''}"
+      data-cal-action="day" data-cal-value="${key}" ${position} aria-label="${e(label)}" aria-pressed="${selected===key}"
+      ${today===key?'aria-current="date"':''} ${validDay(key)?'':'disabled'}>
+      <strong>${localeNumber(locale,primary)}</strong>
+      ${wheel?'':`<small>${secondary===undefined?'—':localeNumber(locale,secondary)}</small>`}
+      ${note?'<i aria-hidden="true"></i>':''}</button>`;
+    return {key,button,primary,entries,note,friday};
+  });
+  const choice = (label,name,value,checked,disabled=false) =>
+    action(label,name,value,`aria-pressed="${checked}" ${disabled?'disabled':''}`);
+  const controls = `<div class="nh-controls">
+    <button type="button" class="nh-step" data-cal-action="previous" data-cal-value="${previous}" aria-label="${e(ui('previous'))}" ${previous<MIN_DATE?'disabled':''}>${calendarIcon('prev')}</button>
+    ${action(ui('today'),'day')}
+    <button type="button" class="nh-step" data-cal-action="next" data-cal-value="${next}" aria-label="${e(ui('next'))}" ${next>MAX_DATE?'disabled':''}>${calendarIcon('next')}</button></div>`;
+  const bar = `<div class="nh-bar"><div class="nh-datehead"><h3>${e(monthTitle)}</h3>
+    ${mode==='hijri'?`<span class="nh-meta">${e(short(grid.start))} – ${e(short(grid.days.at(-1)))}</span>`:''}</div>${controls}</div>`;
+  const active = dates.find(d=>d.key===selected) || dates[0];
+  const summary = `<div class="nh-event" aria-live="polite">
+    <span class="nh-symbol">${calendarIcon(active.friday?'dome':active.entries.some(x=>x.fasting)?'sun':'moon',21)}</span>
+    <button class="nh-event-detail" type="button" data-cal-action="detail" data-cal-value="${selected}" title="${e(ui('detail'))}">
+      <strong>${e(active.note || title)}</strong><span class="nh-meta">${e(fullDate(selected,locale))}</span>
+    </button>
+    ${preview?'':fastBell(panel,context,selected,ui)}</div>`;
+  const buttons = dates.map(d=>d.button).join('');
+  const alternatives = dates.filter(d=>d.note && d.key!==selected && validDay(d.key));
+  const agenda = [...alternatives.filter(d=>d.key>selected),...alternatives.filter(d=>d.key<selected)].slice(0,3);
+  const tabs = preview ? '' : `<div class="row split"><div class="row">
+    ${choice(ui('city'),'layout','city',!wheel)}${choice(ui('wheel'),'layout','wheel',wheel)}
+    </div><div class="row">${choice(ui('gregorian'),'mode','gregorian',mode==='gregorian')}
+    ${choice('Hijri','mode','hijri',mode==='hijri',!lunar)}</div></div>`;
+  if (wheel) return tabs + `<div class="nh-cal nh-orbit">
+    <div class="nh-in"><div class="nh-wheel" role="group" aria-label="${e(monthTitle)}">${wheelArtwork}${buttons}
+      <div class="nh-core">${moonPhase(lunar?.day||1)}<h2>${e(title)}</h2><span class="nh-meta">${e(short(selected))}</span></div>
+    </div><div class="nh-notes"><div class="nh-k">${calendarIcon('moon')}${e(ui('wheel'))}</div>${bar}${summary}
+      <div class="nh-k">${calendarIcon('star')}${e(ui('month'))}</div><div class="nh-agenda">
+      ${agenda.map(d=>`<button type="button" class="nh-row" data-cal-action="agenda" data-cal-value="${d.key}">
+      <span class="nh-number">${localeNumber(locale,d.primary)}</span><span><b>${e(d.note)}</b><span class="nh-meta">${e(short(d.key))}</span></span>${calendarIcon('next')}</button>`).join('')}
+      </div></div></div></div>`;
+  return tabs + `<div class="nh-cal nh-city"><div class="nh-banner nh-night">${vista(lunar?.day||1)}
+    <div class="nh-k">${calendarIcon('moon')}${e(ui('calendar'))}</div><h2>${e(title)}</h2>
+    <p class="nh-byline">${e(fullDate(selected,locale))}</p></div><div class="nh-in">${bar}
+    <div class="nh-month calendar-grid" role="group" aria-label="${e(monthTitle)}">
+    ${calendarSequence(7,i=>`<div class="nh-dow${i===4?' nh-fri':''}" aria-hidden="true">${e(civilLabel(shift('2026-01-05',i),locale,{weekday:'short'}))}</div>`)}
+    ${'<span aria-hidden="true"></span>'.repeat(grid.leading)}${buttons}</div></div>${summary}</div>`;
+}
+
+export function fastReminderDays(context, personal) {
+  const {today,nightDate} = context;
+  return (personal?.fast_reminders || []).filter(key => (key === today || key === nightDate) &&
+    personal.planned_fasts?.includes(key) && !fastBlocked(context.date(key)));
+}
+
+function fastBell(panel,context,day,ui) {
+  if (!validDay(day) || day<context.today || day>shift(context.today,365) || fastBlocked(context.date(day))) return '';
+  const {personal,settings} = panel.data;
+  const planned = personal?.planned_fasts?.includes(day);
+  const on = !!personal?.fast_reminders?.includes(day);
+  const linked = personal?.calendar_fasts?.includes(day);
+  const available = settings?.modules?.includes(15);
+  const label = !available ? ui('enablePlanner') : on ? ui(linked?'cancelFast':'removeReminder') :
+    ui(planned?'remindFast':'plan');
+  return `<button type="button" class="nh-bell" data-cal-action="${on?'unplan':'plan'}" data-cal-value="${day}"
+    aria-pressed="${on}" aria-label="${e(label)} · ${e(fullDate(day,panel.locale))}" title="${e(label)}"
+    ${available?'':'aria-disabled="true"'}>${calendarIcon(on?'ok':'bell',18)}</button>`;
+}
+
+export function calendarMarkup(panel, context, settingsOnly=false, preview=null) {
   if(settingsOnly) return renderSettings(context, strings(panel.locale));
   const { today, settings, anchor, zone, method } = context;
-  const selected = panel.calendarView.selected || today;
-  const mode = settings.mode === 'hijri' && calculators[method] ? 'hijri' : 'gregorian';
+  const selected = preview ? today : panel.calendarView.selected || today;
+  const classic = (preview || panel.visual('calendar_layout')) === 'classic';
+  const mode = (settings.mode || (classic?'gregorian':'hijri')) === 'hijri' && context.date(selected) ? 'hijri' : 'gregorian';
   const { t, ui, pick, contentLang } = strings(panel.locale);
   const words = { t, ui, pick, contentLang };
   const grid = monthGrid(selected,mode,context);
   const h = context.date(selected);
   const monthTitle = mode === 'hijri' && h ? hijriLabel(h,panel.locale,false)
     : civilLabel(selected,panel.locale,{month:'long',year:'numeric'});
+  const classicGrid = () => `
+    <div class="calendar-grid classic-month" role="group" aria-label="${e(monthTitle)}">
+      ${Array.from({length:7},(_,i) => `<span class="muted" aria-hidden="true">${e(civilLabel(shift('2026-01-05',i),panel.locale,{weekday:'short'}))}</span>`).join('')}
+      ${'<span aria-hidden="true"></span>'.repeat(grid.leading)}
+      ${grid.days.map(key => {
+        const date = context.date(key);
+        const marker = (!preview && panel.data.personal?.planned_fasts?.includes(key)) || dayEntries(key,context).length || dayEntries(key,context,true).length;
+        const options = `aria-label="${e(fullDate(key,panel.locale)+' · '+hijriLabel(date,panel.locale))}"
+          aria-pressed="${key === selected}" ${key === today ? 'aria-current="date"' : ''}`;
+        const primary = mode === 'hijri' && date ? date.day : Number(key.slice(-2));
+        const secondary = mode === 'hijri' && date ? Number(key.slice(-2)) : date?.day;
+        return `<button class="btn calendar-day" type="button" data-cal-action="day" data-cal-value="${key}" ${options} ${key < MIN_DATE || key > MAX_DATE ? 'disabled' : ''}>
+          <strong>${e(localeNumber(panel.locale,primary))}</strong>
+          <small>${secondary === undefined ? '—' : e(localeNumber(panel.locale,secondary))}</small>
+          ${marker ? '<span aria-hidden="true">•</span>' : ''}</button>`;
+      }).join('')}
+    </div>`;
+  if(preview) {
+    // Share the actual month layout, without loading the planner or reminders.
+    const scene=classic ? `<h4>${e(monthTitle)}</h4>${classicGrid()}`
+      : monthScene(panel,context,grid,selected,mode,monthTitle,'','',words,preview);
+    return `<div class="nh-calendar">${scene}</div>`;
+  }
   const source = method === methods[0] ? 'umm' : 'civil';
   const theme = THEMES[h?.month];
   const dayItems = dayEntries(selected,context), nightItems = dayEntries(selected,context,true);
@@ -403,6 +551,9 @@ export function calendarMarkup(panel, context, settingsOnly=false) {
     ${reminders.length ? `<div class="note" role="status" data-cal-reminders><strong>${e(ui('reminders'))}</strong>
       <p>${e(reminders.map(entry => pick(entry.title)).join(' · '))}</p>
       <small>${e(t('Vastendagen en nachten volgen de gekozen kalender. Controleer voorlopige datums bij je moskee.','Fasting days and nights follow your selected calendar. Check provisional dates with your mosque.'))}</small></div>` : ''}
+    ${fastReminderDays(context,panel.data.personal).map(key=>`<div class="note" role="status" data-fast-reminder>
+      ${calendarIcon('bell')} ${e(ui('planned'))} · ${action(fullDate(key,panel.locale),'day',key)}</div>`).join('')}
+    ${classic?`
     <div class="row split">
       <div class="row">
         ${action(ui('gregorian'),'mode','gregorian',`aria-pressed="${mode === 'gregorian'}"`)}
@@ -414,27 +565,14 @@ export function calendarMarkup(panel, context, settingsOnly=false) {
       ${action(ui('previous'),'previous',previous,previous < MIN_DATE ? 'disabled' : '')}
       ${action(ui('next'),'next',next,next > MAX_DATE ? 'disabled' : '')}
     </div></div>
-    <div class="calendar-grid" role="group" aria-label="${e(monthTitle)}">
-      ${Array.from({length:7},(_,i) => `<span class="muted" aria-hidden="true">${e(civilLabel(shift('2026-01-05',i),panel.locale,{weekday:'short'}))}</span>`).join('')}
-      ${'<span aria-hidden="true"></span>'.repeat(grid.leading)}
-      ${grid.days.map(key => {
-        const date = context.date(key);
-        const marker = dayEntries(key,context).length || dayEntries(key,context,true).length;
-        const options = `aria-label="${e(fullDate(key,panel.locale)+' · '+hijriLabel(date,panel.locale))}"
-          aria-pressed="${key === selected}" ${key === today ? 'aria-current="date"' : ''}`;
-        const primary = mode === 'hijri' && date ? date.day : Number(key.slice(-2));
-        const secondary = mode === 'hijri' && date ? Number(key.slice(-2)) : date?.day;
-        return `<button class="btn calendar-day" type="button" data-cal-action="day" data-cal-value="${key}" ${options} ${key < MIN_DATE || key > MAX_DATE ? 'disabled' : ''}>
-          <strong>${e(localeNumber(panel.locale,primary))}</strong>
-          <small>${secondary === undefined ? '—' : e(localeNumber(panel.locale,secondary))}</small>
-          ${marker ? '<span aria-hidden="true">•</span>' : ''}</button>`;
-      }).join('')}
-    </div>
+    ${classicGrid()}
+    `:monthScene(panel,context,grid,selected,mode,monthTitle,previous,next,words)}
     <div class="field"><label for="cal-date">${e(ui('date'))}</label>
       <input id="cal-date" type="date" data-cal-field="date" min="${MIN_DATE}" max="${MAX_DATE}" value="${selected}"></div>
     <section aria-label="${e(ui('detail'))}" data-cal-detail tabindex="-1">
       ${h&&occasions.has(h.month*100+h.day)?`<strong>${e(ui(occasions.get(h.month*100+h.day)))}</strong>`:''}
-      <h4>${e(fullDate(selected,panel.locale))} · <bdi>${e(hijriLabel(h,panel.locale))}</bdi></h4>
+      <div class="row split"><h4>${e(fullDate(selected,panel.locale))} · <bdi>${e(hijriLabel(h,panel.locale))}</bdi></h4>
+        ${classic?fastBell(panel,context,selected,ui):''}</div>
       ${h ? `<span class="pill" data-cal-status>${e(datedStatus)}</span>` : `<span class="pill">${e(t('Hijri-methode niet beschikbaar in deze browser','Hijri method unavailable in this browser'))}</span>`}
       <p class="muted"><bdi>${e(METHOD_NAMES[method])} · ${e(zone)}</bdi> · ${sourceLinks([source])}
         ${anchor ? `<br><bdi>${e(anchor.source)} · ${e(anchor.region)}</bdi>` : ''}</p>
@@ -460,7 +598,24 @@ export function calendarMarkup(panel, context, settingsOnly=false) {
 
 export async function changeCalendar(panel, button) {
   const { calAction:actionName, calValue:value } = button.dataset;
-  if (actionName === 'mode') {
+  if (actionName === 'layout' && ['city','wheel'].includes(value)) {
+    if (panel.visual('calendar_layout') === 'classic' || panel.busy) return;
+    if (panel.visual('calendar_layout') !== value &&
+        !await panel.change('configure',{calendar_layout:value},false)) return;
+  } else if (actionName === 'plan' || actionName === 'unplan') {
+    const c = calendarContext(panel);
+    if (!panel.data.settings.modules.includes(15)) {
+      panel.toast(strings(panel.locale).ui('enablePlanner'));
+      return;
+    }
+    if (panel.busy || !validDay(value) || value < c.today || value > shift(c.today,365) || fastBlocked(c.date(value))) return;
+    const remind = actionName === 'plan';
+    const keep = !remind && !panel.data.personal?.calendar_fasts?.includes(value);
+    await panel.change('fast_plan',{day:value, enabled:remind || keep, remind});
+    const on = panel.data.personal?.fast_reminders?.includes(value);
+    panel.refreshCalendar(true,{actionName:on?'unplan':'plan',value});
+    return;
+  } else if (actionName === 'mode') {
     updateCalendarSettings(panel,{mode:value});
   } else if (actionName === 'clear') {
     if (panel.demo) updateCalendarSettings(panel,{anchor:null});
@@ -468,8 +623,8 @@ export async function changeCalendar(panel, button) {
   } else {
     panel.calendarView.selected = validDay(value) ? value : null;
   }
-  panel.refreshCalendar(true, actionName === 'day' ? { actionName, value } : { actionName, value:null });
-  if(actionName==='upcoming'){
+  panel.refreshCalendar(true, ['day','agenda'].includes(actionName) ? { actionName:'day', value } : { actionName, value:null });
+  if(actionName==='upcoming'||actionName==='detail'){
     const detail=panel.shadowRoot.querySelector('[data-cal-detail]');
     detail?.focus({preventScroll:true});
     detail?.scrollIntoView({block:'start'});

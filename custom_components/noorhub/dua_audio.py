@@ -81,7 +81,7 @@ async def play(rt, value, user):
     record = rt.dua_recordings.get((value["entry"], value["recording"]))
     if not record or not record[1].startswith(AUDIO_BASE):
         raise ValueError("Ongeldige opname")
-    if rt.closed or not rt.active(record[0]):
+    if rt.closed or not rt.active(record[0],user):
         raise ValueError("Module is uitgeschakeld")
     entity = value["speaker"]
     target = await rt.play_single_recording(entity, record[1], "dua", user)
@@ -118,7 +118,7 @@ async def control(rt, action, token, user):
     if action == "dua_stop":
         await rt.stop_audio("dua", user=user)
         return
-    if item["speaker"] not in rt.verse_speakers() or not rt.active(rt.dua_recordings[item["entry"], item["recording"]][0]):
+    if item["speaker"] not in rt.verse_speakers() or not rt.active(rt.dua_recordings[item["entry"], item["recording"]][0],user):
         raise ValueError("Speaker niet beschikbaar")
     service, flag, expected = {"dua_pause": ("media_pause", 1, "playing"),
                                "dua_resume": ("media_play", 16384, "paused")}[action]

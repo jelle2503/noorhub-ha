@@ -1,4 +1,4 @@
-"""Manage the HA start panel, scoped to one authenticated user or paired display."""
+"""Manage the current HA user’s start panel. The wall is a separate device."""
 from __future__ import annotations
 
 from typing import Any
@@ -62,40 +62,20 @@ async def restore_display(hass, user_id: str) -> None:
         await update_panel(store, False)
 
 
-async def start_screen(hass, runtime, connection, msg, *, allowed, eligible):
+async def start_screen(hass, runtime, connection, msg, *, allowed):
     from homeassistant.components.frontend.storage import async_user_store
 
     actor = connection.user
     action = msg.get("action", "status")
-    target = msg.get("user_id")
     async with runtime.lock:
         if not actor.is_admin or not allowed(runtime, connection):
             raise PermissionError
-        choices = []
-        paired = runtime.wall.user_id if actor.is_owner else None
-        if paired:
-            user = await hass.auth.async_get_user(paired)
-            if eligible(user) and not any(p["user"] == paired for p in runtime.kids.profiles.values()):
-                choices.append((user, True))
-        choices.append((actor, False))
-        if action not in ("status", "set", "restore"):
+        if action not in ("status", "set", "restore") or (action != "status" and msg.get("user_id") != actor.id):
             raise StartScreenError
-        if action != "status" and target not in {user.id for user, _ in choices}:
-            raise StartScreenError
-
-        stores = {user.id: await async_user_store(hass, user.id) for user, _ in choices}
-        for store in stores.values():
-            preferences(store)
+        store = await async_user_store(hass, actor.id)
+        if not allowed(runtime, connection) or not runtime.running or runtime.closed:
+            raise PermissionError
         if action != "status":
-            if not allowed(runtime, connection) or not runtime.running or runtime.closed:
-                raise PermissionError
-            if target == paired and action == "set" and not runtime.active(17):
-                raise StartScreenError
-            await update_panel(stores[target], action == "set")
-
-        return {"accounts": [
-            {"id": user.id, "name": user.name, "tablet": tablet,
-             "available": not tablet or runtime.active(17),
-             "enabled": preferences(stores[user.id]).get("default_panel") == PANEL}
-            for user, tablet in choices
-        ]}
+            await update_panel(store, action == "set")
+        return {"accounts": [{"id": actor.id, "name": actor.name, "tablet": False, "available": True,
+                               "enabled": preferences(store).get("default_panel") == PANEL}]}
