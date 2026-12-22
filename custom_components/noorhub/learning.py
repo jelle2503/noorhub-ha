@@ -17,7 +17,7 @@ DUA_IDS = {d["id"] for d in DUAS}
 STUDY_PATHS = {"sunnah": ["58120","3706"], "conduct": ["4965","4564","6460"]}
 STUDY_IDS = frozenset(ref for refs in STUDY_PATHS.values() for ref in refs)
 RETENTION_DAYS = 90
-LEARNING_GATES = {"knowledge_read":22,"dua_favorite":9,"dua_learned":9,"dhikr_history_enabled":7,"dhikr_history_clear":7,"hadith_favorite":4,"dua_daily_unlearned":9}
+LEARNING_GATES = {"knowledge_read":22,"hadith_read":24,"dua_favorite":9,"dua_learned":9,"dhikr_history_enabled":7,"dhikr_history_clear":7,"hadith_favorite":4,"dua_daily_unlearned":9}
 
 def valid_day(value):
     if not isinstance(value,str): return False
@@ -48,6 +48,8 @@ def normalize(personal, today):
         p[k]=sorted({x for x in values if isinstance(x,str) and x in DUA_IDS}) if isinstance(values,list) else []
     read = p.get("knowledge_read", [])
     p["knowledge_read"] = list(dict.fromkeys(x for x in read if isinstance(x,str) and x in STUDY_IDS)) if isinstance(read,list) else []
+    raw = p.get("hadith_read", [])
+    p["hadith_read"] = list(dict.fromkeys(x for x in raw if isinstance(x, str) and x in HADITH_IDS)) if isinstance(raw, list) else []
     raw=p.get("hadith_favorites",[])
     p["hadith_favorites"]=list(dict.fromkeys(x for x in raw if isinstance(x,str) and re.fullmatch(r"[1-9][0-9]{0,8}",x)))[:500] if isinstance(raw,list) else []
     p["dua_daily_unlearned"]=p.get("dua_daily_unlearned") is True
@@ -98,6 +100,13 @@ def apply(personal, action, value, today, allowed_modules):
             raise ValueError("Onbekende les")
         p["knowledge_read"] = [ref for ref in p["knowledge_read"] if ref != value["id"]]
         if value["read"]: p["knowledge_read"].append(value["id"])
+    elif action == "hadith_read":
+        if (not isinstance(value, dict) or not isinstance(value.get("id"), str)
+                or value["id"] not in HADITH_IDS or type(value.get("read")) is not bool):
+            raise ValueError("Onbekende hadith")
+        p["hadith_read"] = [ref for ref in p["hadith_read"] if ref != value["id"]]
+        if value["read"]:
+            p["hadith_read"].append(value["id"])
     elif action=="hadith_favorite":
         if not isinstance(value,str) or (value not in HADITH_IDS and value not in p["hadith_favorites"]): raise ValueError("Onbekende hadith")
         items=p["hadith_favorites"]

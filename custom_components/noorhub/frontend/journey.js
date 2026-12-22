@@ -103,14 +103,109 @@ function defaults(start,ramadan=false){
   done:[],mark:0,mode:'keep',anchor:0,base:[],readDay:'',seen:''};
 }
 
+// Estimate a duration only. The reader still uses complete verses and the same juz divisions.
+// Even 5 minutes at 3 min/page fits the 365-day limit when partial pages are counted.
+const fanDefault={minutes:20,pace:2};
+const fanRates=[1,1.5,2,2.5,3];
+const fanDays=({minutes,pace})=>Math.ceil(604*pace/minutes);
+
+// Project the leaves from a common spine. Both shades and foiling follow the card theme.
+// The live card and its settings preview can share the same shadow root.
+function fanBook(minutes,sample){
+ const id=sample?'jq-example':'jq-live',url=key=>'url(#'+id+'-'+key+')';
+ const gold='var(--nh-accent)',paper='var(--jq-paper)',cover='var(--jq-cover)',ink='var(--jq-ink)';
+ const gradient=(key,colors)=>`<linearGradient id="${id}-${key}" x1="0" x2="0" y1="0" y2="1">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+ const line=(points,stroke,width,fill='none')=>`<path d="M${points.join('L')}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+ const a=minutes/60,spread=.65+.57*Math.sqrt(a),turn=-.05+a*.14;
+ const project=(u,r,t,depth=0)=>{
+  const side=Math.abs(u-.5)*2;
+  const angle=Math.sign(u-.5)*(spread+(1.475-spread)*side)+turn+
+   .138*Math.sin((u-.5)*Math.PI)*Math.sin(Math.PI*r)*r+.022*(t-.5)*Math.sin(u*19);
+  const x=r*Math.sin(angle)*121+(u-.5)*11;
+  const z=r*Math.cos(angle)*112+11*Math.sin(Math.PI*r)*(.5-side**1.35)+depth;
+  return (x*.958+(t-.5)*37).toFixed(1)+','+(-x*.17-(t-.5)*107-z).toFixed(1);
+ };
+ const sheets=26;
+ const side=sign=>{
+  let out='';
+  for(let i=0;i<sheets;i++){
+   const u=.5+sign*(.5-i/(2*sheets-1));
+   const pt=(r,t,z)=>project(u,r,t,z);
+   if(!i){
+    const board=z=>[pt(1.08,-.05,z),pt(1.08,1.05,z),pt(0,1.05,z),pt(0,-.05,z),pt(1.08,-.05,z)];
+    out+=line(board(-7),ink,2,ink)+line(board(-4),gold,1.5,cover);
+   }
+   const edge=numbers(9).map(j=>pt(1.02*j/8,0));
+   out+=line([...edge,pt(1.02,1),pt(0,1),edge[0]],ink,.36,url('pages'))+
+    line(edge,paper,.85)+line([pt(1.02,0),pt(1.02,1)],i%5?paper:gold,1.15);
+   if(i!==sheets-1)continue;
+   const frame=n=>[pt(n,n),pt(1-n,n),pt(1-n,1-n),pt(n,1-n),pt(n,n)];
+   const seal=(r,flutes=0,x=.5,y=.5)=>numbers(61).map(j=>{
+    const angle=Math.PI*j/30,radius=r*(1+flutes*Math.cos(angle*10));
+    return pt(x+radius*Math.cos(angle),y+.89*radius*Math.sin(angle));
+   });
+   out+=line(frame(.026),gold,1,url('vellum'))+line(frame(.07),gold,2,ink)+
+    line(frame(.094),paper,.65)+line(frame(.12),gold,.7)+
+    line(seal(.26,.09),paper,.86,cover)+line(seal(.21,.11),gold,.95,ink)+
+    line(seal(.15,.23),paper,.65,gold)+line(seal(.105,.18),paper,.85,cover)+
+    line(seal(.065,.13),paper,.56,gold);
+   for(const x of [.19,.81])for(const y of [.19,.81])out+=line(seal(.055,.25,x,y),paper,.6,gold);
+  }
+  return out;
+ };
+ return `<svg viewBox="-176 -156 352 248" aria-hidden="true" focusable="false"><defs>
+  ${gradient('pages',[paper,'var(--jq-edge)',gold,ink])}${gradient('vellum',[paper,'var(--jq-edge)',paper])}
+  <radialGradient id="${id}-shadow"><stop stop-color="${ink}" stop-opacity=".85"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></radialGradient>
+  </defs><ellipse cx="5" cy="33" rx="162" ry="36" fill="${url('shadow')}"/>
+  ${side(1)}${side(-1)}
+  <path d="M-22 53Q-16 71-59 76l8-5 5 5Q-7 69-14 53Z" fill="var(--jq-ribbon)" stroke="${gold}" stroke-width=".7"/></svg>`;
+}
+
 const css=`
 .jq{--j:var(--nh-card-primary-ink);--g:var(--nh-card-accent-ink);color:var(--nh-card-text);container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
 .jq p,.jq h3,.jq h4{margin:0}.jq small,.jq-muted{color:var(--nh-card-muted);line-height:1.55}.jq h3{line-height:1.25}
-.jq-intro{isolation:isolate;position:relative;overflow:hidden;padding:22px;border-radius:17px;background:linear-gradient(112deg,var(--nh-sidebar),var(--nh-primary));color:white}
-.jq-intro::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#00132755,#00132720)}
+.jq-fan{--jq-cover:color-mix(in srgb,var(--nh-primary) 76%,#193943);--jq-ink:color-mix(in srgb,var(--nh-primary) 38%,#051018);--jq-edge:color-mix(in srgb,var(--nh-accent) 46%,#fff5d6);--jq-paper:color-mix(in srgb,var(--nh-accent) 13%,#fffdf5);--jq-ribbon:color-mix(in srgb,var(--nh-accent) 23%,#992e20);overflow:hidden;border:1px solid var(--nh-card-line);border-radius:17px}
+.jq-fan-top{position:relative;isolation:isolate;padding:22px;background:radial-gradient(ellipse at 86% 54%,color-mix(in srgb,var(--nh-primary) 45%,transparent),transparent 56%),var(--nh-card-soft)}
+.jq-fan-copy{display:grid;grid-template-columns:47% minmax(0,1fr);align-items:center;gap:12px;min-width:0;align-content:center;overflow-wrap:anywhere}
+.jq-fan-copy small{color:var(--g);text-transform:uppercase;letter-spacing:1.55px;font-weight:700;font-size:11px}
+.jq-fan-copy h3{font-size:clamp(20px,4cqw,25px);letter-spacing:-.55px}
+.jq-fan-art{grid-column:2;grid-row:1/6;display:grid;place-items:center;pointer-events:none;align-self:stretch}
+.jq-fan-art svg{display:block;width:100%;height:auto;max-height:264px;overflow:visible}
+.jq-fan-amount{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;font-size:16px;color:var(--nh-card-muted)}
+.jq-fan-amount b{font-size:clamp(47px,11cqw,76px);letter-spacing:-.05em;font-weight:350;line-height:1;color:var(--nh-card-text);font-variant-numeric:tabular-nums}
+.jq .jq-fan input[type=range]{width:100%;max-width:none;min-width:0;height:36px;margin:0;padding:0;accent-color:var(--g);cursor:pointer;display:block;background:transparent;border:0}
+.jq-fan .jq-row{font-size:12px;color:var(--nh-card-muted)}
+.jq-fan-rate{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--nh-card-muted)}
+.jq .jq-fan-rate select{min-width:0;max-width:100%;width:auto;background:var(--nh-card);border:1px solid var(--nh-card-line);color:var(--nh-card-text);font:inherit;font-weight:600;min-height:38px;border-radius:10px;padding:5px 9px}
+.jq-fan-bottom{border-top:1px solid var(--nh-card-line);display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:14px 18px}
+.jq-fan-bottom output{display:grid;gap:4px;font-size:16px;flex:1 1 165px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.jq-fan-bottom small{font-size:13px}
+.jq-fan-bottom .jq-actions{flex:1 1 285px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.jq-fan-bottom .btn{min-width:0;padding-inline:9px}
+.jq[data-j-sample] :disabled{opacity:1;cursor:default}
+@container(max-width:480px){
+ .jq-fan-top{padding:16px}
+ .jq-fan-copy{gap:12px;display:grid;grid-template-columns:minmax(0,1fr) 45%;align-items:center}
+ .jq-fan-copy>:is(small,.jq-fan-slider,.jq-fan-rate){grid-column:1/-1}
+ .jq-fan-copy :is(h3,.jq-fan-amount){grid-column:1}
+ .jq-fan-amount{font-size:13px;gap:5px}
+ .jq-fan-art{grid-column:2;grid-row:2/4}
+ .jq-fan-bottom{padding:14px}.jq-fan-bottom output{flex-basis:100%}
+}
+@container(max-width:330px){
+ .jq-fan-top,.jq-fan-bottom{padding:12px}
+ .jq-fan-bottom .jq-actions{grid-template-columns:minmax(0,1fr)}
+ .jq-fan-copy{column-gap:4px}
+ .jq-fan-copy small{letter-spacing:.9px}
+ .jq-fan-amount{font-size:12px}
+ .jq-fan-amount b{font-size:40px}
+}
+@media(pointer:coarse){.jq .jq-fan-rate select,.jq .jq-fan input[type=range],.jq-fan .btn{min-height:44px}}
+.jq-intro{isolation:isolate;position:relative;overflow:hidden;padding:22px;border-radius:17px;background:linear-gradient(112deg,var(--nh-scene-shade),var(--nh-scene-bg));color:white}
+.jq-intro::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--nh-scene-shadow),transparent);opacity:.28}
 .jq-intro h3{font-size:clamp(22px,6.6cqw,31px);color:inherit;letter-spacing:-.6px;max-width:68%;margin:7px 0}
-.jq-intro p{font-size:14px;max-width:65%;line-height:1.55;color:#f0f6ff}
-.jq-intro small{color:#ffdc91;letter-spacing:1.6px;font-size:11px;text-transform:uppercase;font-weight:700}
+.jq-intro p{font-size:14px;max-width:65%;line-height:1.55;color:var(--nh-scene-muted)}
+.jq-intro small{color:var(--nh-scene-accent);letter-spacing:1.6px;font-size:11px;text-transform:uppercase;font-weight:700}
 .jq-intro svg{width:37%;height:100%;position:absolute;right:0;bottom:0;opacity:.94;z-index:-1}
 .jq-row,.jq-actions,.jq-step{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.jq-row{justify-content:space-between}
 .jq .btn{min-height:40px;padding:8px 13px;border-radius:11px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
@@ -130,7 +225,7 @@ const css=`
 .jq-marks .earned{background:var(--nh-card-note);border-color:var(--g);color:var(--nh-card-note-text)}
 .jq summary{cursor:pointer;line-height:2;font-weight:600}.jq details[open] summary{margin-bottom:10px}
 .jq-dialog{padding:0;max-width:none;width:min(760px,96vw);max-height:93dvh;background:var(--nh-card);color:var(--nh-card-text);border:1px solid var(--nh-card-line);border-radius:22px;overscroll-behavior:contain}
-.jq-dialog::backdrop{background:#031321bc;backdrop-filter:blur(4px)}
+.jq-dialog::backdrop{background:var(--nh-scrim,#031321bc);backdrop-filter:blur(4px)}
 .jq-dialog .jq{padding:0 clamp(14px,4vw,27px) 25px;gap:18px}
 .jq-head{position:sticky;z-index:3;top:0;padding:16px 0 11px;background:var(--nh-card);border-bottom:1px solid var(--nh-card-line)}
 .jq-head strong{display:block;font-size:1.13rem}.jq-head>div{flex:1;min-width:0;overflow-wrap:anywhere}.jq-dialog form{display:grid;gap:15px;margin:0}
@@ -145,27 +240,28 @@ const css=`
 .jq-reader-footer small{display:block}.jq-read.is-playing{background:var(--nh-card-note);border-radius:10px;padding:14px}
 .jq .jq-split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jq .jq-split .btn{padding:15px 9px}
 .jq .jq-medal{text-align:center;padding:30px 12px;place-items:center;display:grid;gap:16px}
-.jq-medal svg{width:min(55vw,245px);color:#e7bc70;animation:j-rise .8s ease-out both}
-.jq-khatm{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 30%,var(--nh-primary),var(--nh-sidebar));color:#fff}
-.jq-khatm .jq{min-height:95dvh;color:white;align-content:center}.jq-khatm .jq-head{position:static;background:none}.jq-khatm .jq small{color:#f9db98}.jq-khatm .btn{background:var(--nh-card);color:var(--nh-card-text)}
+.jq-medal svg{width:min(55vw,245px);color:var(--nh-scene-accent);animation:j-rise .8s ease-out both}
+.jq-khatm{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 30%,var(--nh-scene-bg),var(--nh-scene-shade));color:#fff}
+.jq-khatm .jq{min-height:95dvh;color:white;align-content:center}.jq-khatm .jq-head{position:static;background:none}.jq-khatm .jq small{color:var(--nh-scene-accent)}.jq-khatm .btn{background:var(--nh-card);color:var(--nh-card-text)}
 .jq-khatm h2{color:white;font-size:clamp(30px,5vw,68px);margin:0}.jq-khatm svg{animation:j-rise 1s ease-out both,j-star 3s ease-in-out 2}
 @keyframes j-rise{from{transform:translateY(15px) scale(.8);opacity:0}}
-@keyframes j-star{50%{filter:drop-shadow(0 0 18px #f4cd7b88)}}
+@keyframes j-star{50%{filter:drop-shadow(0 0 18px var(--nh-scene-glow))}}
 @media(prefers-reduced-motion:reduce){.jq-medal svg,.jq-khatm svg{animation:none}}
 @container(max-width:360px){.jq-intro{padding:16px}.jq-intro h3{max-width:80%}.jq-intro svg{width:32%}.jq-actions .btn{flex:auto}.jq-field{font-size:13px}.jq-slot{gap:7px}}
 `;
-const artwork=`<svg viewBox="0 0 190 190" aria-hidden="true" fill="none" stroke="#f4d293" stroke-linecap="round" stroke-linejoin="round">
+const artwork=`<svg viewBox="0 0 190 190" aria-hidden="true" fill="none" stroke="var(--nh-scene-accent)" stroke-linecap="round" stroke-linejoin="round">
  <path d="M24 188V84Q24 38 95 8Q166 38 166 84V188M30 188V86Q30 42 95 15Q160 42 160 86V188" opacity=".53"/>
- <g stroke-width="1.5"><path d="M99 35a20 20 0 1 0 19 29A21 21 0 0 1 99 35Z" fill="#ffdc8a"/>
+ <g stroke-width="1.5"><path d="M99 35a20 20 0 1 0 19 29A21 21 0 0 1 99 35Z" fill="var(--nh-scene-glow)"/>
  <path d="m122 36 2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM56 77v14m-7-7h14m79-12v10m-5-5h10M69 51v5m-2-2h4"/>
  <path d="m48 152 94 23m-94 0 94-23M29 139l66 18 66-18" stroke-width="4"/>
- <path d="M95 151q-26-19-55-20l-5-31q35 4 60 22 25-18 60-22l-5 31q-29 1-55 20Z" fill="#ffd88b26" stroke-width="2"/>
+ <path d="M95 151q-26-19-55-20l-5-31q35 4 60 22 25-18 60-22l-5 31q-29 1-55 20Z" fill="var(--nh-scene-accent)" fill-opacity=".15" stroke-width="2"/>
  <path d="M95 122v29m-49-39 34 12m-32-3 32 12m64-21-34 12m32-3-32 12"/></g></svg>`;
 
 export class QuranJourney{
  static css=css;
  static summary=summary;
- constructor(panel,names,calendar,month,tafsirSource,fetchTafsir,localizeTree){
+ constructor(panel,names,calendar,month,tafsirSource,fetchTafsir,localizeTree,tr){
+  this.tr=tr;
   this.translate=root=>localizeTree(root,this.p.locale);
   this.p=panel;this.names=names;this.calendar=calendar;this.month=month;
   this.source=tafsirSource;this.fetchTafsir=fetchTafsir;
@@ -309,11 +405,66 @@ export class QuranJourney{
   const stages=[...(first?[[numbers(first).every(i=>s.done.has(i)),'Eerste juz']]:[]),...[25,50,75,100].map(n=>[s.pct>=n,n+'%'])];
   return `<div class="jq-marks" aria-label="Mijlpalen">${stages.map(([yes,t])=>`<span class="${yes?'earned':''}">${yes?'★':'☆'} ${t}</span>`).join('')}</div>`;
  }
+ // A draft only lives in this panel. Saving uses the existing per-profile reading plan.
+ fanDrafts=new Map();
+ get fanDraft(){return this.fanDrafts.get(this.owner)||fanDefault;}
+ fanText(key,value){
+  const text=this.tr(key,this.p.locale);
+  return value===undefined?text:text.replace('{0}',()=>String(value));
+ }
+ fanEstimate(draft){
+  const pages=(draft.minutes/draft.pace).toLocaleString(this.p.locale,{maximumFractionDigits:1});
+  return `<b>${esc(this.fanText('Ongeveer {0} pagina’s per dag',pages))}</b>
+   <small>${esc(this.fanText('De hele Koran in {0} dagen',fanDays(draft)))}</small>`;
+ }
+ preview(layout){return this.startCard(layout,true);}
+ startCard(layout,sample=false){
+  const name=sample?'Noor':this.name;
+  const t=(key,value)=>esc(this.fanText(key,value));
+  const button=(action,label,primary=false)=>sample?
+   `<button type="button" class="btn ${primary?'primary':''}" disabled>${t(label)}</button>`:btn(action,this.fanText(label),'',primary);
+  const ramadan=button('ramadan','Plan Ramadan');
+  const wrap=body=>`<div class="jq" ${sample?'data-j-sample':''}>${body}${sample?'':this.sharing()}</div>`;
+  if(layout!=='fan')return wrap(`<div class="jq-intro" data-i18n-skip>${artwork}<small>${t('Voor {0}',name)}</small><h3>${t('Jouw leesplan')}</h3><p>${t('Lees in je eigen tempo. Begin vandaag of plan vooruit voor Ramadan.')}</p></div>
+    <div class="jq-split" data-i18n-skip>${button('new','Leesplan maken',true)}${ramadan}</div>
+    <small data-i18n-skip>${t('30, 60, 90 of 365 dagen, of kies zelf. Je kunt ook een paar soera’s lezen.')}</small>`);
+  const draft=sample?fanDefault:this.fanDraft;
+  const disabled=sample?'disabled':'';
+  return wrap(`<div class="jq-fan" data-i18n-skip ${sample?'':'data-j-fan'}>
+   <div class="jq-fan-top"><div class="jq-fan-copy">
+    <small>${name===this.tr('Mijn profiel',this.p.locale)?t('Jouw leesplan'):t('Voor {0}',name)} · ${t('Hele Koran')}</small>
+    <h3>${t('Hoeveel tijd heb je?')}</h3>
+    <div class="jq-fan-amount"><b>${draft.minutes}</b>${t('min per dag')}</div>
+    <div class="jq-fan-art">${fanBook(draft.minutes,sample)}</div>
+    <div class="jq-fan-slider">
+     <input type="range" min="5" max="60" step="5" value="${draft.minutes}" aria-label="${t('Minuten per dag')}" ${disabled}>
+     <div class="jq-row" aria-hidden="true"><span>5 ${t('min')}</span><span>30 ${t('min')}</span><span>60 ${t('min')}</span></div>
+    </div>
+    <label class="jq-fan-rate">${t('Mijn leestempo')}<select ${disabled}>${fanRates.map(rate=>
+     `<option value="${rate}" ${rate===draft.pace?'selected':''}>${t('{0} min per pagina',rate.toLocaleString(this.p.locale))}</option>`).join('')}</select></label>
+   </div></div>
+   <div class="jq-fan-bottom"><output aria-live="polite">${this.fanEstimate(draft)}</output>
+    <div class="jq-actions">${button('fan','Bekijk mijn plan',true)}${ramadan}</div></div>
+  </div>`);
+ }
+ bindFan(node){
+  const owner=this.owner;
+  const slider=node.querySelector('input'),rate=node.querySelector('select');
+  const update=()=>{
+   if(owner!==this.owner||this.p.visual('journey_layout')!=='fan')return;
+   const minutes=slider.valueAsNumber,pace=Number(rate.value);
+   if(!fanRates.includes(pace)||!slider.validity.valid)return;
+   if(this.fanDraft.minutes!==minutes)node.querySelector('.jq-fan-art').innerHTML=fanBook(minutes,false);
+   this.fanDrafts.set(owner,{minutes,pace});
+   node.querySelector('.jq-fan-amount b').textContent=minutes;
+   node.querySelector('output').innerHTML=this.fanEstimate(this.fanDraft);
+  };
+  slider.oninput=update;
+  rate.onchange=update;
+ }
  card(settings=false){
   const s=this.state;
-  if(!s)return `<div class="jq"><div class="jq-intro">${artwork}<small>Voor ${esc(this.name)}</small><h3>Jouw leesplan</h3><p>Lees in je eigen tempo. Begin vandaag of plan vooruit voor Ramadan.</p></div>
-    <div class="jq-split">${btn('new','Leesplan maken','',true)}${btn('ramadan','Plan Ramadan')}</div>
-    <small>30, 60, 90 of 365 dagen, of kies zelf. Je kunt ook een paar soera’s lezen.</small>${this.sharing()}</div>`;
+  if(!s)return this.startCard(this.p.visual('journey_layout'));
   const q=s.q,day=s.index+1;
   const intro=`<div class="jq-row"><div><small>${esc(this.name)} · ${q.ramadan?'Ramadan':'Leesplan'}</small><h3>${plans[q.goal]}</h3></div><b class="jq-percent">${esc(displayPercent(s))}</b></div>${this.bar(100*s.done.size/s.total)}
    <div class="jq-row"><small>${s.done.size} van ${s.total} verzen</small><small>${refDate(q.start)} – ${refDate(s.end)}</small></div>`;
@@ -358,6 +509,7 @@ export class QuranJourney{
   this.dialog?.close();this.dialog?.remove();this.dialog=null;
  }
  bind(){
+  for(const node of this.p.shadowRoot.querySelectorAll('#screen [data-j-fan]'))this.bindFan(node);
   for(const check of this.p.shadowRoot.querySelectorAll('#screen [data-j-check]'))check.onchange=()=>this.check(check);
  }
  async check(input){
@@ -375,6 +527,7 @@ export class QuranJourney{
   const existing=action==='edit'?this.q:null;
   if(action==='ramadan'&&!this.season.length)throw Error('Geen Ramadan beschikbaar in de lokale kalender.');
   const q=existing||defaults(action==='ramadan'?this.season[0]:this.today,action==='ramadan');
+  if(action==='fan')q.days=fanDays(this.fanDraft);
   const chapters=Object.fromEntries(this.names.map((name,i)=>[i+1,(i+1)+' · '+name]));
   const select=(name,label,items,val)=>`<label class="jq-field">${label}<select name="${name}">${options(items,val)}</select></label>`;
   const input=(key,label,type,value,extra='')=>`<label class="jq-field">${label}<input type="${type}" name="${key}" value="${esc(value)}" ${extra}></label>`;
@@ -638,6 +791,10 @@ export class QuranJourney{
  async act(a,v){
   if(a==='close'){this.close();return;}
   if(!this.p.enabled(29)||this.p.busy)return;
+  if(a==='fan'){
+   if(!this.q&&this.p.visual('journey_layout')==='fan')this.edit(a);
+   return;
+  }
   if(['new','ramadan','edit'].includes(a)){this.edit(a);return;}
   if(a==='days'||a==='day'){this.openDays(v===''?this.state.index:+v);return;}
   if(a==='erase'){

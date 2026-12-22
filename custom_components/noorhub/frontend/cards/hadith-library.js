@@ -49,7 +49,8 @@ function dutchCorpus(){
      source=JSON.parse(line.slice('const HADEETH_EXPORT = '.length,-1));
    }
    const [meta,head,...rows]=parseCsv(source);
-   const fields=['id','title','title_ar','hadith_text','hadith_text_ar','grade','takhrij','lang','explanation','benefits'];
+   const fields=['id','title','title_ar','hadith_text','hadith_text_ar','grade','takhrij','lang','explanation','benefits',
+                 'grade_ar','takhrij_ar','explanation_ar','benefits_ar'];
    if(!fields.every(x=>head.includes(x)))throw Error('Missing columns');
    const columns=fields.map(k=>head.indexOf(k)),seen=new Set(),entries=[];
    for(const row of rows){const e=Object.fromEntries(fields.map((f,i)=>[f,row[columns[i]]||'']));if(e.lang!=='nl'||!e.hadith_text.trim()||!/^\d+$/.test(e.id)||seen.has(e.id))continue;seen.add(e.id);entries.push(e);}
@@ -61,7 +62,7 @@ function dutchCorpus(){
 }
 function searchText(entry){
  return norm([entry.id,entry.title,entry.title_ar,entry.hadith_text,entry.hadith_text_ar,
-              entry.explanation,entry.grade,entry.takhrij].join(' '));
+              entry.explanation,entry.benefits,entry.grade,entry.takhrij].join(' '));
 }
 async function corpus(language){
  if(language==='nl')return dutchCorpus();
@@ -128,7 +129,180 @@ function pickTen(matches,previous){
  }
  return pool.slice(0,10);
 }
+// The same source fields and layout are used for daily reading and library detail.
+// Preserve the original textContent (including line breaks) for source comparison.
+function showBenefits(node,value=''){
+ const list=document.createElement('ol');
+ const parts=value.split(/(\r\n|\r|\n)/);
+ let count=0;
+ for(const part of parts){
+  if(!part.trim()){list.append(part);continue;}
+  const item=document.createElement('li');
+  item.textContent=part;
+  list.append(item);
+  count++;
+ }
+ if(/^\s*[0-9٠-٩۰-۹]+[.)-]/m.test(value))list.style.listStyle='none';
+ node.replaceChildren(...(count?[list]:[]));
+ return count;
+}
+
+let nlSources;
+function dutchSources(){
+ if(window.NOORHUB_HADITH_SOURCES)return Promise.resolve(window.NOORHUB_HADITH_SOURCES);
+ return nlSources??=fetch('/noorhub-static/hadith/nl-sources.json',{credentials:'same-origin'})
+   .then(response=>{if(!response.ok)throw Error();return response.json();})
+   .catch(()=>{nlSources=null;return null;});
+}
+
+function sourceElement(tag,cls){
+ const node=document.createElement(tag);
+ node.className=cls;
+ node.setAttribute('data-i18n-skip','');
+ return node;
+}
+class SourceView {
+ constructor(ui){
+  this.ui=ui;
+  this.original=ui.original||ui.arabic;
+  this.title=ui.original?sourceElement('h3','source-heading'):ui.title;
+  if(ui.original)this.original.parentElement.before(this.title);
+  this.categories=sourceElement('div','source-categories');
+  (ui.original?this.title:ui.title.parentElement).before(this.categories);
+  this.locator=sourceElement('div','source-locator');
+  ui.reference.after(this.locator);
+  this.details=ui.explanation.closest('details');
+  this.benefits=ui.benefits.closest('details');
+  this.count=sourceElement('span','source-count');
+  this.benefits.querySelector('summary').append(this.count);
+  this.arabic=sourceElement('details','source-arabic');
+  this.arabic.innerHTML='<summary lang="ar">العربية</summary><div lang="ar" dir="rtl"></div>';
+  this.benefits.after(this.arabic);
+  for(const node of [this.title,this.original,ui.text,ui.reference,ui.explanation,ui.benefits,ui.version,ui.source]){
+   node.setAttribute('data-i18n-skip','');
+  }
+  if(ui.text.getRootNode().querySelector('style[data-source-view]'))return;
+  const styles=document.createElement('style');
+  styles.dataset.sourceView='';
+  styles.textContent=`
+   .source-heading{font-size:1.04em;margin:0 0 12px;line-height:1.55;overflow-wrap:anywhere}
+   .source-categories,.source-locator{font-size:13px;line-height:1.55;overflow-wrap:anywhere;color:var(--nh-card-muted)}
+   .source-categories:not(:empty){margin-block-end:9px;white-space:pre-line}
+   .source-locator:not(:empty){margin-block-start:5px}
+   #benefits ol,.source-arabic ol{white-space:normal;margin:10px 0 0;padding-inline-start:1.9em}
+   #benefits li,.source-arabic li,#explanation,.source-arabic p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+   #benefits li+li,.source-arabic li+li{margin-block-start:9px}
+   #benefits li::marker,.source-arabic li::marker,.source-count{color:var(--nh-card-accent-ink);font-weight:600}
+   .source-arabic summary,#detail summary{cursor:pointer;color:var(--nh-card-accent-ink);font-weight:600}
+   .source-arabic [dir=rtl]{line-height:1.9;font-family:var(--nh-arabic-font);font-size:1.1em}
+   .source-arabic p{margin-block:10px}
+   #detail details{margin-block:12px;padding-block-start:10px;border-top:1px solid var(--nh-card-line)}
+   #original,#reference{overflow-wrap:anywhere;white-space:pre-wrap}
+   #original:not([hidden]){line-height:1.8;margin-bottom:8px}
+  `;
+  ui.text.getRootNode().append(styles);
+ }
+ clear(){
+  this.key=null;
+  this.categories.textContent=this.locator.textContent=this.title.textContent=this.count.textContent='';
+  this.details.hidden=this.benefits.hidden=this.arabic.hidden=true;
+  this.arabic.open=false;
+  this.arabic.lastElementChild.replaceChildren();
+  this.arabic.ontoggle=null;
+  for(const node of [this.title,this.ui.text,this.ui.reference,this.ui.explanation,this.ui.benefits]){
+   node.textContent='';
+   window.NoorHubReading?.after(node,false);
+  }
+  this.original.hidden=true;
+  this.original.textContent='';
+  window.NoorHubReading?.after(this.original,false);
+  this.ui.source.hidden=true;
+  this.ui.version.textContent='';
+ }
+ show(entry,language,version,phonetic){
+  const u=this.ui;
+  const key=language+'/'+entry.id+'/'+version;
+  const changed=key!==this.key;
+  this.key=key;
+  for(const node of [this.title,u.text,u.reference,u.explanation,u.benefits]){
+   node.lang=language;
+   node.dir=['ar','ur'].includes(language)?'rtl':'ltr';
+  }
+  this.title.textContent=entry.title||'';
+  this.title.hidden=!entry.title;
+  this.original.textContent=language==='ar'?'':entry.hadith_text_ar||'';
+  this.original.hidden=!this.original.textContent;
+  window.NoorHubReading?.after(this.original,phonetic&&!this.original.hidden,this.original.textContent);
+  u.text.textContent=entry.hadith_text;
+  u.reference.textContent=[entry.grade,entry.takhrij].filter(Boolean).join('\n');
+  u.explanation.textContent=entry.explanation||'';
+  const count=showBenefits(u.benefits,entry.benefits||'');
+  this.count.textContent=count?' ('+count+')':'';
+  this.details.hidden=!entry.explanation?.trim();
+  this.benefits.hidden=!count;
+  for(const node of [this.title,u.text,u.reference,u.explanation,u.benefits]){
+   window.NoorHubReading?.after(node,language==='ar'&&phonetic,node.textContent);
+  }
+  u.source.hidden=false;
+  u.source.href='https://hadeethenc.com/'+language+'/browse/hadith/'+entry.id;
+  u.source.textContent='HadeethEnc nr. '+entry.id;
+  u.version.textContent=' · '+version+' · '+language.toUpperCase();
+  if(!changed)return;
+  this.details.open=!this.details.hidden;
+  this.benefits.open=!this.benefits.hidden;
+  this.categories.textContent=this.locator.textContent='';
+  if(language==='nl')dutchSources().then(data=>{
+   if(this.key!==key||!data||data.edition!==version)return;
+   this.categories.textContent=(data.paths[entry.id]||[]).map(path=>path.join(' › ')).join('\n');
+   this.locator.textContent=data.citations[entry.id]||'';
+  });
+  this.arabic.hidden=language==='ar';
+  this.arabic.open=false;
+  const body=this.arabic.lastElementChild;
+  body.replaceChildren();
+  this.arabic.ontoggle=async()=>{
+   if(!this.arabic.open||body.childElementCount)return;
+   body.textContent=tr('Vertaling laden…');
+   let original;
+   // The Dutch CSV contains its own complete Arabic parallel text. Other
+   // editions can open the same ID in the separately versioned Arabic pack.
+   if(language==='nl'){
+    original={version,entry:{id:entry.id,title:entry.title_ar,grade:entry.grade_ar,takhrij:entry.takhrij_ar,
+      explanation:entry.explanation_ar,benefits:entry.benefits_ar,hadith_text:entry.hadith_text_ar}};
+   }else{
+    try{original=await HadithLibrary.wallEntry('ar',entry.id);}catch{/* Keep the selected translation. */}
+   }
+   if(this.key!==key||!this.arabic.open)return;
+   const ar=original?.entry;
+   if(!ar||String(ar.id)!==String(entry.id)){body.textContent=tr('Vertaling niet beschikbaar');return;}
+   body.replaceChildren();
+   const add=(tag,text)=>{
+    if(!text)return;
+    const node=document.createElement(tag);node.textContent=text;body.append(node);
+   };
+   add('h4',ar.title);
+   if(ar.hadith_text!==this.original.textContent)add('p',ar.hadith_text);
+   add('p',[ar.grade,ar.takhrij].filter(Boolean).join('\n'));
+   if(ar.explanation){add('strong','الشرح');add('p',ar.explanation);}
+   if(ar.benefits){
+    add('strong','فوائد هذا الحديث');
+    const benefits=document.createElement('div');
+    showBenefits(benefits,ar.benefits);
+    body.append(benefits);
+   }
+   const link=document.createElement('a');
+   link.href='https://hadeethenc.com/ar/browse/hadith/'+entry.id;
+   link.target='_blank';link.rel='noopener noreferrer';link.dir='ltr';
+   link.textContent='HadeethEnc '+entry.id+' · '+original.version+' · AR';
+   body.append(link);
+  };
+ }
+}
 class HadithLibrary extends HTMLElement{
+ static searchGroups(query,language){return queryGroups(query,searchTopics(language));}
+ static catalogue(language){return libraryCorpus(language);}
+ static pickTen(rows,previous){return pickTen(rows,previous);}
+ static sourceView(ui){return new SourceView(ui);}
  static async wallEntry(language,id){
   const packs=this.packs??=new Map();
   if(!packs.has(language)){
@@ -179,9 +353,10 @@ class HadithLibrary extends HTMLElement{
    <div class="row" id="shuffle"><strong>${tr('Willekeurige selectie')}</strong><button id="refresh">↻ ${tr('Verversen')}</button><button id="browse">${tr('Alle hadith')}</button></div>
    <p id="count" class="muted" role="status"></p><div id="results"></div>
    <div class="row"><button id="prev">${tr('Vorige')}</button><span id="page"></span><button id="next">${tr('Volgende')}</button></div>
-   <article id="detail" hidden><div class="row"><h3 id="title" lang="${this.language}" dir="${this.direction}"></h3><button id="favorite" aria-pressed="false"></button></div><p id="arabic" class="arabic" lang="ar" dir="rtl"></p><p id="text" lang="${this.language}" dir="${this.direction}"></p><p id="reference" class="muted" lang="${this.language}" dir="${this.direction}"></p><details><summary>${tr('Uitleg')}</summary><p id="explanation" lang="${this.language}" dir="${this.direction}"></p></details><details><summary>${tr('Voordelen van deze hadieth')}</summary><p id="benefits" lang="${this.language}" dir="${this.direction}"></p></details><p><a id="source" target="_blank" rel="noopener noreferrer"></a> <span id="version"></span></p><p class="muted">${tr('Audio nog niet beschikbaar')}</p></article>
+   <article id="detail" hidden><div class="row"><h3 id="title" lang="${this.language}" dir="${this.direction}"></h3><button id="favorite" aria-pressed="false"></button></div><p id="arabic" class="arabic" lang="ar" dir="rtl"></p><p id="text" lang="${this.language}" dir="${this.direction}"></p><p id="reference" class="muted" lang="${this.language}" dir="${this.direction}"></p><details><summary>${tr('Uitleg')}</summary><p id="explanation" lang="${this.language}" dir="${this.direction}"></p></details><details><summary>${tr('Voordelen van deze hadieth')}</summary><div id="benefits" lang="${this.language}" dir="${this.direction}"></div></details><p><a id="source" target="_blank" rel="noopener noreferrer"></a> <span id="version"></span></p><p class="muted">${tr('Audio nog niet beschikbaar')}</p></article>
    <p class="muted">${tr('Je favorieten staan in je eigen profiel.')}</p></div></section>`;
   this.ui=Object.fromEntries([...this.shadowRoot.querySelectorAll('[id]')].map(e=>[e.id,e]));
+  this.sourceView=new SourceView(this.ui);
   this.topic='all';this.browse=false;
   const u=this.ui;
   const filter=()=>{this.page=0;this.current=null;u.detail.hidden=true;this.results();};
@@ -257,13 +432,8 @@ class HadithLibrary extends HTMLElement{
  }
  renderDetail(){
   const u=this.ui,e=this.current;if(!u||!e)return;
-  for(const node of [u.title,u.text,u.reference,u.explanation,u.benefits]){
-   node.lang=e.lang;node.dir=['ar','ur'].includes(e.lang)?'rtl':'ltr';
-  }
-  u.detail.hidden=false;u.arabic.hidden=e.lang==='ar';u.title.textContent=e.title;u.arabic.textContent=e.hadith_text_ar;u.text.textContent=e.hadith_text;u.reference.textContent=[e.grade,e.takhrij].filter(Boolean).join('\n');u.explanation.textContent=e.explanation;u.benefits.textContent=e.benefits;
-  window.NoorHubReading?.after(e.lang==='ar'?u.text:u.arabic,this.phonetic,e.hadith_text_ar||e.hadith_text);
-  if(e.lang==='ar')for(const node of [u.title,u.reference,u.explanation,u.benefits])window.NoorHubReading?.after(node,this.phonetic,node.textContent);
-  u.source.href='https://hadeethenc.com/'+e.lang+'/browse/hadith/'+e.id;u.source.textContent='HadeethEnc nr. '+e.id;u.version.textContent=e.version+' · '+e.lang.toUpperCase();
+  u.detail.hidden=false;
+  this.sourceView.show(e,e.lang,e.version,this.phonetic);
   setStar(u.favorite,this.saved.has(e.id),e.id);u.favorite.disabled=this.busy||!this.onToggle;
  }
 }
@@ -281,6 +451,9 @@ class StudyPaths extends HTMLElement {
    <div class="actions"><button id="read"></button><button id="favorite"></button><button id="next"></button></div></section>`;
   this.el=s=>this.shadowRoot.querySelector(s);
   this.el('#open').textContent=tr('Kennispaden openen');
+  if(this.sample){
+   for(const node of this.shadowRoot.querySelectorAll('.actions,label'))node.hidden=true;
+  }
   this.el('#searchLabel').textContent=tr('Zoek in beide leespaden');
   this.el('#search').oninput=()=>this.choosePath();
   this.el('#pathLabel').textContent=tr('Leerpad');this.el('#lessonLabel').textContent=tr('Les');

@@ -1,57 +1,35 @@
-"""Read-only HA entities for the next prayer and Ramadan timers."""
-from datetime import timedelta
-from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
-from homeassistant.util import dt as dt_util
+"""Former sensor identifiers for the upgrade from NoorHub 0.8.8 and earlier."""
+
+from .binary_sensor import RETIRED_BINARY_SENSORS
 from .const import DOMAIN
-from .engine import next_event, timestamp
 
-SCAN_INTERVAL=timedelta(seconds=30)
+RETIRED_SENSORS = (
+    "next_prayer",
+    "next_prayer_at",
+    "suhoor_end",
+    "suhoor_alarm_at",
+    "suhoor_remaining",
+    "iftar_at",
+    "last_third",
+    "calendar_status",
+)
 
-async def async_setup_entry(hass,entry,async_add_entities):
-    runtime=hass.data[DOMAIN]["runtime"]
-    async_add_entities([NoorSensor(runtime,entry.entry_id,*spec) for spec in [
-        ("next_prayer","Volgend gebed",None),
-        ("next_prayer_at","Volgend gebed tijd",SensorDeviceClass.TIMESTAMP),
-        ("suhoor_end","Suhoor einde",SensorDeviceClass.TIMESTAMP),
-        ("suhoor_alarm_at","Suhoor wektijd",SensorDeviceClass.TIMESTAMP),
-        ("suhoor_remaining","Suhoor resterend",None),
-        ("iftar_at","Iftar tijd",SensorDeviceClass.TIMESTAMP),
-        ("last_third","Laatste derde nacht",SensorDeviceClass.TIMESTAMP),
-        ("calendar_status","Kalenderstatus",None),
-    ]],True)
 
-class NoorSensor(SensorEntity):
-    _attr_has_entity_name=False
-    def __init__(self,runtime,entry_id,key,name,device_class):
-        self.runtime=runtime; self.key=key
-        self._attr_name="NoorHub "+name
-        self._attr_unique_id=f"{entry_id}_{key}"
-        self._attr_device_class=device_class
-        self._attr_icon="mdi:clock-outline" if device_class else "mdi:mosque"
-        if key=="suhoor_remaining": self._attr_native_unit_of_measurement="min"
-    @property
-    def available(self):
-        if self.key=="calendar_status": return True
-        if self.key.startswith("suhoor") or self.key=="iftar_at":
-            return self.runtime.fresh() and self.runtime.active(2)
-        if self.key=="last_third": return self.runtime.fresh() and self.runtime.active(10)
-        return self.runtime.fresh() and self.runtime.active(1)
-    @property
-    def native_value(self):
-        r=self.runtime; now=dt_util.now()
-        if self.key=="calendar_status": return "available" if r.fresh() else "unavailable"
-        if not self.available: return None
-        if self.key.startswith("next_prayer"):
-            event=next_event(r.events,now)
-            if not event: return None
-            return event["name"] if self.key=="next_prayer" else timestamp(event["start"])
-        if self.key=="suhoor_alarm_at":
-            _, observation=r.hijri_source(now,r.catalog())
-            _, eligible=r.calendar_policy(now,observation)
-            return r.suhoor_wake(now,eligible)
-        name="fajr" if self.key.startswith("suhoor") else "maghrib" if self.key=="iftar_at" else "start of the last third"
-        event=next_event(r.events,now,(name,))
-        if not event: return None
-        at=timestamp(event["start"])
-        if self.key=="suhoor_remaining": return max(0,int((at-now).total_seconds()//60))
-        return at
+def remove_legacy_entities(hass, entry_id):
+    """Retire only this entry's former read-only entities, including renamed ones."""
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    retired = {
+        "sensor": RETIRED_SENSORS,
+        "binary_sensor": RETIRED_BINARY_SENSORS,
+        "update": ("core_update",),
+    }
+    for domain, keys in retired.items():
+        for key in keys:
+            entity_id = registry.async_get_entity_id(domain, DOMAIN, f"{entry_id}_{key}")
+            if entity_id is None:
+                continue
+            entity = registry.async_get(entity_id)
+            if entity is not None and entity.config_entry_id == entry_id:
+                registry.async_remove(entity_id)

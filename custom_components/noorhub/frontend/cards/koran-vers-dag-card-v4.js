@@ -166,6 +166,7 @@ class KoranVersDagCard extends HTMLElement {
       });
     }
     this.practice = config.practice;
+    if(config.manuscript&&!this.manuscript)this.manuscript=new config.manuscript(this,config.translate);
     if (this.practice) this.practice.mount(this, names);
     else this.updateDay();
     if (config.verse) this.openVerse(config.verse);
@@ -237,8 +238,9 @@ class KoranVersDagCard extends HTMLElement {
     const {roman,romanLine}=this.ui;
     const generation=this.romanRequest=Symbol();
     roman.textContent='';
-    romanLine.hidden=!this.phonetic;
-    if(!this.phonetic)return;
+    const show=this.manuscript?.focus?this.manuscript.roman:this.phonetic;
+    romanLine.hidden=!show;
+    if(!show)return;
     try {
       const rows=await KoranVersDagCard.romanRows();
       if(generation!==this.romanRequest)return;
@@ -320,6 +322,7 @@ class KoranVersDagCard extends HTMLElement {
     document.addEventListener('visibilitychange',this.onVisibility);
   }
   disconnectedCallback() {
+    this.manuscript?.closeWords();
     this.translationRequest?.abort();
     this.practice?.stop();
     clearInterval(this.interval);
@@ -518,6 +521,7 @@ class KoranVersDagCard extends HTMLElement {
     this.showRoman(chapter,verse);
     ui.text.textContent = translation;
     ui.reference.textContent = names[chapter]+' · '+chapter+':'+verse;
+    this.manuscript?.newVerse();
     ui.explanation.textContent = notes;
     ui.details.hidden = !notes.trim();
     ui.details.open = false;

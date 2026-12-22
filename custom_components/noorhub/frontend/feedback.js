@@ -2,12 +2,19 @@ const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const states={open:'Open',answered:'Beantwoord',closed:'Afgehandeld'};
 const errors={rate:'Te veel verzoeken. Probeer het later opnieuw.',invalid:'Controleer de ingevulde velden.',missing:'Deze melding is niet meer beschikbaar.',closed:'Deze melding is afgehandeld.'};
-// Release notes are signed text. Only recognise a bold title and its separator.
+// Treat both the signed pilot notes and the Marketplace release body as plain text.
 // No remote links, markup or actions are evaluated.
 function changeParts(line){
  const match=/^\*\*([^*]{1,100})\*\*\s*[-–—]\s*(.+)$/u.exec(line);
  return match?{title:match[1],body:match[2]}:{title:'',body:line};
 }
+// Compare the numeric release, then beta ordinal. Final follows beta for the same base.
+function releaseParts(text,marketplace){
+ const match=/^(\d{1,8})\.(\d{1,8})\.(\d{1,8})(?:b([1-9]\d{0,7}))?$/.exec(text);
+ if(!match||(!marketplace&&match[4]))return null;
+ return [Number(match[1]),Number(match[2]),Number(match[3]),Number(match[4]||Infinity)];
+}
+
 function localizedChanges(notes,locale){
  const lines=lang=>Array.isArray(notes?.[lang])?notes[lang].filter(s=>typeof s==='string'&&s.trim()):[];
  const dutch=lines('nl'),english=lines('en'),chosen=lines(locale);
@@ -22,6 +29,7 @@ function localizedChanges(notes,locale){
 }
 const style=`
 .release{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.9rem 0;padding:1rem;border-radius:.9rem;background:var(--nh-card-soft,#e9f1ed);border:1px solid var(--nh-line,#aaa);border-inline-start:4px solid var(--nh-primary,#18483b)}
+.release[hidden]{display:none}
 .release svg{color:var(--nh-card-primary-ink,inherit);flex-shrink:0}
 .release div{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
 .release small{display:block;margin-top:.25rem}
@@ -36,14 +44,14 @@ const style=`
 .release [role=status]:empty{display:none}
 .list button.unread{background:var(--nh-card-soft,#e9f1ed);border-inline-start:4px solid var(--nh-primary,#18483b)}
 .unread em{color:var(--nh-card-primary-ink,#18483b);font-style:normal;font-weight:650;font-size:.85em}
-:host{color:inherit;font:inherit}dialog{font:inherit;color:var(--nh-card-text,inherit);background:var(--nh-card,#fff);border:1px solid var(--nh-line,#aaa);border-radius:16px;width:min(38rem,94vw);max-height:88dvh;box-sizing:border-box;padding:clamp(1rem,3vw,1.8rem);box-shadow:0 12px 50px #0004}dialog::backdrop{background:#12221ed0}*{box-sizing:border-box}[hidden]{display:none!important}
+:host{color:inherit;font:inherit}dialog{font:inherit;color:var(--nh-card-text,inherit);background:var(--nh-card,#fff);border:1px solid var(--nh-line,#aaa);border-radius:16px;width:min(38rem,94vw);max-height:88dvh;box-sizing:border-box;padding:clamp(1rem,3vw,1.8rem);box-shadow:0 12px 50px #0004}dialog::backdrop{background:var(--nh-scrim,#12221ed0)}*{box-sizing:border-box}[hidden]{display:none!important}
 header,.actions,.meta{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}header{justify-content:space-between}h2,h3,p{margin:.5rem 0}h2{font-size:1.35rem}.actions{margin:1rem 0}.meta,small{font-size:.84em}.messages{list-style:none;padding:0}.messages li{border-inline-start:3px solid var(--nh-accent,#a58242);padding:.5rem .85rem;margin:.75rem 0}.messages p{white-space:pre-wrap;overflow-wrap:anywhere}
 label{display:grid;gap:.2rem;margin:.8rem 0;font-weight:600}input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{width:100%;background:var(--nh-card,#fff);border:1px solid var(--nh-line,#aaa);border-radius:.5rem;padding:.54rem}textarea{resize:vertical;min-height:6rem}button{background:transparent;border:1px solid var(--nh-line,#aaa);border-radius:.5rem;min-height:40px;padding:.45rem .8rem;cursor:pointer}button:disabled{opacity:.55}button.primary{background:var(--nh-primary,#18483b);color:var(--nh-on-primary,#fff)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}.list{display:grid;gap:.4rem}.list button{display:grid;text-align:start;gap:.15rem;overflow-wrap:anywhere}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:.15rem .8rem}.notice{font-size:.9em}.error{color:var(--nh-danger,#b33)}
 .changes .all-changes{display:flex;align-items:center;gap:.45rem;margin-top:.7rem;font-weight:650;color:var(--nh-card-primary-ink,inherit);border-color:var(--nh-card-line,#aaa)}
 .changes .all-changes[aria-expanded=true]{background:var(--nh-card,transparent)}
 dialog.release-view{padding:0;width:min(912px,96vw);max-width:96vw;max-height:94dvh;border-radius:22px;border-color:var(--nh-card-line,#49546c);border-top:2px solid var(--nh-accent,#ddbd77);background:var(--nh-bg,#f8faf9);color:var(--nh-text,inherit);overflow:hidden;box-shadow:0 20px 96px #0006}
 .release-view[open]{display:flex;flex-direction:column}
-.release-view::backdrop{background:#070e20a3;backdrop-filter:blur(4px)}
+.release-view::backdrop{background:var(--nh-scrim,#070e20a3);backdrop-filter:blur(4px)}
 .release-view header{display:block;position:relative;isolation:isolate;padding:22px 28px 0;background:linear-gradient(112deg,color-mix(in srgb,var(--nh-primary,#25365a) 18%,var(--nh-card,#fff)),var(--nh-card,#fff));color:var(--nh-card-text,inherit);border-bottom:1px solid var(--nh-card-line,#49546c)}
 .release-view header::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--art,none) right 10% center/auto 112% no-repeat;opacity:.38;mask-image:linear-gradient(to right,transparent 30%,black 78%)}
 .release-view header small{display:block;padding-inline-end:44px;font-size:.74rem;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--nh-card-accent-ink,inherit)}
@@ -108,31 +116,46 @@ class NoorHubFeedback extends HTMLElement{
    this.listing();
   }else this.compose();
  }
+ showInstalled(news){
+  if(!this.release||!this.dialog.open)return;
+  if(!news){this.installed?.remove();this.installed=null;this.installedItem=null;return;}
+  if(!this.installed){
+   this.installed=document.createElement('section');
+   this.installed.className='release installed';
+   this.release.after(this.installed);
+  }
+  const changed=this.installedItem?.version!==news.version;
+  this.installedItem=news;
+  if(!changed)return;
+  this.installed.innerHTML='<div><b>'+this.caption('Update geïnstalleerd')+' · <bdi>NoorHub '+html(news.version)+'</bdi></b>'+
+   '<small>'+this.caption(news.channel==='beta'?'Vroege updates':'Stabiel')+'</small></div>'+this.button('installed-changes','Wat is er nieuw?');
+  this.installed.querySelector('button').setAttribute('aria-haspopup','dialog');
+ }
  showRelease(item){
   if(!this.release||!this.dialog.open)return;
-  const content=item&&JSON.stringify([item.key,item.changes,item.previous,this.locale]);
+  const content=item&&JSON.stringify([item.key,item.canManage,item.changes,item.previous,this.locale]);
   this.installing=!!this.mailbox.installing;
   if(this.releaseKey===content){
    for(const button of this.shadowRoot.querySelectorAll('[data-do=install-update]')){
     button.disabled=this.installing;
-    button.textContent=this.t(this.installing?'Even geduld…':'Update installeren');
+    button.textContent=this.t(this.installing?'Even geduld…':item?.restart?'Home Assistant herstarten':'Update installeren');
    }
    return;
   }
-  this.view?.close();
+  if(!this.view?.hasAttribute('data-installed'))this.view?.close();
   this.releaseKey=content;
   this.releaseItem=item;
   this.release.hidden=!item;
   this.release.replaceChildren();
   if(!item)return;
   const title=item.restart?'Update geïnstalleerd':'Update beschikbaar';
-  const detail=item.restart?this.caption('Herstart Home Assistant en controleer de nieuwe versie.'):
+  const detail=item.restart&&item.canManage?this.caption('Herstart Home Assistant en controleer de nieuwe versie.'):
    '<bdi>NoorHub '+html(item.version)+'</bdi> · '+this.caption(item.channel==='beta'?'Vroege updates':'Stabiel');
   this.release.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'+
-   '<div><b>'+this.caption(title)+(item.restart?' · <bdi>'+html(item.version)+'</bdi>':'')+'</b><small>'+detail+'</small></div>'+
-   (item.restart?'':this.button('install-update',this.installing?'Even geduld…':'Update installeren',true))+'<p role="status"></p>';
+   '<div><b>'+this.caption(title)+(item.restart&&item.canManage?' · <bdi>'+html(item.version)+'</bdi>':'')+'</b><small>'+detail+'</small></div>'+
+   (item.canManage?this.button('install-update',this.installing?'Even geduld…':item.restart?'Home Assistant herstarten':'Update installeren',true):'')+'<p role="status"></p>';
   const install=this.release.querySelector('button');
-  if(install&&item.changes.length){
+  if(item.changes.length){
    const section=document.createElement('section');
    section.className='changes';
    const label=document.createElement('strong');
@@ -159,7 +182,7 @@ class NoorHubFeedback extends HTMLElement{
     more.textContent=this.t('Alle wijzigingen bekijken')+' ('+item.changes.length+')';
     section.append(more);
    }
-   install.before(section);
+   (install||this.release.querySelector('[role=status]')).before(section);
   }
   if(install){install.disabled=this.installing;install.dataset.release=item.key;}
  }
@@ -175,17 +198,18 @@ class NoorHubFeedback extends HTMLElement{
   const item=installed||this.mailbox.currentUpdate();
   if(!item||item.restart||!installed&&item.key!==this.releaseItem?.key||this.view?.open)return;
   const view=this.view=document.createElement('dialog');
+  if(installed)view.dataset.installed='true';
   view.className='release-view';
   view.setAttribute('aria-labelledby','changes-heading');
   if(this.releaseArt)view.style.setProperty('--art','url("'+this.releaseArt+'")');
   view.innerHTML='<header><small></small><h2 id="changes-heading" tabindex="-1" autofocus>'+this.caption('Wat is er nieuw?')+'</h2>'+
    '<button type="button" class="x" data-do="close-changes" aria-label="'+this.caption('Sluiten')+'">×</button><nav></nav></header>'+
    '<div class="release-body"><div class="release-grid"></div></div>'+
-   '<footer><div><small></small><p role="status"></p></div>'+(installed?this.button('close-changes','Sluiten',true):this.button('install-update','Update installeren',true))+'</footer>';
+   '<footer><div><small></small><p role="status"></p></div>'+(installed||!item.canManage?this.button('close-changes','Sluiten',true):this.button('install-update','Update installeren',true))+'</footer>';
   this.release?.querySelector('.all-changes')?.setAttribute('aria-expanded','true');
   view.querySelector('header small').textContent=['NoorHub',this.planName,'·',this.t(item.channel==='beta'?'Vroege updates':'Stabiel')].filter(Boolean).join(' ');
   view.querySelector('footer small').textContent=this.t('Geïnstalleerde versie')+' · '+this.version;
-  if(!installed)view.querySelector('button.primary').dataset.release=item.key;
+  if(!installed&&item.canManage)view.querySelector('button.primary').dataset.release=item.key;
   const tabs=view.querySelector('nav');
   const select=(tab,changes)=>{
    for(const btn of tabs.children)btn.setAttribute('aria-pressed',String(btn===tab));
@@ -207,9 +231,10 @@ class NoorHubFeedback extends HTMLElement{
      card.querySelector('strong').insertAdjacentHTML('afterend','<b aria-hidden="true">›</b>');
      card.onclick=()=>{
       if(!installed&&(this.installing||this.mailbox.currentUpdate()?.key!==item.key))return;
-      (installed?view:this.dialog).addEventListener('close',link.open,{once:true});
+      const standalone=installed&&!this.inbox;
+      (standalone?view:this.dialog).addEventListener('close',link.open,{once:true});
       view.close();
-      if(!installed)this.dialog.close();
+      if(!standalone)this.dialog.close();
      };
     }
     grid.append(card);
@@ -227,7 +252,7 @@ class NoorHubFeedback extends HTMLElement{
   tabs.firstElementChild.click();
   view.addEventListener('close',()=>{
    view.remove();
-   if(installed){this.remove();this.opener?.focus();}
+   if(installed&&!this.inbox){this.remove();this.opener?.focus();}
    if(this.view===view){
     this.view=null;
     this.release?.querySelector('.all-changes')?.setAttribute('aria-expanded','false');
@@ -287,6 +312,7 @@ class NoorHubFeedback extends HTMLElement{
   if(!button||button.disabled)return;
   const op=button.dataset.do;
   if(op==='all-changes'){this.openChanges();return;}
+  if(op==='installed-changes'&&this.installedItem){this.openInstalled({},this.installedItem);return;}
   if(op==='close-changes'){this.view?.close();return;}
   if(op==='journey'){this.dialog.close();this.openReading?.();return;}
   if(op==='close'){this.dialog.close();return;}
@@ -348,32 +374,77 @@ export class Mailbox{
   clearInterval(this.timer);
   document.removeEventListener('visibilitychange',this.refreshMailbox);
  }
+ // Home Assistant supplies the release bodies for all versions being installed.
+ // Keep only plain text, in release order, with Dutch and English notes separated.
+ static marketplaceNotes(markdown,version){
+  if(typeof markdown!=='string'||markdown.length>262144)return {};
+  const notes={nl:[],en:[]}, warnings={};
+  let lang='en',found=false,tag='',heading='';
+  for(const row of markdown.split(/\r?\n/)){
+   const line=row.trim();
+   if(!line||/^---+$/.test(line))continue;
+   // The beta publisher prefixes both languages before the English bullet list.
+   if(line.startsWith('**Pre-release** · ')){warnings.en=line.slice('**Pre-release** · '.length);continue;}
+   if(line.startsWith('**Bèta** · ')){warnings.nl=line.slice('**Bèta** · '.length);continue;}
+   const header=/^#\s+(?:NoorHub\s+)?(\d+\.\d+\.\d+(?:b\d+)?)\b/.exec(line);
+   if(header){
+    if(!found&&header[1]!==version)return {};
+    found=true;tag=header[1];lang='en';heading='';continue;
+   }
+   if(/^#+\s+Nederlands$/i.test(line)){lang='nl';heading='';continue;}
+   if(/^#+\s+English$/i.test(line)){lang='en';heading='';continue;}
+   if(/^#+\s/.test(line)){heading=line.replace(/^#+\s+/,'');continue;}
+   const text=line.replace(/^[-*+]\s+/,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1');
+   const label=[tag&&tag!==version?tag:'',heading].filter(Boolean).join(' · ');
+   notes[lang].push(label?label+' — '+text:text);
+  }
+  for(const lang of Object.keys(warnings))notes[lang].push(warnings[lang]);
+  return notes;
+ }
+
  // Local release alerts stay independent of the remote feedback service.
  currentUpdate(){
-  const p=this.host, s=p.data?.system;
-  if(p.demo||!p._hass?.user?.is_admin||!p.profilesUI?.admin||!s||!['stable','beta'].includes(s.channel))return null;
+  const p=this.host, s=p.data?.release_notice||p.data?.system;
+  if(p.demo||!s||!['stable','beta'].includes(s.channel))return null;
+  const canManage=!!(p._hass?.user?.is_admin&&p.profilesUI?.admin&&!p.data?.release_notice);
   const restart=!!s.pending&&s.status==='pending_operator_test';
   if(!restart&&(s.pending||s.status!=='available'))return null;
   const version=restart?s.installed_version:s.latest_version;
-  if(!/^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(version)||!p.data.version)return null;
-  const current=p.data.version.split('.').map(Number);
-  const delta=version.split('.').map((part,i)=>Number(part)-current[i]).find(diff=>diff!==0);
+  const current=releaseParts(p.data.version,s.marketplace), candidate=releaseParts(version,s.marketplace);
+  if(!current||!candidate||candidate[3]!==Infinity&&s.channel!=='beta')return null;
+  const delta=candidate.map((part,i)=>part-current[i]).find(diff=>diff>0||diff<0);
   if(!(delta>0))return null;
-  const notes=(!restart&&s.release_notes)||{};
+  const key=[s.channel,version,restart?'restart':'available'].join('/');
+  const entity=s.marketplace?s.update_entity:null;
+  const notes=entity?(this.noteKey===entity+'/'+key?this.notes:{}):(!restart&&s.release_notes)||{};
   const locale=String(p.locale||'nl').toLowerCase().split(/[-_]/)[0];
   const changes=localizedChanges(notes,locale);
   const previous=notes.previous?.version===p.data.version?localizedChanges(notes.previous,locale):[];
-  return {version,channel:s.channel,restart,changes,previous,key:[s.channel,version,restart?'restart':'available'].join('/')};
+  return {version,channel:s.channel,restart,changes,previous,key,entity,canManage};
+ }
+ fetchMarketplaceNotes(item){
+  if(!item?.entity||item.restart||this.closed||!this.host._hass?.callWS)return;
+  const key=item.entity+'/'+item.key;
+  if(this.noteKey===key||this.loadingNotes===key||this.retryNotes?.key===key&&Date.now()<this.retryNotes.at)return;
+  this.loadingNotes=key;
+  this.host._hass.callWS({type:'update/release_notes',entity_id:item.entity}).then(response=>{
+   if(this.closed||this.loadingNotes!==key||this.currentUpdate()?.key!==item.key)return;
+   const notes=Mailbox.marketplaceNotes(response?.release_notes,item.version);
+   if(!notes.en?.length&&!notes.nl?.length)throw Error('No matching release notes');
+   this.noteKey=key;this.notes=notes;this.updateMailbox();
+  }).catch(()=>{this.retryNotes={key,at:Date.now()+60000}}).finally(()=>{
+   if(this.loadingNotes===key)this.loadingNotes=null;
+  });
  }
  async installUpdate(key){
   const item=this.currentUpdate();
-  if(!item||item.restart||key!==item.key||this.installing||this.closed)return;
-  if(!window.confirm('NoorHub '+item.version+' · '+this.translate('Deze versie installeren?')))return;
+  if(!item?.canManage||key!==item.key||this.installing||this.closed)return;
+  if(!window.confirm('NoorHub '+item.version+' · '+this.translate(item.restart?'Home Assistant nu herstarten? Automatiseringen worden kort onderbroken.':'Deze versie installeren?')))return;
   this.installing=true;this.updateMailbox();
   const p=this.host;
   let failed=false;
   try{
-   const state=await p._hass.callWS({type:'noorhub/updates',action:'install',value:{version:item.version,channel:item.channel}});
+   const state=await p._hass.callWS({type:'noorhub/updates',action:item.restart?'restart':'install',value:{version:item.version,channel:item.channel}});
    if(!this.closed)p.applyUpdateState(state,true);
   }catch{
    failed=true;
@@ -396,25 +467,35 @@ export class Mailbox{
    }
   }
  }
+ unreadRelease(kind,key,section,dialog){
+  if(!key)return false;
+  const host=this.host,user=host._hass?.user?.id||host.hass?.user?.id;
+  const store='noorhub-'+kind+'-read:'+user+':'+(host.data?.household?.active||'reader');
+  const displayed=section&&!section.hidden&&dialog.dialog.open&&!document.hidden;
+  this.seenReleases??=new Map();
+  if(displayed)this.seenReleases.set(store,key);
+  try{
+   if(displayed)localStorage.setItem(store,key);
+   else if(localStorage.getItem(store)===key)return false;
+  }catch{/* Keep the per-profile session receipt when storage is disabled. */}
+  return this.seenReleases.get(store)!==key;
+ }
  updateMailbox(){
   const button=this.host.shadowRoot.querySelector('.inbox-envelope');
   if(!button)return;
-  const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback');
+  const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback:not([data-installed])');
+  const news=this.host.data?.installed_news;
+  const installed=!this.host.demo&&news?.updated&&news.version===this.host.data?.version?news:null;
+  this.fetchMarketplaceNotes(item);
   dialog?.showRelease?.(item);
-  let unread=false;
-  if(item&&!item.restart){
-   const store='noorhub-update-read:'+this.host._hass.user.id+':'+this.host.data.household.active;
-   const displayed=dialog?.release&&!dialog.release.hidden&&dialog.dialog.open&&!document.hidden;
-   if(displayed)this.seenUpdate=store+item.key;
-   unread=this.seenUpdate!==store+item.key;
-   try{
-    if(displayed)localStorage.setItem(store,item.key);
-    else if(localStorage.getItem(store)===item.key)unread=false;
-   }catch{/* Session-only acknowledgement if storage is disabled. */}
-  }
+  dialog?.showInstalled?.(installed);
+  const unread=this.unreadRelease('update',!item?.restart&&item?.key,dialog?.release,dialog);
+  const installedUnread=this.unreadRelease('installed',installed?.version,dialog?.installed,dialog);
   button.classList.toggle('has-update',!!item&&!item.restart);
-  const count=(this.mailUnread||0)+(this.host.journey?.reminder?.unread?1:0)+(unread?1:0),badge=button.querySelector('[data-mail-count]');
-  const label=this.translate('Berichten')+(item?' · '+this.translate(item.restart?'Update geïnstalleerd':'Update beschikbaar')+' '+item.version:'')+(count?' · '+this.translate('Ongelezen')+' '+count:'');
+  const count=(this.mailUnread||0)+(this.host.journey?.reminder?.unread?1:0)+(unread?1:0)+(installedUnread?1:0),badge=button.querySelector('[data-mail-count]');
+  const label=this.translate('Berichten')+(item?' · '+this.translate(item.restart?'Update geïnstalleerd':'Update beschikbaar')+' '+item.version:'')+
+    (installedUnread?' · '+this.translate('Update geïnstalleerd')+' '+installed.version:'')+
+    (count?' · '+this.translate('Ongelezen')+' '+count:'');
   button.title=label;
   button.setAttribute('aria-label',label);
   button.classList.toggle('has-mail',count>0);
@@ -434,6 +515,7 @@ export class Mailbox{
  refreshMailbox=async()=>{
   if(this.closed||!this.host.isConnected||document.hidden||this.mailPending)return;
   this.updateMailbox();
+  this.host.refreshReleaseInfo?.();
   this.mailPending=true;
   try{await this.feedbackRequest('unread',{});}
   catch{ /* Keep the last known count while the support service is offline. */ }

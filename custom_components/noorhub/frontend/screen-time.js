@@ -33,7 +33,7 @@ export function screenCard(panel, edit, esc, t){
    <div><small>${t('TV-schermtijd')}</small><strong role="status">${t(status)}</strong></div>
    ${remaining!=null?`<div><small>${t(movie?'Filmavond':'Vandaag over')}</small><b data-tv-left dir="ltr">${duration(remaining)}</b></div>`:''}</div>
    <small class="muted">${t('Nieuw dagtegoed om 06:00')}</small>
-   ${info.unlocked?panel.button(movie?'Filmavond beëindigen':'Kijken beëindigen','screen_lock','','primary'):
+   ${family?.linked&&!info.own_control?'':info.unlocked?panel.button(movie?'Filmavond beëindigen':'Kijken beëindigen','screen_lock','','primary'):
     info.available&&!info.blocked?`<form data-screen-code class="row">
      <label class="field">${t('Persoonlijke tv-code')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="8" required pattern="[0-9]{4,8}" placeholder="••••"></label>
      <button type="submit" class="btn primary">${t('Tv vrijgeven')}</button></form>`:''}
