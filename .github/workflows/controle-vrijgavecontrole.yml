@@ -1,0 +1,95 @@
+name: Controleer actuele vrijgavecontrole
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Alleen lezen en rapporteren
+    runs-on: ubuntu-latest
+    steps:
+      - name: Haal actuele main en geschiedenis op
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Maak controlerapport
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          from datetime import datetime, timezone
+
+          root = Path('.')
+          report = Path('vrijgavecontrole-rapport.md')
+          terms = ['release_readiness', 'require_approval', 'ReleaseReviewTests',
+                   'vrijgavecontrole', 'release readiness', 'approval',
+                   'signature verification', 'stable rollout']
+          extensions = {'.py', '.yml', '.yaml', '.md', '.toml', '.json', '.txt'}
+          excludes = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__'}
+          lines = ['# NoorHub: actuele vrijgavecontrole', '',
+                   'Gegenereerd (UTC): ' + datetime.now(timezone.utc).isoformat(),
+                   'Branch: main', 'Commit: ' + subprocess.check_output(
+                       ['git', 'rev-parse', 'HEAD'], text=True).strip(), '',
+                   '## Bestaan van verwachte bestanden', '']
+          paths = ['tools/release_readiness.py', 'marketplace/stage.py',
+                   'tools/build_release.py', 'tools/check_ci.py',
+                   '.github/workflows/marketplace-package.yml',
+                   'docs/acceptatie-0.8.2.md',
+                   'docs/religious-content-standard.md',
+                   'tests/test_content_inventory.py']
+          for name in paths:
+              lines.append(f'- `{name}`: ' + ('aanwezig' if Path(name).is_file() else 'ontbreekt'))
+          lines += ['', '## Verwijzingen in actuele tekstbestanden', '',
+                    'Per bestand maximaal 30 treffers. Alleen regelnummers en korte regels.', '']
+          matches = 0
+          for path in sorted(root.rglob('*')):
+              if not path.is_file() or any(part in excludes for part in path.parts):
+                  continue
+              if path.suffix.lower() not in extensions or path == report or path.stat().st_size > 1_000_000:
+                  continue
+              try:
+                  content = path.read_text(encoding='utf-8')
+              except (UnicodeError, OSError):
+                  continue
+              found = [(n, s.strip()) for n, s in enumerate(content.splitlines(), 1)
+                       if any(term.casefold() in s.casefold() for term in terms)]
+              if found:
+                  matches += len(found)
+                  lines.append(f'### `{path.as_posix()}` ({len(found)} treffers)')
+                  lines.append('')
+                  for n, s in found[:30]:
+                      safe = s.replace('`', "'")[:220]
+                      lines.append(f'- Regel {n}: `{safe}`')
+                  if len(found) > 30:
+                      lines.append(f'- ... {len(found)-30} extra treffers niet weergegeven')
+                  lines.append('')
+          if matches == 0:
+              lines.append('Geen treffers op de onderzochte termen.')
+          lines += ['', '## Recente commits', '', '```text']
+          lines += subprocess.check_output(
+              ['git', 'log', '-n', '25', '--date=short', '--pretty=format:%h %ad %s'],
+              text=True).splitlines()
+          lines += ['```', '', '## Geschiedenis van de oude controle', '', '```text']
+          history = subprocess.run(['git', 'log', '--all', '--oneline', '--',
+                                    'tools/release_readiness.py'],
+                                   capture_output=True, text=True, check=True).stdout
+          lines += history.splitlines()[:30] or ['Geen geschiedenis gevonden voor dit pad.']
+          lines += ['```', '', '## Conclusie', '',
+                    'Dit is een inventarisatie, geen bewijs dat alle releasebeveiligingen verwijderd zijn.',
+                    'Controleer gevonden verwijzingen en de huidige CI-workflows voordat iets wordt aangepast.']
+          report.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          print(f'Rapport aangemaakt: {matches} treffers.')
+          PY
+          cat vrijgavecontrole-rapport.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Downloadbaar rapport bewaren
+        uses: actions/upload-artifact@v4
+        with:
+          name: vrijgavecontrole-rapport
+          path: vrijgavecontrole-rapport.md
+          retention-days: 7
