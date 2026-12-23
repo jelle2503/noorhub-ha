@@ -1,29 +1,38 @@
 name: Publish NoorHub stable
 on:
-  workflow_dispatch:
-    inputs:
-      approved_sha:
-        description: "Exact reviewed public main commit (40 characters)"
-        type: string
-        required: true
-      confirmation:
-        description: "Owner approval for one Marketplace release"
-        type: string
-        required: true
+  workflow_run:
+    workflows: ["Marketplace validation"]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/stable.py"
+      - ".github/test_stable.py"
+      - ".github/workflows/stable.yml"
 permissions: {}
 concurrency:
-  group: marketplace-stable
+  group: marketplace-stable-${{ github.event.pull_request.number || 'publisher' }}
   cancel-in-progress: false
 jobs:
+  checks:
+    if: github.event_name == 'pull_request' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B .github/test_stable.py
   publish:
+    needs: checks
     if: >-
       github.repository == 'jelle2503/noorhub-ha' &&
-      github.ref == 'refs/heads/main' &&
-      github.actor_id == '294238427' &&
-      github.triggering_actor == 'jelle2503' &&
-      github.run_attempt == 1 &&
-      inputs.approved_sha == github.sha &&
-      inputs.confirmation == 'publiceer naar stable branch'
+      github.event_name == 'workflow_run' && github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_sha == github.sha
     permissions:
       contents: write
       actions: read
@@ -32,10 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Check public tests and publish the approved commit
+      - name: Verify the tested beta and publish the exact validated main commit
         env:
           GH_TOKEN: ${{ github.token }}
-          APPROVED_SHA: ${{ inputs.approved_sha }}
-          CONFIRMATION: ${{ inputs.confirmation }}
         run: python3 -I .github/stable.py
