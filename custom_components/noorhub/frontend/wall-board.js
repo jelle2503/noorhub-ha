@@ -1,10 +1,11 @@
 import {readCatalog} from './read-catalog.js';
 export const wallCatalog = await readCatalog('./wall-catalog.json');
 import './arabic-reading.js';
+import {WallStudio,solarDark} from './wall-studio.js';
 import {donationCode} from './sadaqah.js';
 (() => {
 const phrases={
- nl:'Klok|Volgend gebed|Gebedstijden|Islamitische datum|Suhoor en iftar|Jumu’ah|Laatste derde van de nacht|Dua van de dag|Indeling bewerken|Opslaan|Annuleren|Bouwsteen toevoegen|Breedte|Hoogte|Eerder|Later|Verwijderen|Volledig scherm|Sluiten|Nog geen bouwstenen|Kies een bouwsteen|Geen tijden beschikbaar|Opslaan mislukt|Open bouwsteen|Afmetingen|Bouwstenen',
+ nl:'Klok|Volgend gebed|Gebedstijden|Islamitische datum|Suhoor en iftar|Jumu’ah|Laatste derde van de nacht|Dua van de dag|Indeling bewerken|Opslaan|Annuleren|Widget toevoegen|Breedte|Hoogte|Eerder|Later|Verwijderen|Volledig scherm|Sluiten|Nog geen widgets|Kies een widget|Geen tijden beschikbaar|Opslaan mislukt|Open widget|Afmetingen|Widgets',
  en:'Clock|Next prayer|Prayer times|Islamic date|Suhoor and iftar|Jumu’ah|Last third of the night|Dua of the day|Edit layout|Save|Cancel|Add block|Width|Height|Earlier|Later|Remove|Full screen|Close|No blocks yet|Choose a block|No times available|Could not save|Open block|Dimensions|Blocks',
  ar:'الساعة|الصلاة القادمة|مواقيت الصلاة|التاريخ الهجري|السحور والإفطار|الجمعة|الثلث الأخير من الليل|دعاء اليوم|تعديل التخطيط|حفظ|إلغاء|إضافة عنصر|العرض|الارتفاع|تقديم|تأخير|إزالة|ملء الشاشة|إغلاق|لا توجد عناصر بعد|اختر عنصرًا|لا توجد مواقيت متاحة|تعذّر الحفظ|فتح العنصر|الأبعاد|العناصر',
  fr:'Horloge|Prochaine prière|Horaires de prière|Date hégirienne|Suhoor et iftar|Jumu’ah|Dernier tiers de la nuit|Invocation du jour|Modifier la disposition|Enregistrer|Annuler|Ajouter un bloc|Largeur|Hauteur|Avancer|Reculer|Retirer|Plein écran|Fermer|Aucun bloc|Choisir un bloc|Horaires indisponibles|Échec de l’enregistrement|Ouvrir le bloc|Dimensions|Blocs',
@@ -51,7 +52,7 @@ button:focus-visible,select:focus-visible,.tile:focus-visible{outline:3px solid 
 :host([signature=ramadan]){--wall-pattern:radial-gradient(circle,#efd18d77 1px,transparent 1.5px)}
 :host([signature=makkah]) .tile{border:1px solid #aa9158;border-radius:5px;background:linear-gradient(145deg,var(--card) 55%,color-mix(in srgb,var(--card) 85%,#a88a47))}:host([signature=makkah]) .tile h3{color:#fff3d4;background:#292722;border-bottom:3px double #c5a462}
 :host([signature=madinah]) .tile{border-color:#839b7b;border-radius:30px 30px 15px 15px;background:linear-gradient(160deg,var(--card) 50%,color-mix(in srgb,var(--card) 85%,#5d997f))}:host([signature=madinah]) .tile h3{color:#f4f6db;background:#205341;border-bottom:2px solid #acc293}
-:host([signature=ramadan]) .tile{border-color:#a998b8;border-radius:20px;background:radial-gradient(at 100% 100%,color-mix(in srgb,var(--card) 83%,#9475ae),var(--card) 68%)}:host([signature=ramadan]) .tile h3{color:#ffebc1;background:#3c2d50;border-bottom:2px solid #caae6d}
+:host([signature=ramadan]) .tile{border-color:#9da8c2;border-radius:20px;background:radial-gradient(at 100% 100%,color-mix(in srgb,var(--card) 83%,#25345b),var(--card) 68%)}:host([signature=ramadan]) .tile h3{color:#ffebc1;background:#202c46;border-bottom:2px solid #d9b970}
 :host([signature]) .tile h3{margin:calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) .8rem;padding:.7rem 1rem;background-image:var(--nh-ornament,var(--wall-pattern));background-size:auto 100%;background-position:right;background-repeat:no-repeat}
 :host([signature=madinah]) .glyph{border-radius:50% 50% 5px 5px}:host([signature=ramadan]) .glyph{border-radius:50%}:host([signature=makkah]) .glyph{border-radius:2px}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));width:100%;gap:1rem}.block-group{border-inline-start:3px solid color-mix(in srgb,var(--brand) 55%,var(--line));padding-inline-start:.85rem}.block-group h4{margin:0 0 .45rem;font-size:.95rem}.pieces button span{color:inherit;opacity:.8}.countdown{font-variant-numeric:tabular-nums;letter-spacing:-.05em}.verse,.passage{margin:.35em 0;overflow-wrap:anywhere}.verse{font:normal clamp(1.3rem,5cqw,2rem)/1.8 var(--nh-arabic-font,serif)}.tile .verse,.tile .passage{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:calc(2 * var(--h));overflow:hidden}.reading-ref{display:block;color:inherit;opacity:.78}.focus-state{display:flex;align-items:center;gap:.55em;font-weight:650}.focus-state i{width:.75em;height:.75em;border-radius:50%;border:2px solid currentColor}.focus-state .on{background:currentColor}.tile .plan>div:nth-child(n+5){display:none}dialog{max-height:85dvh;overflow:auto}
@@ -65,6 +66,7 @@ class WallBoard extends HTMLElement {
  constructor(){
   super();this.readings=new Map();this.attachShadow({mode:'open'});this.shadowRoot.innerHTML='<style>'+css+'</style><div class="tools"></div><div class="library"></div><div class="inspector"></div><div class="canvas"></div><p role="status"></p><dialog><h2></h2><div class="detail"></div><button data-a="close"></button></dialog>';
   this.q=s=>this.shadowRoot.querySelector(s);
+  this.studio=new WallStudio(this,escape,wallCatalog.panorama);
   this.media=matchMedia('(prefers-color-scheme: dark)');this.onMode=()=>this.paint();
   this.shadowRoot.addEventListener('click',e=>{const el=e.target.closest('[data-a],[data-tile]');if(el)this.action(el.dataset.a||'tile',el.dataset.tile||el.dataset.new);});
   this.shadowRoot.addEventListener('keydown',e=>{if(e.target.matches('[data-tile]')&&[' ','Enter'].includes(e.key)){e.preventDefault();this.action('tile',e.target.dataset.tile);}});
@@ -75,11 +77,12 @@ class WallBoard extends HTMLElement {
   this.shadowRoot.addEventListener('dragend',()=>{this.drag=null;});
  }
  connectedCallback(){this.media.addEventListener('change',this.onMode);this.timer=setInterval(()=>this.clocks(),1000);}
- disconnectedCallback(){this.media.removeEventListener('change',this.onMode);clearInterval(this.timer);}
+ disconnectedCallback(){this.studio.stop();this.media.removeEventListener('change',this.onMode);clearInterval(this.timer);}
  configure(state,save){
   const signature=JSON.stringify(state);this.save=save;
   if(this.last===signature)return;
   this.last=signature;this.state=state;
+  this.toggleAttribute('paired',!!state.paired);
   this.lang=Object.hasOwn(phrases,state.language)?state.language:'en';
   this.words=phrases[this.lang].split('|');
   this.setAttribute('dir',['ar','ur'].includes(this.lang)?'rtl':'ltr');this.setAttribute('lang',this.lang);
@@ -88,7 +91,7 @@ class WallBoard extends HTMLElement {
   this.paint();this.render();
  }
  paint(){
-  if(!this.state)return;const theme=this.state.theme||{},dark=theme.mode==='dark'||(theme.mode==='auto'&&this.media.matches);
+  if(!this.state)return;const theme=this.state.theme||{},dark=theme.mode==='sun'?solarDark(this.state.values,this.clockNow?.()||new Date(),this.media.matches):theme.mode==='dark'||(theme.mode==='auto'&&this.media.matches);
   const color=(key,fallback)=>/^#[0-9a-f]{6}$/i.test(theme[key])?theme[key]:fallback;
   const card=color(dark?'dark_card':'light_card',dark?'#192c25':'#ffffff'),bg=color(dark?'dark_bg':'light_bg',dark?'#101c18':'#f5f6f1'),brand=color('primary','#18483b');
   const accent=color('accent','#bf9c56');
@@ -96,7 +99,8 @@ class WallBoard extends HTMLElement {
    scheme:dark?'dark':'light',line:'color-mix(in srgb,'+card+' 74%,'+ink(card)+')',focus:contrastInk(accent,card)};
   for(const [key,value] of Object.entries(colors))this.style.setProperty('--'+key,value);
   this.onPalette?.(colors);
-  if(['makkah','madinah','ramadan'].includes(theme.preset))this.setAttribute('signature',theme.preset);else this.removeAttribute('signature');
+  this.studio.paint();
+  if(['makkah','madinah','ramadan','hijaz'].includes(theme.preset))this.setAttribute('signature',theme.preset);else this.removeAttribute('signature');
  }
  label(kind){
   if(kind.startsWith('sadaqah_')){
@@ -184,12 +188,18 @@ class WallBoard extends HTMLElement {
   if(kind==='dua')return '<div class="quote" lang="ar" dir="rtl">'+escape(v.dua?.arabic||'—')+'</div>'+window.NoorHubReading.html(this.state.phonetic??!!v.dua?.transliteration,v.dua?.arabic,v.dua?.transliteration)+sub(v.dua?.source||'');
   return large(this.fmt(v[kind]));
  }
- clocks(){if(!this.time)return;const now=new Date();
+ clocks(){if(!this.time)return;const now=this.clockNow?.()||new Date();this.studio.tick();
   for(const el of this.shadowRoot.querySelectorAll('[data-until]')){
    const seconds=Math.max(0,Math.ceil((Date.parse(el.dataset.until)-now.getTime())/1000));
    el.textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
-  for(const el of this.shadowRoot.querySelectorAll('[data-clock]'))el.textContent=this.time.format(now);for(const el of this.shadowRoot.querySelectorAll('[data-date]'))el.textContent=this.day.format(now);}
+  for(const el of this.shadowRoot.querySelectorAll('[data-clock]')){
+   const time=this.time.format(now);if(el.textContent!==time)el.textContent=time;
+  }
+  for(const el of this.shadowRoot.querySelectorAll('[data-date]')){
+   const date=this.day.format(now);if(el.textContent!==date)el.textContent=date;
+  }
+ }
  btn(action,index,disabled=false,primary=false){return `<button data-a="${action}" ${disabled?'disabled':''} class="${primary?'primary':''}">${escape(this.words[index])}</button>`;}
  visible(){
   // Keep seasonal blocks in the saved layout and the editor all year.
@@ -198,9 +208,15 @@ class WallBoard extends HTMLElement {
    &&(!this.state.available||this.state.available.includes(b.kind)));
  }
  render(){
+  this.studio.render();
+  if(this.studio.active){
+   this.q('.canvas').replaceChildren();this.q('.library').replaceChildren();
+   this.q('.inspector').replaceChildren();this.q('.tools').replaceChildren();
+   this.clocks();return;
+  }
   const edit=!!this.draft,blocks=this.visible(),w=this.words,available=this.state.available||[];
   if(!blocks.some(b=>b.kind===this.selected))this.selected=blocks[0]?.kind;
-  this.q('.tools').innerHTML=(this.save?(edit?this.btn('save',9,this.busy,true)+this.btn('cancel',10,this.busy):this.btn('edit',8,false,true)):'')+this.btn('fullscreen',17);
+  this.q('.tools').innerHTML=(this.saveDesign&&!edit?'<button class="primary" data-a="studio">Wall Display 2.0</button>':'')+(this.save?(edit?this.btn('save',9,this.busy,true)+this.btn('cancel',10,this.busy):this.btn('edit',8,false,true)):'')+this.btn('fullscreen',17);
   const remaining=available.filter(k=>kinds.includes(k)&&!blocks.some(b=>b.kind===k));
   const lib=this.q('.library');lib.hidden=!edit||!remaining.length;
   const groups={};for(const k of remaining)(groups[wallCatalog.blocks[k].group]??=[]).push(k);
@@ -230,9 +246,11 @@ class WallBoard extends HTMLElement {
  }
  async action(a,kind){
   if(this.busy)return;this.q('[role=status]').textContent='';
+  if(a==='studio'){this.studio.open();return;}
   if(a==='fullscreen'){try{if(document.fullscreenElement)await document.exitFullscreen();else await this.requestFullscreen();}catch{}return;}
   if(a==='close'){this.q('dialog').close();return;}
   if(a==='tile'&&!this.draft){this.detail=kind;this.q('dialog h2').textContent=this.label(kind);this.q('.detail').innerHTML=this.content(kind);this.clocks();this.q('dialog').showModal();return;}
+  if(a==='edit'&&this.studio.active){this.studio.open();return;}
   if(a==='edit'&&this.save)this.draft=(this.state.layout||[]).map(b=>({...b}));
   else if(a==='cancel')this.draft=null;
   else if(!this.draft)return;
@@ -244,5 +262,7 @@ class WallBoard extends HTMLElement {
   this.render();const focus=this.draft?(this.selected?'[data-tile="'+this.selected+'"]':'[data-new]'):'[data-a=edit]';this.q(focus)?.focus({preventScroll:true});
  }
 }
+WallBoard.studio=WallStudio;
+WallBoard.solarDark=solarDark;
 if(!customElements.get('noorhub-wall-board'))customElements.define('noorhub-wall-board',WallBoard);
 })();

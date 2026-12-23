@@ -78,6 +78,10 @@ function terrace(id,w,h,theme){
   let t=grain(j+1721),x=grain(j+726)*w,y=base+t*(h-base),r=grain(j+190)*26
   return rect(x,y,r,.55+grain(j+109),j%3===0?sky:glow,1,.17+grain(j+566)*.5)
  })+each(47,j=>rect(cx+w*.148+(grain(j*3)-.5)*j*1.35,base+grain(12+j)*(h-base),5+grain(j+3)*17,1.5,solar,2,.56))
+ water+=group(cx+w*.085,base+(h-base)*.4,k,`<g class="qs-waves" fill="none" stroke="var(--glow)" stroke-linecap="round">
+  <path d="M-78 3q18-4 36 0t36 0t36 0t36 0t36 0" stroke-width="1.6"/>
+  <path d="M-48 12q14-3 28 0t28 0t28 0t28 0" opacity=".8"/>
+ </g>`)
  return land+structure+water
 }
 function hanging(x,y,k,id){
@@ -207,7 +211,17 @@ const style=`
   background:repeating-conic-gradient(from 45deg at 50% 50%,var(--turq) 0deg 45deg,var(--gold) 45deg 55deg,var(--sky) 55deg 90deg) 0 0 / 14px 14px;
   padding:12px;min-height:204px;border-radius:14px;isolation:isolate
 }
-.qs-book:before{content:'';position:absolute;inset:5px;border:1px solid var(--glow);border-radius:10px;pointer-events:none}
+.qs-waves{opacity:0;animation:var(--nh-card-animation,qs-tide calc(3.2s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
+@keyframes qs-tide{from{opacity:.26;transform:translate(-12px,-3px)}to{opacity:var(--nh-fx-peak);transform:translate(12px,3px)}}
+.qs-book:before{
+ content:'';position:absolute;inset:5px;border:1px solid var(--glow);border-radius:10px;pointer-events:none;
+ --wave:radial-gradient(ellipse,var(--glow),var(--gold) 32%,transparent 71%) no-repeat;
+ background:var(--wave) -70% 0/40% 6px,var(--wave) 170% 100%/40% 6px;
+ animation:var(--nh-card-animation,qs-light calc(3.6s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
+@keyframes qs-light{
+ from{background-position:0 0,100% 100%;box-shadow:-4px 0 9px var(--gold);opacity:.42}
+ to{background-position:100% 0,0 100%;box-shadow:4px 0 9px var(--gold);opacity:var(--nh-fx-peak)}
+}
 .qs-book:after{content:'';position:absolute;width:15px;height:32px;left:calc(50% - 7.5px);top:0;background:var(--copper);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
 .qs-book .qs-leaf{
   display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;

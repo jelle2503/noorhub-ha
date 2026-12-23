@@ -277,6 +277,28 @@ function prayerPath(start,end,events,width){
    map(clamp((x-edge(width))/(width-2*edge(width))),'f','at')};
 }
 
+// Local wall-clock time in the installation zone, independent of the browser.
+function fridayInstant(panel,day,path){
+ if(!path||new Date(day+'T00:00:00Z').getUTCDay()!==5)return null;
+ const time=panel.data.settings.jumua_time;
+ if(!time){
+  const at=panel.data.events.filter(e=>e.name==='jumua').map(e=>Date.parse(e.start))
+   .filter(t=>t>=path.start&&t<path.end).sort((a,b)=>a-b)[0];
+  return at??null;
+ }
+ if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))return null;
+ const [h,m]=time.split(':').map(Number),wanted=h*60+m;
+ const zone=panel.data.timezone||'Europe/Amsterdam';
+ const clock=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
+ let at=path.start+wanted*minute;
+ for(let i=0;i<3;i++){
+  const [hh,mm]=clock.format(at).split(':').map(Number);
+  if(hh*60+mm===wanted)return at>=path.start&&at<path.end?at:null;
+  at+=(wanted-hh*60-mm)*minute;
+ }
+ return null;
+}
+
 function skyPhase(events, now, today){
  const sunrise=events.find(e=>e.day===today&&e.name==='shuruq')?.at;
  const sunset=events.find(e=>e.day===today&&e.name==='maghrib')?.at;
@@ -313,6 +335,7 @@ function remaining(ms,locale){
 }
 
 export class PrayerSky {
+ static phase(events,now,today){return skyPhase(events,now,today);}
  static css=`
 .pj-sky{container-type:inline-size;margin:-16px calc(-1 * var(--module-pad)) 0;font:14px/1.35 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--nh-card-text)}
 .pj-sky .pj-view{position:relative;height:clamp(222px,34cqw,254px);background:var(--nh-card);isolation:isolate}
@@ -341,20 +364,25 @@ export class PrayerSky {
 .pj-sky .pj-strip button[aria-current="true"]::after{content:"";position:absolute;bottom:1px;width:22px;height:3px;border-radius:3px;background:var(--nh-card-accent-ink)}
 .pj-sky .pj-strip span{font-size:clamp(12px,2.1cqw,14px);font-weight:500}
 .pj-sky .pj-strip time{font-weight:620;font-size:clamp(17px,3.3cqw,21px);line-height:1.22}
-.pj-sky .pj-strip svg,.pj-sky .pj-friday svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.pj-sky .pj-strip svg,.pj-sky .pj-service svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.pj-sky .pj-when{position:absolute;pointer-events:none;z-index:1;left:var(--x);top:var(--y);color:var(--nh-card-text);font-size:13px;font-weight:650;line-height:1;display:flex;align-items:center;gap:5px;border-radius:20px;white-space:nowrap;padding:5px 9px;height:26px;background:var(--nh-card);box-shadow:0 2px 8px #081c292b;transform:translate(calc(-50% + var(--shift,0px)),calc(-100% - 22px))}
+.pj-sky .pj-when[hidden]{display:none}
+.pj-sky .pj-when::after{content:'';position:absolute;inset:auto auto -18px calc(50% - var(--shift,0px));width:2px;height:18px;background:currentColor;box-shadow:0 0 2px var(--nh-card)}
+.pj-sky .pj-clock{background:var(--nh-action);color:var(--nh-on-action);direction:ltr}
+.pj-sky .pj-clock::before{content:'';position:absolute;top:calc(100% + 22px);left:calc(50% - var(--shift,0px));transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:var(--nh-action);border:2px solid var(--nh-on-action)}
+.pj-sky .pj-clock::after{background:var(--nh-action)}
+.pj-sky .pj-service svg{width:19px;height:19px;color:var(--nh-card-accent-ink)}
+.pj-sky .pj-service::after{color:var(--nh-card-accent-ink);height:21px;bottom:-21px}
+.pj-sky .pj-when[data-offset]::after{width:var(--leader);height:1.5px;left:50%;bottom:0;transform-origin:0 50%;transform:rotate(var(--angle));background:var(--nh-action)}
 .pj-sky .pj-strip svg{color:var(--nh-card-muted);margin-bottom:2px}
 .pj-sky .pj-strip [aria-current="true"] svg{color:inherit}
-.pj-sky .pj-friday svg{color:var(--nh-card-accent-ink)}
 .pj-sky .pj-strip [aria-current="true"] span{font-weight:650}
-.pj-sky .pj-friday{background:var(--nh-card-soft);border-top:1px solid var(--nh-card-line);display:flex;align-items:center;gap:10px;font-weight:600;padding:14px 21px}
-.pj-sky .pj-friday time{margin-inline-start:auto;font-size:18px}
 @container(max-width:505px){
  .pj-sky .pj-strip{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:4px}
  .pj-sky .pj-strip button{gap:2px;padding:8px 0}
  .pj-sky .pj-strip svg{height:21px;width:21px;margin-bottom:0}
  .pj-sky .pj-main{font-size:clamp(23px,6.8cqw,31px)}
  .pj-sky .pj-next{top:40%}
- .pj-sky .pj-friday{padding:11px 16px}
 }
 .pj-sky [hidden],.pj-sky .pj-reset[hidden]{display:none}
 .pj-sky .prayers,.pj-sky .prayers tr,.pj-sky .prayers td{display:block;width:100%;border:0;padding:0;margin:0}
@@ -365,7 +393,7 @@ export class PrayerSky {
 .pj-sky .pj-reset svg{background:var(--nh-card);border-radius:50%;width:32px;height:32px;padding:5px;fill:none;stroke:currentColor;stroke-width:1.75}
 .pj-sky .pj-view[data-orb=none]{height:150px;background:var(--nh-card-soft)}
 .pj-sky .pj-main{max-width:95%;text-align:center}
-.pj-sky .pj-main time,.pj-sky .pj-friday time,.pj-sky .pj-strip time{direction:ltr}
+.pj-sky .pj-main time,.pj-sky .pj-strip time{direction:ltr}
 .pj-sky .pj-strip span{overflow-wrap:anywhere;max-width:100%}
 .pj-sky ~ .rakaat-hint{margin-block:10px}
 `;
@@ -381,6 +409,8 @@ export class PrayerSky {
   return `<div class="pj-sky">
    <div class="pj-view">
     <canvas aria-hidden="true"></canvas>
+    <div class="pj-when pj-clock" hidden><time dir="ltr"></time></div>
+    <div class="pj-when pj-service" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 25h24M4 25V12L2.5 10 5 5l2.5 5L6 12v13m3 0V15h15v10M10 15C8 8 15 9 16.5 5 18 9 25 8 23 15M14 25v-4q2.5-5 5 0v4M16.5 5V2M4 14h2M9 17h15"/></svg><span>Jumu’ah</span><time dir="ltr" data-sky-jumua></time></div>
     <div class="pj-handle" hidden tabindex="0" role="slider" aria-orientation="horizontal" aria-valuemin="0"></div>
     <div class="pj-next" aria-live="polite" aria-atomic="true">
      <div class="pj-caption"></div>
@@ -392,7 +422,6 @@ export class PrayerSky {
     </button>
    </div>
    <table class="prayers"><tbody class="pj-strip">${rows}</tbody></table>
-   <div class="pj-friday"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 25h24M4 25V12L2.5 10 5 5l2.5 5L6 12v13m3 0V15h15v10M10 15C8 8 15 9 16.5 5 18 9 25 8 23 15M14 25v-4q2.5-5 5 0v4M16.5 5V2M4 14h2M9 17h15"/></svg><span>Jumu’ah</span><time data-sky-jumua></time></div>
   </div>`;
  }
 
@@ -423,7 +452,6 @@ export class PrayerSky {
   view.querySelector('.pj-caption').textContent=tr('Volgend gebed',panel.locale);
   view.querySelector('.pj-main strong').textContent=tr(labels.maghrib,panel.locale);
   view.querySelector('.pj-main time').textContent=times.maghrib;
-  host.querySelector('.pj-friday').remove();
   const draw=painter(view.querySelector('canvas'));
   const paint=()=>draw({day:true,position:.74,sky:.955},
    panel.style.getPropertyValue('--nh-primary'),panel.style.getPropertyValue('--nh-accent'),0);
@@ -440,6 +468,9 @@ export class PrayerSky {
   this.prayers=prayers;
   this.view=root.querySelector('.pj-view');
   this.canvas=root.querySelector('canvas');
+  this.clock=this.view.querySelector('.pj-clock');
+  this.service=this.view.querySelector('.pj-service');
+  this.service.querySelector('span').textContent=this.translate('Jumu’ah');
   this.draw=painter(this.canvas);
   this.buttons=[...root.querySelectorAll('[data-sky-prayer]')];
   this.reset=root.querySelector('.pj-reset');
@@ -583,6 +614,48 @@ export class PrayerSky {
   this.path=prayerPath(this.start,this.end,prayers.sort((a,b)=>a.at-b.at),w);
  }
 
+ placeClock(now,day){
+  const {path,clock,service,panel}=this;
+  clock.hidden=!this.phase||!path;
+  service.hidden=true;
+  if(clock.hidden)return;
+  const w=path.width,h=this.view.clientHeight;
+  const key=[day,panel.data.timezone,panel.data.settings.jumua_time];
+  if(this.fridayEvents!==this.events||this.fridayKey!==key.join('|')){
+   this.fridayEvents=this.events;this.fridayKey=key.join('|');
+   this.fridayAt=fridayInstant(panel,day,path);
+  }
+  const position=(el,at)=>{
+   const f=path.position(at),x=arcX(f,w),y=arcY(f)*h;
+   el.hidden=false;
+   const time=el.querySelector('time'),text=panel.time(at);
+   if(time.textContent!==text)time.textContent=text;
+   const half=el.offsetWidth/2;
+   let left=half+5,right=w-5-half;
+   if(!this.reset.hidden&&y<96){
+    if(getComputedStyle(this.view).direction==='rtl')left+=44;else right-=44;
+   }
+   const center=Math.min(right,Math.max(left,x));
+   el.style.setProperty('--x',x+'px');el.style.setProperty('--y',y+'px');
+   el.style.setProperty('--shift',(center-x)+'px');
+   return {x,y,half,left,right,center};
+  };
+  const cur=position(clock,now);
+  let shift=cur.center-cur.x;
+  if(this.fridayAt!=null){
+   const fri=position(service,this.fridayAt),space=fri.half+cur.half+7;
+   if(Math.abs(fri.y-cur.y)<33&&Math.abs(fri.center-cur.center)<space){
+    const l=fri.center-space,r=fri.center+space;
+    const dest=(cur.x<=fri.x&&l>=cur.left)||r>cur.right?l:r;
+    shift=Math.min(cur.right,Math.max(cur.left,dest))-cur.x;
+   }
+  }
+  clock.style.setProperty('--shift',shift+'px');
+  clock.toggleAttribute('data-offset',Math.abs(shift)>1);
+  clock.style.setProperty('--leader',Math.hypot(shift,21)+'px');
+  clock.style.setProperty('--angle',Math.atan2(21,-shift)+'rad');
+ }
+
  placeControls(at,event){
   const path=this.path;
   const available=!!this.phase&&!!path;
@@ -638,8 +711,6 @@ export class PrayerSky {
   const phase=skyPhase(times,at,day);
   if(phase)phase.position=this.path?.position(at)??phase.progress;
   const show=(el,text)=>{if(el.textContent!==text)el.textContent=text};
-  show(this.root.querySelector('[data-sky-jumua]'),data.settings.jumua_time||
-   p.time(current?p.upcoming('jumua')?.start:null));
   for(const button of this.buttons){
    const name=button.dataset.skyPrayer, entry=today.find(e=>e.name===name);
    button.disabled=!entry;
@@ -657,7 +728,7 @@ export class PrayerSky {
   this.view.querySelector('.pj-next').setAttribute('aria-live',exploring?'off':'polite');
   show(this.view.querySelector('.pj-caption'),this.translate(title));
   show(this.view.querySelector('strong'),(!exploring||marker)&&event?this.translate(this.labels[event.name]):'');
-  show(this.view.querySelector('time'),exploring?p.time(at):event?p.time(event.start):'');
+  show(this.view.querySelector('.pj-main time'),exploring?p.time(at):event?p.time(event.start):'');
   const wait=!next?'':preview||exploring?'Daarna '+this.labels[next.name]+' om '+p.time(next.start):
    'Over '+remaining(next.at-now,p.locale);
   show(this.view.querySelector('.pj-wait'),this.translate(wait));
@@ -666,6 +737,7 @@ export class PrayerSky {
   this.view.dataset.orb=!phase?'none':phase.day?'sun':'moon';
   this.phase=phase;
   this.placeControls(at,event);
+  this.placeClock(now,day);
   if(!phase){
    cancelAnimationFrame(this.frame);
    delete this.view.dataset.progress;

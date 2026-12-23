@@ -17,7 +17,7 @@ const designs={
  32:['sirah','السيرة',243,265,51,.659],
  7:['beads','التسبيح',235,299,44,.683],
  31:['adhkar','الأذكار',231,246,37,.722],
- 9:['dua','الدعاء',249,247,42,.666],
+ 9:['dua','الدعاء',249,253,42,.666],
  24:['library','الأحاديث',228,253,38,.67],
  5:['family','الأسرة',228,252,51,.67],
  13:['kids','الأطفال',226,238,37,.692],
@@ -33,7 +33,7 @@ const designs={
  live:['live','البث المباشر',250,256,51,.679],
 };
 const styles=['line','light','detail','arabic','gold'];
-// ink, base, shade, midtone, highlight, metal and glint
+// ink, base, shade, midtone, highlight, metal, glint and optional dark line-art ground
 const palettes={
  madinah:['#082f2b','#17483e','#236956','#4b9880','#a0d4b8','#dcb579','#ffdfa0'],
  ramadan:['#070f27','#10213e','#183e68','#366792','#a3cde1','#e6ac64','#fff1c8'],
@@ -47,7 +47,8 @@ function colors(preset,v,blend){
  // Adapt ordinary and custom palettes to the active card surface, including auto mode.
  const base=v['card-soft'],ink=v['card-text'],tint=v['card-primary-ink'],metal=v['card-accent-ink'];
  const mix=n=>blend(base,tint,n);
- return [blend(base,ink,.12),base,mix(.16),mix(.34),mix(.78),metal,blend(metal,ink,.45)];
+ return [blend(base,ink,.12),base,mix(.16),mix(.34),mix(.78),metal,blend(metal,ink,.45),
+   v.scheme==='light'?blend(tint,'#000000',.62):null];
 }
 
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
@@ -68,11 +69,12 @@ const gradient=(id,colors,kind='x')=>{
 };
 const pick=(v,i)=>v[i%v.length];
 
-function draw(key,v,tones,compact){
+function draw(key,v,tones,compact,motion='off'){
  const [ink,base,shade,jade,foam,metal,white]=tones,sand=tones===palettes.sand;
- const W=compact?406:820,small=compact;
  const paper=v===1,close=v===2,script=v===3,illum=v===4;
  const id='nh',symbol=designs[key][0],index=Object.keys(designs).indexOf(String(key));
+ // Leave side margins so background-size:cover keeps the star and palms together.
+ const small=compact,W=symbol==='dua'?(small?680:1024):(small?406:820);
  const ref=k=>'url(#'+id+k+')';
  const no='none',accent=sand?'#915928':metal,lit=sand?'#764826':white;
  const low=sand?'#e7cc9f':(paper?ink:base),shadow=sand?'#91683b':ink,deep=sand?'#bd8959':shade;
@@ -80,6 +82,7 @@ function draw(key,v,tones,compact){
  const line=illum?metal:(sand?'#aa7039':foam);
  const point=illum?lit:(sand?'#8f592d':metal),hot=ref('gold'),veil=ref('air'),silk=ref('silk'),blade=ref('edge'),tone=ref('shade'),sunlight=ref('lit');
  const glimmer=ref('glow');
+ let pulse='';
  const opacity=paper?.14:close?.54:illum?.85:.58;
  let defs=gradient(id+'gold',[[0,accent],[25,lit],[54,accent],[79,lit],[100,accent]])+
    gradient(id+'edge',[[0,line,.12],[20,line,.65],[54,lit],[80,point],[100,line,.2]])+
@@ -160,6 +163,67 @@ function draw(key,v,tones,compact){
     R(-11,-9,3,21,low,1,.62))+E(0,3,2.6,9,white)+
    R(-17,-16,34,2,hot)+R(-15,13,30,2,hot)+D('M-15 16Q-4 18 0 25Q4 18 15 16Z',tone,hot,.9)+C(0,27,1.65,hot)+
    L('M0 29V38',point,.87)+C(0,39,1.4,lit),a);
+ // Keep motion within the cached picture. Static scenes have no animation
+ // elements. No frame timers, measurements or SVG IDs in the dashboard DOM.
+ const moving=motion!=='off',amount=motion==='lively'?1:.61,period=motion==='lively'?5.4:8.6;
+ const timing=(offset=0,speed=1)=>{
+  const seconds=period/speed;
+  return ' dur="'+fix(seconds)+'s" begin="-'+fix(seconds*((index*.163+offset+2)%1))+'s" repeatCount="indefinite"';
+ };
+ const easing=n=>' calcMode="spline" keySplines="'+Array(n).fill('.42 0 .58 1').join(';')+'"';
+ const tween=(body,type,values,offset=0,speed=1)=>!moving?body:
+  '<g><animateTransform attributeName="transform" type="'+type+'" values="'+values.join(';')+'"'+
+  timing(offset,speed)+easing(values.length-1)+'/>'+body+'</g>';
+ const sway=(body,x,y,angle,offset=0)=>{
+  const a=fix(angle*amount),pivot=' '+x+' '+y;
+  return tween(body,'rotate',[-a+pivot,a+pivot,-a+pivot],offset);
+ };
+ const drift=(body,dx,dy)=>tween(body,'translate',['0 0',fix(dx*amount)+' '+fix(dy*amount),'0 0']);
+ const glow=(r,core=1.5,star=false)=>H(0,0,r,.96)+H(0,0,r*.56,.86)+
+   (core?C(0,0,core,white):'')+(star?gl(0,0,6,white):'');
+ const fadeLight=(body,offset,strength=1,short=false)=>{
+  const peak=fix(strength*amount);
+  const values=short?[0,peak,0,0]:[0,peak,0];
+  return '<g opacity="0"><animate attributeName="opacity" values="'+values.join(';')+'"'+timing(offset)+
+   (short?' keyTimes="0;.09;.18;1"':'')+easing(values.length-1)+'/>'+body+'</g>';
+ };
+ const twinkle=(x,y,offset,r=14,core=1.5,star=false)=>G(x,y,1,fadeLight(glow(r,core,star),offset));
+ const trace=(d,offset,r=11,star=false)=>fadeLight(
+   '<g><animateMotion path="'+d+'"'+timing(offset)+'/>'+glow(r,star?2:1.55,star)+'</g>'+
+   '<path d="'+d+'" pathLength="100" fill="none" stroke="'+white+'" stroke-width="1.45" stroke-linecap="round" stroke-dasharray="14 200">'+
+   '<animate attributeName="stroke-dashoffset" values="7;-93"'+timing(offset)+'/></path>',offset);
+ const sandStream=()=>!moving?L('M0-16V17',lit,.86,1.28):
+   L('M0-16V17',lit,.3,.7)+repeat(5,n=>'<circle r="1.12" fill="'+white+'" opacity="'+amount+'">'+
+     '<animate attributeName="cy" values="-14;18"'+timing(n*.2,3)+'/></circle>');
+ const radioBar=(bar,x,y,n)=>{
+  if(!moving||!(x>=128&&x<195||x>287&&x<=352))return bar;
+  const a=amount*(.18+.09*Math.sin(n));
+  const scales=[1-a,1+a,1-a].map(k=>'1 '+fix(k));
+  return G(0,y,1,tween(G(0,-y,1,bar),'scale',scales,n*.093,3+n%3));
+ };
+ const highlights=()=>{
+  if(!moving)return '';
+  switch(symbol){
+   case 'prayer':return trace('M198 9.05C244.49 8.25 296.16 13.79 357 29',.22,12,true);
+   case 'radio':return twinkle(241,32,.32,9);
+   case 'calendar':return trace('M204 52A31 31 0 0 1 266 52',.15,10);
+   case 'friday':return fadeLight(drift(D('M191 10L207 10L166 79H129Z',white),7,0),.15,.22)+
+     twinkle(193,26,.36,16,.85);
+   case 'lamps':return [[212,20],[251,11],[290,20]].map(([x,y],i)=>twinkle(x,y,-.23*i,26,2)).join('');
+   case 'studio':return trace('M173 27Q220 25 256 47Q294 16 331 16',.23,14,true);
+   case 'journey':return repeat(7,i=>twinkle(158+i*22,56-6*Math.cos(i*.82)-i*3.1,.28-i*.1,12,1.6,true));
+   case 'ayah':return twinkle(281,42,.14,18);
+   case 'live':return trace('M197 37L254 28L298 35',.31,9,true);
+   case 'library':return repeat(3,i=>twinkle(197+i*18,76-[68,59,46][i]/2,-i*.21,14,2,true));
+   case 'path':return trace('M188 75C325 62 211 69 277 54',.24);
+   case 'family':return repeat(2,i=>twinkle(187+i*80,71,-i*.19,22,0));
+   case 'quiz':return twinkle(242.55,63,.01,13,2.6)+twinkle(285,24,.24,10,1.5,true);
+   case 'rank':return trace('M216 40H264',.25,10,true);
+   case 'zakat':return trace('M109 71H179',0,10)+trace('M279 57H349',.49,10);
+   case 'wall':return fadeLight(drift(D('M220 64L267 15L278 15L230 65Z',white),9,0),0,.25);
+   default:return '';
+  }
+ };
  const sceneMap={
  prayer:()=>{
   const arc='M-350 111C-20 114 57-46 357 29Q443 48 630 42';
@@ -183,7 +247,7 @@ function draw(key,v,tones,compact){
   repeat(11,j=>G(148+j*13,1+Math.sin(j*.5)*7,.78,j%3?C(0,0,1.5,metal):gl(0,0,4)))+
   moon(292,19,51,-11,hot)+ring(292,19,56,point,.52)+ring(292,19,59,line,.37)+
   G(298,29,1,geom(0,0,8.6),12)+gl(318,21,5)+
-  lamp(173,12,.56)+lamp(373,19,.78)+lamp(134,20,.49)+lamp(218,32,1.24)+lamp(423,37,.58)+
+  lamp(173,12,.56)+sway(lamp(373,19,.78),373,-9,-3,.14)+lamp(134,20,.49)+sway(lamp(218,32,1.24),218,-7,4.5)+lamp(423,37,.58)+
   branch(137,82,.83,-12)+branch(315,77,.74,0),
  calendar:()=>{
   const moonCycle=(x,y,r,p)=>G(x,y,r/16,ring(0,0,19,point,.56,.67)+C(0,0,15,low,line,.82)+
@@ -199,7 +263,7 @@ function draw(key,v,tones,compact){
  night:()=>H(308,26,71,.52)+field(190,32,232,44,74)+
    G(251,-4,1,D('M-110 111L0 22L112 110',jade,no,0,.12))+
    repeat(5,n=>L('M-224 90Q74 '+(108-n*9)+' 188 '+(41-n*9)+'T516 -80',line,.14+n*.04))+
-   moon(280,31,20,-31)+gl(290,27,5)+ring(280,31,33,line,.36)+
+   drift(moon(280,31,20,-31),0,-2.3)+drift(gl(290,27,5),0,-2.3)+ring(280,31,33,line,.36)+
    L('M204 44L242 10L273 4L309 16L363 6',line,.62)+
    [204,242,273,309,363].map((x,j)=>gl(x,[44,10,4,16,6][j],2.65)).join('')+
    ranges(68,deep,6,.83)+ranges(80,shadow,17,1.35)+palm(177,101,.86,-13)+minaret(242,101,.65)+cap(218,81,.54)+R(201,82,36,24,shadow)+
@@ -229,7 +293,7 @@ function draw(key,v,tones,compact){
    repeat(18,n=>L('M'+pt(33,n*10+185,211,55).join(' ')+'L'+pt(n%2?49:71,n*10+185,211,55).join(' '),point,.55,.72))+
    repeat(6,n=>L('M-411 '+(-24+n*6)+'Q44 '+(69+n*3)+' 257 '+(43+n*4)+'T618 -90',line,.29))+
    ranges(64,deep,1,.62)+ranges(73,low,3,1.07)+ranges(82,shadow,4,.86)+
-   palm(298,84,1.47,12)+palm(329,90,1.06,22)+palm(266,77,.76,-10)+
+   sway(palm(298,84,1.47,12),298,84,2.4)+sway(palm(329,90,1.06,22),329,90,2.1,.08)+sway(palm(266,77,.76,-10),266,77,3.2,-.08)+
    repeat(6,n=>G(320+n*4,32+n*2,1.1,E(0,0,2.5,5,hot,-17)))+
    L('M-300 85Q111 86 200 72T567 50',hot,.83)+branch(86,77,.84,-18),
  studio:()=>H(248,53,128,.5)+
@@ -246,7 +310,7 @@ function draw(key,v,tones,compact){
    D('M-410 60Q87 98 212 43T643 2V154H-410Z',tone,no,0,.9)+
    G(0,0,1,repeat(102,n=>{
     const x=n*5.8-105,y=53+Math.cos(n/14)*10,b=(1.03+Math.sin(n*2)*.37)*(5+Math.pow(Math.sin(n*.28),4)*41);
-    return R(x,y-b*.5,2.15,b,n%4===0?lit:jade,1.1,.89);
+    return radioBar(R(x,y-b*.5,2.15,b,n%4===0?lit:jade,1.1,.89),x,y,n);
    }),0,.85)+
    H(241,42,57,.48)+cap(241,81,1.02)+minaret(199,99,.81)+minaret(282,94,.9)+R(212,82,58,12,shadow)+
    gl(241,32,3.8)+branch(317,20,.63,-2),
@@ -264,11 +328,11 @@ function draw(key,v,tones,compact){
    curves('M-400 59C56 9 110 89 259 48Q402 0 725 92',4,6,0,line,.44)+
    G(255,51,1.08,repeat(6,j=>G(1-j,0,1,D('M-54-29L51-27L48 25L-52 27Z',j===5?shadow:shade,hot,.84),j*7-28))+
     G(-7,-3,1,D('M-50-27H53V26H-50Z',silk,point,1.5)+D('M-46-23H49V22H-46Z',low,point,.65)+
-     geom(0,0,19,10)+pair(G(-41,0,1,blossom(0,-18,.54)+blossom(0,17,.5)))+D('M28-27V8L32 2L38 8V-27Z',hot),7),-5)+branch(312,78,.63,-40),
+     geom(0,0,19,10)+pair(G(-41,0,1,blossom(0,-18,.54)+blossom(0,17,.5)))+drift(D('M28-27V8L32 2L38 8V-27Z',hot),0,3),7),-5)+branch(312,78,.63,-40),
  ayah:()=>{
    const p='M-366 89Q16 49 66 66Q216 105 283 58Q383-23 646 0';
    return curves(p,5,5,-6,point,.65)+
-    G(281,42,1,repeat(3,j=>G(0,0,1,D(star(12,82+j*12,68+j*10),no,line,.55,.37),j*4))+
+    G(281,42,1,repeat(3,j=>G(0,0,1,sway(D(star(12,82+j*12,68+j*10),no,line,.55,.37),0,0,3.2),j*4))+
     D(star(12,53,42),silk,hot,1.28)+D(star(12,45,38),low,hot,.76)+
     wheel(12,()=>D('M0-9L-8-30L0-44L8-30Z',silk,hot,.7)+L('M0-12V-40',point,.85,.56))+
     geom(0,0,22,8)+blossom(0,0,1.1,8))+
@@ -277,7 +341,7 @@ function draw(key,v,tones,compact){
  alarm:()=>H(218,87,123,.7)+G(240,112,1,
     repeat(4,j=>ring(0,0,68+j*14,point,.72,1.08))+tick(0,0,14,108,99,.76)+
     wheel(24,()=>D('M0-103L-2-107L0-111L2-107Z',point))+
-    D('M-5 0L42-82L2 1Z',hot)+L('M0 0L-76-63',lit,.7,1.2))+
+    sway(D('M-5 0L42-82L2 1Z',hot),0,0,2.1)+L('M0 0L-76-63',lit,.7,1.2))+
     shine(185,65,21)+ranges(82,deep,1,.83)+book(237,75,.61,0)+
     curves('M-400-7Q-41 136 191 80T605 21',3,3,-3,point)+branch(360,64,.55,-30),
  hadith:()=>{
@@ -286,13 +350,13 @@ function draw(key,v,tones,compact){
    curves('M-325 38C51 106-17-20 142 6Q286 37 437 14',3,4,0,line,.38)+
    L('M45 73Q76 86 135 75L150 71L132 78Q122 80 118 80',hot,.92,1.6)+
    repeat(10,j=>C(161+j*4,68+Math.sin(j*23)*4,j%3*.55+.41,accent,no,0,.68))+
-   H(245,40,107,.26)+pen(203,63,1.28,-23)+
+   H(245,40,107,.26)+tween(pen(203,63,1.28,-23),'translate',['0 0',[-2.5*amount,1*amount].join(' '),[-5*amount,0].join(' '),[-2.5*amount,-1*amount].join(' '),'0 0'])+
    G(308,56,1,D('M-11-10V-5L-20 1L-16 20Q0 24 16 20L20 1L11-5V-10Z',tone,hot,1.04)+
     E(0,-10,13,3,point)+E(0,-10,10,1.8,ink)+P('M-19 2L0 6L19 2L15 17L0 19L-15 17Z',deep,.76)+
     geom(0,12,6,6)+R(-13,-6,26,1,lit))+
    L('M170 79Q250 73 457 82',blade,.8,1)+branch(365,82,.89,-30);
  },
- sirah:()=>field(298,40,109,40,20,.62)+shine(259,39,26)+
+ sirah:()=>field(298,40,109,40,20,.62)+drift(shine(259,39,26),0,-3.2)+
    D('M-400 84L15 70L66 59L89 62L136 25L152 39L214 61L305 24L390 53L562 3V155H-400Z',deep,line,.55,.72)+
    P('M-311 108L80 57L144 72L181 45L192 51L224 36L274 73L315 30L358 52L402 22L561 63V123Z',tone,.93)+
    D('M224 36L201 62L173 69L181 45L192 51ZM315 30L296 71L247 82Z',jade,no,0,.41)+
@@ -304,23 +368,35 @@ function draw(key,v,tones,compact){
    const loop=Array.from({length:126},(_,j)=>cord(j/125*Math.PI*2).map(fix).join(' ')).join('L');
    return D('M'+loop,no,hot,1.7,.76)+
     curves('M-300 107C61 74 188-1 365 7T679 67',3,6,0,line,.55)+
-    repeat(67,n=>{const [x,y]=cord((n+.5)*Math.PI*2/67);return G(x,y,1,C(0,0,4.2,n%11===0?hot:silk,point,.7)+C(-1.5,-1.7,.84,lit));})+
+    repeat(67,n=>{const [x,y]=cord((n+.5)*Math.PI*2/67);return G(x,y,1,C(0,0,4.2,n%11===0?hot:silk,point,.7)+C(-1.5,-1.7,.84,lit)+
+      (moving&&n>=39&&n<51?fadeLight(glow(10,2.25),-(n-39)*.069,1,true):''));})+
     G(352,62,1,L('M0 0L-13-4',point,.96,1.26)+D('M0 0H19L24-4L28 0L24 4L19 0Z',hot)+R(2,-3,14,6,hot,3)+
     repeat(12,n=>L('M29 0Q52 '+(n*2-10)+' 80 '+(n*2.7-18),n%3===0?line:point,.8,.86)),-8)+
     branch(29,70,.74,-16);
  },
  adhkar:()=>G(231,43,1,
    repeat(24,j=>G(0,0,1,D('M0 4Q-4 44-106 76Q-34 40 0 4',j%3===0?shade:no,j%3===0?point:line,.7,.5),j*15))+
-   D(star(10,48,30),tone,hot,.82)+wheel(10,()=>P('M0-10C-20-20 0-23 0-43Q22-12 0-10',silk,.85,point,.65))+blossom(0,0,1.7,10))+
+   D(star(10,48,30),tone,hot,.82)+tween(wheel(10,()=>P('M0-10C-20-20 0-23 0-43Q22-12 0-10',silk,.85,point,.65)),'scale',[1,1+.07*amount,1])+blossom(0,0,1.7,10))+
    G(149,43,1,vine(0,0,.84,163))+vine(304,37,1.25,8)+
    curves('M-400 45Q153 144 218 51T511 65',2,5)+branch(300,75,.72,-14),
- dua:()=>H(220,16,115,.59)+repeat(18,j=>L('M249-32L'+pt(230,25+j*8,249,-32).join(' '),j%4===0?point:line,.15+j%3*.06,.84))+
-   G(249,1,1,pair(repeat(4,n=>L('M-9 '+(80+n*3)+'C-54 '+(91+n*4)+' -119 8 -226 '+(-9+n*11),n===0?hot:line,.73,.92))))+
-   field(220,24,90,32,12,.94)+
-   G(249,43,1,pair(
-    P('M-66 63L-43 30Q-42 20-39 5L-40-14Q-39-21-35-16L-32 2L-32-24Q-30-30-26-25L-25 2L-23-30Q-20-36-17-30L-18 2L-15-26Q-11-30-10-24L-10 5Q-4-10-1-8L-5 12Q-10 25-27 36L-40 61Z',tone,1,hot,1.15)+
-    L('M-27 1Q-26 13-21 17M-10 5L-17 19M-16 10L-27 7M-45 33L-28 41',line,.73,1)+
-    G(-40,44,.48,geom(0,0,11))),0,.98)+branch(322,87,1.1,-28),
+ dua:()=>{
+   const ground=tones[7]||ink,rim=sand?'#ffda88':'#ffe098';
+   // Keep the star in the static artwork. Only its halo changes brightness.
+   const starX=249,starY=14.5;
+   pulse=G(starX,starY,1,gl(0,0,8.5,sand?'#ffd272':'#fffbea')+C(0,0,16,ref('pulse')));
+   defs+=gradient(id+'dusk',[[0,ground,.6],[58,ground,.6],[100,ground,0]],'r')+
+     gradient(id+'warm',[[0,'#ffce72',.85],[100,'#ffce72',0]],'r');
+   // Palm up, thumb on the outside. Mirror at the little finger to form the cup.
+   const hand=D('M-42 91L-36 70C-34 61-46 56-46 44Q-46 39-41 28C-39 24-34 29-35 35Q-31 26-23 17C-19 12-15 14-16 19C-12 12-6 15-9 22C-5 19-1 22-4 30Q1 27 0 36L0 54Q0 62-8 71L-14 91Z',ground,rim,1.55)+
+     L('M-16 19Q-24 30-28 41M-9 22Q-16 33-19 44M-4 30Q-9 39-10 48',rim,.94,1.24)+
+     L('M-35 35Q-37 41-31 43C-22 46-17 52-16 60M-30 41Q-12 44-1 56',rim,.96,1.35)+
+     D('M-61 114L-38 66Q-20 68-7 79L-18 114Z',ground,metal,1.45);
+   return H(220,16,115,.59)+repeat(18,j=>L('M249-32L'+pt(230,25+j*8,249,-32).join(' '),j%4===0?point:line,.15+j%3*.06,.84))+
+     G(249,1,1,pair(repeat(4,n=>L('M-9 '+(80+n*3)+'C-54 '+(91+n*4)+' -119 8 -226 '+(-9+n*11),n===0?hot:line,.73,.92))))+
+     field(220,24,90,32,12,.94)+E(249,50,128,100,ref('dusk'))+
+     C(starX,12,20,ref('warm'))+G(starX,starY-7.5,.75,D('M0 0Q1 9 10 10Q1 11 0 20Q-1 11-10 10Q-1 9 0 0',sand?'#ad7424':'#fff3c0'))+
+     '<g transform="translate(249 8) scale(1.03 .93)">'+pair(hand)+'</g>'+branch(322,87,1.1,-28);
+ },
  library:()=>H(255,24,147,.2)+L('M-270 76H700M-250 80H715',hot,.74,1.23)+
    G(117,76,1,repeat(13,n=>{
     const a=pick([42,51,48,64,68,59,46,74,63,63,51,62,54],n);
@@ -339,7 +415,7 @@ function draw(key,v,tones,compact){
    curves('M-307 103Q13 78 163 86T654 41',3,3)+branch(117,78,.75,-25),
  kids:()=>field(233,32,159,44,38,.85)+
    G(223,15,1,moon(0,0,37,-35)+gl(12,2,9)+gl(28,-6,4.8))+
-   [123,166,268,310,346].map((x,n)=>G(x,[26,43,15,47,25][n],1,L('M0-90V0',hot,.75)+D(star(5,8+n%2*4,4+n%2),n%2?hot:silk,lit,.85),n%2?6:-5)).join('')+
+   [123,166,268,310,346].map((x,n)=>sway(G(x,[26,43,15,47,25][n],1,L('M0-90V0',hot,.75)+D(star(5,8+n%2*4,4+n%2),n%2?hot:silk,lit,.85),n%2?6:-5),x,-5,n%2?4:-3.3,n*.16)).join('')+
    repeat(3,j=>G(40*j,14*j,1,D('M-324 106Q-20 48 87 76Q98 52 131 67Q175 28 213 73Q249 59 274 76Q331 41 377 69T675 16V142H-370Z',j===0?deep:j===1?low:shadow,j%2?line:point,.9)))+
    branch(288,80,.72,3),
  quiz:()=>G(214,49,1,repeat(7,n=>G(0,0,1,repeat(5,j=>G(0,0,1,geom(61+j*39,0,6+j*2.6,4+j%3*2),0,.22+j*.14)),n*51.43)),0,.75)+
@@ -355,7 +431,7 @@ function draw(key,v,tones,compact){
    pair(repeat(6,n=>L('M-'+(36+n*9)+'-62L-'+(68+n*11)+' 61',line,.32,.6))))+
    G(232,43,1.03,
     P('M-29-32Q-30-16-4-2Q-4 3-10 8Q-29 17-28 34H28Q29 19 9 7Q5 4 4-2Q30-19 29-32Z',low,1,hot,1.25)+
-    D('M-23-23H23Q0 1-23-23M-24 30Q0 8 24 30Z',sunlight)+L('M0-16V17',lit,.86,1.28)+
+    D('M-23-23H23Q0 1-23-23M-24 30Q0 8 24 30Z',sunlight)+sandStream()+
     pair(R(-36,-33,3,69,hot,1))+R(-42,-36,84,5,hot,1.5)+R(-42,34,84,5,hot,1.5),12)+
    field(250,46,113,33,23,.63)+branch(114,17,.66,36),
  path:()=>H(275,34,103,.65)+ranges(62,deep,3,1.43)+ranges(78,low,5,.97)+
@@ -398,7 +474,7 @@ function draw(key,v,tones,compact){
    D('M0-62Q-7-70 0-80Q6-68 0-62',hot),r);
   return H(264,36,132,.48)+curves('M-400 12C-48 18 115 131 231 78S388 11 635 10',5,4,1,line,.6)+
    G(228,87,1,pair(repeat(4,n=>G(0,0,.86+n*.14,D('M0 0Q-27-45-105-29Q-47-57 0 0Z',tone,point,.71),6*n-11))))+
-   [[150,84,.58,-37],[211,89,.85,-47],[222,91,1,-20],[229,90,1.09,7],[242,92,.96,31],[258,92,.84,56],[324,87,.66,32]].map(a=>ear(...a)).join('')+
+   [[150,84,.58,-37],[211,89,.85,-47],[222,91,1,-20],[229,90,1.09,7],[242,92,.96,31],[258,92,.84,56],[324,87,.66,32]].map((a,i)=>sway(ear(...a),a[0],a[1],1.85,-i*.053)).join('')+
    repeat(10,j=>G(223+j*14,84-j%2*4,1,leaf(0,0,.74,j*9)))+
    field(212,16,146,23,22,.86)+vine(127,76,.84,197)+branch(322,62,1,-8);
  },
@@ -420,7 +496,7 @@ function draw(key,v,tones,compact){
    tick(0,0,14,132,126)+tick(0,0,6,80,74)+
    C(0,0,65,silk,hot,1.12)+ring(0,0,61,point,.97,1.1)+tick(0,0,9,80,58)+C(0,0,45,low,line,.82)+
    wheel(8,n=>G(0,0,n%2?.68:1,D('M0-49L-8-7L0 0Z',hot)+D('M0-49L8-7L0 0Z',deep,point,.56)))+
-   G(0,0,1,D('M0-94L-6 0L0 92L6 0Z',hot,lit,.68)+D('M0-94L6 0H0Z',shadow),63)+
+   sway(G(0,0,1,D('M0-94L-6 0L0 92L6 0Z',hot,lit,.68)+D('M0-94L6 0H0Z',shadow),63),0,0,2.8)+
    geom(0,0,12,8),11)+
    curves('M-422-1C-61 7 44 131 264 50Q411-12 685 68',3,3,0,line,.48)+
    gl(356,21,5)+gl(129,72,4)+branch(148,38,.96,182),
@@ -448,7 +524,8 @@ function draw(key,v,tones,compact){
 
  const [,,focal,near,hh,place]=designs[key];
  const mid=script?(small?.62:.53):small?.685:place;
- const k=(close?1.52:paper?1.085:illum?.982:1)*(small?.82:1);
+ const detailScale=symbol==='dua'?1.16:1.52;
+ const k=(close?detailScale:paper?1.085:illum?.982:1)*(small?.82:1);
  const tx=mid*W-(close?near:focal)*k,ty=44-k*(close?hh:44);
  const fadeAt=small?45:26;
  defs+=gradient(id+'fade',[[0,base,1],[fadeAt-7,base,.98],[fadeAt+6,base,.67],[fadeAt+18,base,0],[88,base,0],[100,base,.4]])+
@@ -458,7 +535,7 @@ function draw(key,v,tones,compact){
   G(tx,ty,k,D('M-400 210Q136-40 608-2L653-126Q-36-25-400 210Z',veil,no,0,.79)+
    repeat(3,n=>G(n*-50,6*n,1,D('M-262 130Q180-50 664 8V-67Q80-16-262 130Z',jade,no,0,.15))),0,.84):
   R(0,0,W,88,ref('soft'),0,illum?.3:.54);
- const drawing=sceneMap[symbol]();
+ const drawing=sceneMap[symbol]()+highlights();
  const accentArt=illum?G(tx,ty,k,field(focal-54,36,166,45,39,.63)+
     [0,4,8].map((n,j)=>gl(focal-128+n*8,18+10*Math.cos(index*2+n),j===1?3.5:2.6)).join('')):'';
  const gilded=illum?G(tx,ty,k,
@@ -473,7 +550,13 @@ function draw(key,v,tones,compact){
     R(0,0,W,88,ref('fade'))+(script?R(0,0,W,88,ref('ar')):'')+
     L('M0 87.3H'+W,blade,illum?.98:.75,1.4);
 
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="88" viewBox="0 0 '+W+' 88"><defs>'+defs+'</defs><g stroke-linejoin="round" stroke-linecap="round">'+work+'</g></svg>';
+ const image=(body,paints)=>{
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="88" viewBox="0 0 '+W+' 88"><defs>'+paints+'</defs><g stroke-linejoin="round" stroke-linecap="round">'+body+'</g></svg>';
+  return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+ };
+ // Match the exact framing of the scene, including compact and detail views.
+ return {scene:image(work,defs),pulse:pulse&&image(G(tx,ty,k,pulse,0,script?.35:1),
+   gradient(id+'pulse',[[0,'#fff9ce',.8],[36,'#ffdb78',.52],[76,metal,.15],[100,metal,0]],'r'))};
 }
 
 // Cache the current palette per panel. A header image never inserts hundreds
@@ -486,18 +569,22 @@ export class ModuleBanners {
   this.images.clear();
   this.tones=next;
  }
- paint(node){
+ paint(node,motion='off'){
   const {banner:key,art:style}=node.dataset;
   if(!Object.hasOwn(designs,key)||!styles.includes(style))return;
   const compact=node.clientWidth<480;
-  const slot=key+':'+style+':'+compact;
+  // The Dua light is already a CSS layer, synchronized with the panel.
+  if(key==='9'||!['calm','lively'].includes(motion))motion='off';
+  const slot=key+':'+style+':'+compact+':'+motion;
   if(node.dataset.paint===slot&&this.images.has(slot)&&node._nhTones===this.tones)return;
   if(!this.images.has(slot)){
-   const svg=draw(key,styles.indexOf(style),this.tones,compact);
    if(this.images.size>=72)this.images.clear();
-   this.images.set(slot,'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
+   this.images.set(slot,draw(key,styles.indexOf(style),this.tones,compact,motion));
   }
-  node.style.setProperty('--module-scene',this.images.get(slot));
+  const {scene,pulse}=this.images.get(slot);
+  node.style.setProperty('--module-scene',scene);
+  if(pulse)node.style.setProperty('--nh-dua-light',pulse);
+  else node.style.removeProperty('--nh-dua-light');
   node.dataset.paint=slot;node._nhTones=this.tones;
  }
  label(id){

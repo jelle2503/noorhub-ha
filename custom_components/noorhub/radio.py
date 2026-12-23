@@ -42,6 +42,34 @@ class RadioGuide:
     def __init__(self):
         self._locks = {key: asyncio.Lock() for key in STATIONS}
         self._cache = {}
+        self._retry = {}
+        self._loading = set()
+
+    def cached(self, key):
+        if key in self._cache:
+            data, saved = self._cache[key]
+            now = data["now"] + int((time.monotonic() - saved) * 1000)
+            if now < data["tracks"][-1]["end"]:
+                return {**data, "now": now}
+        return None
+
+    def prefetch(self, hass, key):
+        if key in self._loading or time.monotonic() < self._retry.get(key, 0):
+            return
+        self._loading.add(key)
+
+        async def refresh():
+            try:
+                from homeassistant.helpers.aiohttp_client import async_get_clientsession
+                await self.station(async_get_clientsession(hass), key)
+            except Exception:
+                # The last valid guide remains usable until its actual expiry.
+                pass
+            finally:
+                self._retry[key] = time.monotonic() + 10
+                self._loading.discard(key)
+
+        hass.async_create_task(refresh())
 
     async def station(self, session, key):
         if key not in STATIONS:

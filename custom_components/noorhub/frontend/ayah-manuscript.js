@@ -76,6 +76,14 @@ const style=`
 .ms-paper svg,.ms-study svg{display:block;width:100%;height:auto}
 .ms-frame{position:absolute;inset:5px;border:1px solid var(--gold);pointer-events:none;
  box-shadow:inset 0 0 0 3px var(--tile),inset 0 0 0 4px var(--gold),inset 0 0 0 7px var(--nh-card),inset 0 0 0 8px var(--trim)}
+/* Let light skim the two gilded edges without crossing the verse. */
+.ms-frame::before,.ms-frame::after{
+ content:"";position:absolute;left:2%;top:0;width:24%;height:4px;opacity:0;border-radius:50%;
+ background:linear-gradient(90deg,transparent,var(--gold),var(--nh-card),var(--gold),transparent);
+ box-shadow:0 0 7px var(--gold);animation:var(--nh-card-animation,ms-gilt calc(5s * var(--nh-fx-pace)) ease-in-out infinite var(--nh-fx-state,running))
+}
+.ms-frame::after{top:auto;bottom:0;animation-direction:reverse}
+@keyframes ms-gilt{0%,16%{opacity:0;transform:translateX(0)}49%{opacity:var(--nh-fx-peak)}82%,100%{opacity:0;transform:translateX(300%)}}
 .ms-frame svg{position:absolute;width:clamp(50px,16cqi,110px)}
 .ms-frame svg:first-child{top:0;left:0}
 .ms-frame svg:nth-child(2){top:0;right:0;transform:rotate(90deg)}

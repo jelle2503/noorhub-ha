@@ -156,6 +156,8 @@ export const SOURCES = {
   crescent: ['Sahih al-Bukhari 1909', 'https://sunnah.com/bukhari:1909'],
   night: ['Sahih al-Bukhari 1954', 'https://sunnah.com/bukhari:1954'],
   monday: ['Jami‘ at-Tirmidhi 747', 'https://sunnah.com/tirmidhi:747'],
+  fridayFast: ['Sahih al-Bukhari 1985', 'https://sunnah.com/bukhari:1985'],
+  usualFast: ['Sahih Muslim 1144b', 'https://sunnah.com/muslim:1144b'],
   white: ['Sunan Abi Dawud 2449', 'https://sunnah.com/abudawud:2449'],
   ashura: ['Sahih Muslim 1162b', 'https://sunnah.com/muslim:1162b'],
   ninth: ['Sahih Muslim 1134a', 'https://sunnah.com/muslim:1134a'],
@@ -218,17 +220,29 @@ export function fastBlocked(h) {
   return !h || h.month === 9 || (h.month === 10 && h.day === 1) ||
     (h.month === 12 && h.day >= 10 && h.day <= 13);
 }
+// A recommendation is distinct from a calendar fact or a person's own routine.
+// Do not single out Friday. Check neighbouring civil dates in the installation zone.
+export function canSuggestFast(key, context, personal, series = []) {
+  if (!validDay(key) || fastBlocked(context.date(key))) return false;
+  if (new Date(at(key)).getUTCDay() !== 5) return true;
+  return [-1,1].some(offset => {
+    const adjacent = shift(key,offset);
+    return (series.includes(adjacent) || personal?.planned_fasts?.includes(adjacent) || personal?.fasting?.[adjacent]) &&
+      !fastBlocked(context.date(adjacent));
+  });
+}
 export function dayEntries(key, context, night = false) {
   const h = context.date(key);
   if (!h) return [];
   const weekday = new Date(at(key)).getUTCDay();
   return ENTRIES.filter(e => !!e.night === night && e.when(h, weekday) && (!e.fasting || !fastBlocked(h)));
 }
-export function calendarReminders(context) {
+export function calendarReminders(context, personal) {
   const today = dayEntries(context.today, context);
   const tonight = context.nightDate ? dayEntries(context.nightDate,context,true) : [];
   const known = Array.isArray(context.settings.reminders) ? context.settings.reminders : [];
-  return [...today,...tonight].filter(e => e.reminder && known.includes(e.id));
+  return [...today,...tonight].filter(e => e.reminder && known.includes(e.id) &&
+    (!e.fasting || canSuggestFast(context.today,context,personal)));
 }
 
 const GRADES = {
@@ -276,6 +290,22 @@ const UI = {
   settings:['Kalenderinstellingen','Calendar settings','إعدادات التقويم','Réglages du calendrier','Kalendereinstellungen','Takvim ayarları','Ajustes del calendario','Pengaturan kalender','کیلنڈر کی ترتیبات'],
   method:['Rekenmethode','Calculation method','طريقة الحساب','Méthode de calcul','Berechnungsmethode','Hesaplama yöntemi','Método de cálculo','Metode perhitungan','حساب کا طریقہ'],
   detail:['Dagdetail','Day details','تفاصيل اليوم','Détails du jour','Tagesdetails','Gün ayrıntıları','Detalles del día','Detail hari','دن کی تفصیل'],
+  whiteOptions:['Witte Dagen plannen','Plan the White Days','تخطيط الأيام البيض','Planifier les jours blancs','Weiße Tage planen','Eyyâm-ı bîdi planla','Planificar los días blancos','Jadwalkan Ayyamul Bidh','ایام بیض کی منصوبہ بندی'],
+  whiteThree:['Alle 3 dagen plannen','Plan all 3 days','تخطيط الأيام الثلاثة','Planifier les 3 jours','Alle 3 Tage planen','3 günü de planla','Planificar los 3 días','Jadwalkan ketiga hari','تینوں دن شامل کریں'],
+  whiteTwo:['Beide dagen plannen','Plan both days','تخطيط اليومين','Planifier les deux jours','Beide Tage planen','İki günü de planla','Planificar los dos días','Jadwalkan kedua hari','دونوں دن شامل کریں'],
+  onlyDay:['Alleen deze dag','Just this day','هذا اليوم فقط','Ce jour seulement','Nur diesen Tag','Yalnız bu gün','Solo este día','Hari ini saja','صرف یہ دن'],
+  withReminder:['Met herinnering in de kalender','With a calendar reminder','مع تذكير في التقويم','Avec rappel dans le calendrier','Mit Kalendererinnerung','Takvim hatırlatmasıyla','Con recordatorio en el calendario','Dengan pengingat kalender','کیلنڈر میں یاد دہانی کے ساتھ'],
+  fridayFast:[
+    'Kies voor vrijwillig vasten niet alleen de vrijdag. Vast ook op donderdag of zaterdag, tenzij de vrijdag samenvalt met je gebruikelijke vastenpatroon.',
+    'Do not single out Friday for voluntary fasting. Fast on Thursday or Saturday as well, unless Friday coincides with your usual fasting routine.',
+    'لا تخصّ يوم الجمعة بصيام التطوّع. صُم معه الخميس أو السبت، إلا إذا وافق صيامًا تعتاده.',
+    'Ne réserve pas le jeûne volontaire au seul vendredi. Jeûne aussi le jeudi ou le samedi, sauf si le vendredi coïncide avec ton jeûne habituel.',
+    'Wähle für freiwilliges Fasten nicht den Freitag allein. Faste auch am Donnerstag oder Samstag, es sei denn, der Freitag fällt auf einen deiner üblichen Fastentage.',
+    'Nafile oruç için yalnızca cumayı seçme. Cuma günü düzenli olarak tuttuğun oruca denk gelmiyorsa perşembe veya cumartesi günü de oruç tut.',
+    'No elijas solo el viernes para el ayuno voluntario. Ayuna también el jueves o el sábado, salvo que el viernes coincida con tu ayuno habitual.',
+    'Jangan mengkhususkan hari Jumat untuk puasa sunah. Berpuasalah juga pada Kamis atau Sabtu, kecuali jika Jumat bertepatan dengan puasa rutinmu.',
+    'نفلی روزے کے لیے صرف جمعہ کا دن مخصوص نہ کریں۔ جمعرات یا ہفتہ کو بھی روزہ رکھیں، الا یہ کہ جمعہ آپ کے معمول کے روزے کا دن ہو۔'
+  ],
   reminders:['Herinneringen','Reminders','التذكيرات','Rappels','Erinnerungen','Hatırlatmalar','Recordatorios','Pengingat','یاد دہانیاں'],
 };
 const strings = locale => {
@@ -305,7 +335,7 @@ const civilLabel = (key, locale, options) => new Intl.DateTimeFormat(locale, {
 }).format(at(key));
 const fullDate = (key, locale) => civilLabel(key, locale, { dateStyle:'full' });
 const action = (label, name, value = '', extra = '') =>
-  `<button type="button" class="btn small" data-cal-action="${name}" data-cal-value="${e(value)}" ${extra}>${e(label)}</button>`;
+  `<button type="button" class="btn small${name==='white-plan'?' primary':''}" data-cal-action="${name}" data-cal-value="${e(value)}" ${extra}>${e(label)}</button>`;
 
 function renderEntry(entry, words) {
   const { pick, contentLang } = words;
@@ -483,18 +513,47 @@ function monthScene(panel, context, grid, selected, mode, monthTitle, previous, 
 export function fastReminderDays(context, personal) {
   const {today,nightDate} = context;
   return (personal?.fast_reminders || []).filter(key => (key === today || key === nightDate) &&
-    personal.planned_fasts?.includes(key) && !fastBlocked(context.date(key)));
+    personal.planned_fasts?.includes(key) && canSuggestFast(key,context,personal));
+}
+
+// One explicit selection, scoped to this Hijri month. Never roll a past day
+// into the next month or add an unrelated date to complete a series.
+export function whiteFastDays(context,selected,personal) {
+  const h=context.date(selected);
+  if (!h || ![13,14,15].includes(h.day)) return [];
+  const first=shift(selected,13-h.day);
+  const candidates=[first,shift(first,1),shift(first,2)].filter(day=>
+    day>=context.today && day<=shift(context.today,365) && !fastBlocked(context.date(day)));
+  return candidates.filter(day=>canSuggestFast(day,context,personal,candidates));
 }
 
 function fastBell(panel,context,day,ui) {
-  if (!validDay(day) || day<context.today || day>shift(context.today,365) || fastBlocked(context.date(day))) return '';
   const {personal,settings} = panel.data;
+  if (day<context.today || day>shift(context.today,365) || fastBlocked(context.date(day))) return '';
+  const single=canSuggestFast(day,context,personal);
+  const days=whiteFastDays(context,day,personal);
+  const group=days.length>1 && days.includes(day) && settings?.modules?.includes(15) &&
+    panel.paidVisuals?.() && days.some(key=>!personal?.fast_reminders?.includes(key));
+  if (!single && !group) return '';
   const planned = personal?.planned_fasts?.includes(day);
   const on = !!personal?.fast_reminders?.includes(day);
   const linked = personal?.calendar_fasts?.includes(day);
   const available = settings?.modules?.includes(15);
   const label = !available ? ui('enablePlanner') : on ? ui(linked?'cancelFast':'removeReminder') :
     ui(planned?'remindFast':'plan');
+  if (group) {
+    const short=key=>civilLabel(key,panel.locale,{weekday:'short',day:'numeric',month:'short'});
+    const title=ui('whiteOptions');
+    return `<button type="button" class="nh-bell" data-cal-action="white-options" data-cal-value="${day}"
+      aria-expanded="false" aria-label="${e(title)} · ${e(fullDate(day,panel.locale))}" title="${e(title)}">${calendarIcon(on?'ok':'bell',18)}</button>
+     <div class="nh-fast-options" role="group" aria-label="${e(title)}" hidden>
+      <strong>${e(title)}</strong>
+      <span class="nh-fast-dates">${days.map(key=>`<bdi>${e(short(key))}</bdi>`).join(' ')}</span>
+      <small>Sunnah Fasting Planner · ${e(ui('withReminder'))}</small>
+      <div>${single?action((on?label:ui('onlyDay'))+' · '+short(day),on?'unplan':'plan',day):''}
+       ${action(ui(days.length===3?'whiteThree':'whiteTwo'),'white-plan',day,`data-days="${days.join(',')}"`)}</div>
+     </div>`;
+  }
   return `<button type="button" class="nh-bell" data-cal-action="${on?'unplan':'plan'}" data-cal-value="${day}"
     aria-pressed="${on}" aria-label="${e(label)} · ${e(fullDate(day,panel.locale))}" title="${e(label)}"
     ${available?'':'aria-disabled="true"'}>${calendarIcon(on?'ok':'bell',18)}</button>`;
@@ -539,7 +598,10 @@ export function calendarMarkup(panel, context, settingsOnly=false, preview=null)
   const theme = THEMES[h?.month];
   const dayItems = dayEntries(selected,context), nightItems = dayEntries(selected,context,true);
   const nextNightItems = dayEntries(shift(selected,1),context,true);
-  const reminders = calendarReminders(context);
+  const personalReminders=fastReminderDays(context,panel.data.personal);
+  const reminders = calendarReminders(context,panel.data.personal).filter(entry=>!entry.fasting || !personalReminders.includes(today));
+  const isolatedFriday = h && !fastBlocked(h) && !canSuggestFast(selected,context,panel.data.personal);
+  const oldReminder = isolatedFriday && panel.data.personal?.fast_reminders?.includes(selected);
   const datedStatus='Umm al-Qura';
   const height = mode === 'hijri' && h ? h.day : Number(selected.slice(-2));
   const previousKey = shift(grid.start,-1);
@@ -551,7 +613,7 @@ export function calendarMarkup(panel, context, settingsOnly=false, preview=null)
     ${reminders.length ? `<div class="note" role="status" data-cal-reminders><strong>${e(ui('reminders'))}</strong>
       <p>${e(reminders.map(entry => pick(entry.title)).join(' · '))}</p>
       <small>${e(t('Vastendagen en nachten volgen de gekozen kalender. Controleer voorlopige datums bij je moskee.','Fasting days and nights follow your selected calendar. Check provisional dates with your mosque.'))}</small></div>` : ''}
-    ${fastReminderDays(context,panel.data.personal).map(key=>`<div class="note" role="status" data-fast-reminder>
+    ${personalReminders.map(key=>`<div class="note" role="status" data-fast-reminder>
       ${calendarIcon('bell')} ${e(ui('planned'))} · ${action(fullDate(key,panel.locale),'day',key)}</div>`).join('')}
     ${classic?`
     <div class="row split">
@@ -576,10 +638,12 @@ export function calendarMarkup(panel, context, settingsOnly=false, preview=null)
       ${h ? `<span class="pill" data-cal-status>${e(datedStatus)}</span>` : `<span class="pill">${e(t('Hijri-methode niet beschikbaar in deze browser','Hijri method unavailable in this browser'))}</span>`}
       <p class="muted"><bdi>${e(METHOD_NAMES[method])} · ${e(zone)}</bdi> · ${sourceLinks([source])}
         ${anchor ? `<br><bdi>${e(anchor.source)} · ${e(anchor.region)}</bdi>` : ''}</p>
+      ${oldReminder?action(ui(panel.data.personal.calendar_fasts?.includes(selected)?'cancelFast':'removeReminder'),'unplan',selected):''}
       ${renderBoundary(panel,context,selected,words)}
       ${theme ? `<h4>${e(t('Maandthema','Monthly theme'))}</h4>${renderEntry(theme,words)}` : ''}
       <h4>${e(t('Op deze dag','On this day'))}</h4>
       ${dayItems.map(entry => renderEntry(entry,words)).join('') || `<p class="muted">${e(t('Geen extra vermeldingen voor deze dag.','No additional entries for this day.'))}</p>`}
+      ${isolatedFriday&&dayItems.some(entry=>entry.fasting)?`<p class="muted" data-friday-guidance>${e(ui('fridayFast'))} ${sourceLinks(['fridayFast','usualFast'])}</p>`:''}
       ${nightItems.length ? `<h4>${e(t('Nacht die deze Hijri-dag opent','Night opening this Hijri day'))}</h4>
         ${nightItems.map(entry => renderEntry(entry,words)).join('')}` : ''}
       ${nextNightItems.length ? `<h4>${e(t('Vanavond vanaf Maghrib','This evening from Maghrib'))}</h4>
@@ -602,18 +666,39 @@ export async function changeCalendar(panel, button) {
     if (panel.visual('calendar_layout') === 'classic' || panel.busy) return;
     if (panel.visual('calendar_layout') !== value &&
         !await panel.change('configure',{calendar_layout:value},false)) return;
-  } else if (actionName === 'plan' || actionName === 'unplan') {
+  } else if (actionName === 'white-options') {
+    const options=button.nextElementSibling;
+    if (!options?.classList.contains('nh-fast-options')) return;
+    options.hidden=!options.hidden;
+    button.setAttribute('aria-expanded',String(!options.hidden));
+    if (!options.hidden) options.scrollIntoView({block:'nearest',behavior:'instant'});
+    return;
+  } else if (['plan','unplan','white-plan'].includes(actionName)) {
     const c = calendarContext(panel);
     if (!panel.data.settings.modules.includes(15)) {
       panel.toast(strings(panel.locale).ui('enablePlanner'));
       return;
     }
     if (panel.busy || !validDay(value) || value < c.today || value > shift(c.today,365) || fastBlocked(c.date(value))) return;
-    const remind = actionName === 'plan';
-    const keep = !remind && !panel.data.personal?.calendar_fasts?.includes(value);
-    await panel.change('fast_plan',{day:value, enabled:remind || keep, remind});
-    const on = panel.data.personal?.fast_reminders?.includes(value);
-    panel.refreshCalendar(true,{actionName:on?'unplan':'plan',value});
+    const group=actionName==='white-plan',remind=actionName!=='unplan';
+    let request;
+    if (group) {
+      const days=whiteFastDays(c,value,panel.data.personal);
+      if (!panel.paidVisuals() || days.length<2 || !days.includes(value) || days.join(',')!==button.dataset.days) return;
+      request={days,enabled:true,remind:true};
+    } else {
+      if (remind && !canSuggestFast(value,c,panel.data.personal)) return;
+      const keep=!remind && !panel.data.personal?.calendar_fasts?.includes(value);
+      request={day:value,enabled:remind || keep,remind};
+    }
+    if (!await panel.change('fast_plan',request)) return;
+    panel.refreshCalendar(true);
+    const bell=panel.shadowRoot.querySelector('.nh-calendar .nh-bell');
+    bell?.focus({preventScroll:true});
+    if (remind) {
+      const dates=group?request.days:[value],ui=strings(panel.locale).ui;
+      panel.toast(ui('planned')+' · '+dates.map(key=>civilLabel(key,panel.locale,{day:'numeric',month:'short'})).join(' · ')+' · '+ui('withReminder'));
+    }
     return;
   } else if (actionName === 'mode') {
     updateCalendarSettings(panel,{mode:value});

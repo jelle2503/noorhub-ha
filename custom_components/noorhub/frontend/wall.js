@@ -35,6 +35,9 @@ class NoorHubWall extends HTMLElement {
       main{max-width:90rem;margin:auto;padding:clamp(1rem,5vw,3rem);font:1.15rem/1.6 system-ui}
       h1{font-size:clamp(1.7rem,6vw,3.2rem)}ul{padding:0;list-style:none}li{display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--divider-color)}
       button{font:inherit;max-width:100%;margin:.3rem;padding:.65rem 1rem;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;cursor:pointer}label{display:block}
+      :host([panorama]) main{max-width:none;padding:0}
+      :host([panorama]) h1,:host([panorama]) p:empty{display:none}
+      :host([panorama]) section,:host([panorama]) [data-tv]{margin-inline:1rem}
       [data-manage]{max-width:38rem;border:1px solid var(--divider-color,#9996);padding:clamp(16px,4vw,32px);border-radius:20px;background:var(--card-background-color,transparent);overflow-wrap:anywhere}
       [data-manage] code{display:block;padding:.8rem;border-radius:10px;background:var(--secondary-background-color,#8882);user-select:all;direction:ltr}
       [data-manage] output{display:block;font:600 clamp(24px,6vw,42px)/1.8 monospace;letter-spacing:.13em;direction:ltr}
@@ -119,11 +122,11 @@ class NoorHubWall extends HTMLElement {
     const mode=info.unlocked?'lock':disabled?'off':'unlock';
     if(box.dataset.mode!==mode||!box.children.length){
       box.dataset.mode=mode;
-      box.innerHTML='<strong></strong><form><input type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required placeholder="••••"><button type="submit"></button></form><output role="status"></output>';
+      box.innerHTML='<strong></strong><form><input type="password" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" autocomplete="off" required placeholder="••••"><button type="submit"></button></form><output role="status"></output>';
       const form=box.querySelector('form'),code=form.querySelector('input'),button=form.querySelector('button');
       form.hidden=mode==='off';
       code.hidden=code.disabled=mode!=='unlock';
-      code.setAttribute('aria-label',nl?'Persoonlijke tv-code':'TV PIN');
+      code.setAttribute('aria-label',nl?'Persoonlijke pincode':'Personal PIN');
       button.textContent=info.unlocked?(nl?'Kijken beëindigen':'End session'):(nl?'Tv vrijgeven':'Unlock TV');
       form.onsubmit=async event=>{
         event.preventDefault();
@@ -149,6 +152,7 @@ class NoorHubWall extends HTMLElement {
   clearBoard() {
     this.receiver.reset();
     this.showTV(null);
+    this.removeAttribute('panorama');
     this.removeAttribute('data-themed');
     for (const key of this.wallColors || []) this.style.removeProperty('--wall-'+key);
     const next=document.createElement('noorhub-wall-board');next.hidden=true;
@@ -254,6 +258,8 @@ class NoorHubWall extends HTMLElement {
         for (const key of this.wallColors) this.style.setProperty('--wall-'+key, colors[key]);
         this.setAttribute('data-themed','');
       };
+      board.transport=this._hass;
+      this.toggleAttribute('panorama',!!result.display);
       board.configure({...result,language:result.language==='auto'?this.lang:result.language});
       this.receiver.update(board.state);
       this.showTV(result.screen_time);

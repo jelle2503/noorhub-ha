@@ -165,12 +165,20 @@ class ScreenTime:
         data["visible"] = bool(candidates) or (self.enabled and admin)
         if account == self.data["account"]:
             data["mine"] = round(self.remaining(member, now))
+            approver = self.data.get("movie_admin", "self")
+            family = self.rt.families.get(account, {})
+            data["movie_ready"] = bool(profile_access.admin_pin(family, approver))
+            if admin:
+                data["movie_admin"] = approver
         if admin:
+            enrolled = self.rt.families.get(account, {}).get("private_pins", {})
+            data["personal"] = [k for k in enrolled if k == "self" or k in self.rt.families[account].get("members", {})]
             data["can_movie"] = account == self.data["account"]
             data["devices"] = [{"id":r["id"], "name":r["name"]} for r in candidates]
             data["entity"] = self.data["entity"]
-            data["limits"] = {key:{"minutes":row["minutes"], "has_code":bool(row.get("hash")),
-                                   "remaining":round(self.remaining(key, now))}
+            data["limits"] = {key:{"minutes":row["minutes"], "has_code":key in enrolled or bool(row.get("hash")),
+                                   "remaining":round(self.remaining(key, now)),
+                                   "counting":bool(watching and not movie and self.member == key)}
                               for key,row in self.data["people"].items()} if account == self.data["account"] else {}
         return data
 
@@ -179,7 +187,7 @@ class ScreenTime:
             account = connection.user.id
             if not profile_access.allowed(self.rt, connection) or (self.data["account"] not in ("",account) and not connection.user.is_owner):
                 raise ValueError(profile_access.LOCKED)
-            if (not isinstance(value, dict) or set(value) != {"entity","enabled","limits"}
+            if (not isinstance(value, dict) or set(value) - {"movie_admin"} != {"entity","enabled","limits"}
                     or type(value["enabled"]) is not bool or not isinstance(value["entity"],str)
                     or not isinstance(value["limits"],dict)):
                 raise ValueError("Ongeldige schermtijd")
@@ -190,6 +198,10 @@ class ScreenTime:
             if not value["enabled"] and tv != self.data["entity"] and tv not in {r["id"] for r in self.devices()}:
                 tv = ""
             family = self.rt.families.get(account,{})
+            current = self.data.get("movie_admin", "self") if account == self.data["account"] else "self"
+            approver = value.get("movie_admin", current)
+            if not isinstance(approver, str) or (approver != "self" and not profile_access.admin_pin(family, approver)):
+                raise ValueError("Kies een beheerder met een eigen pincode")
             members = {"self", *family.get("members",{})}
             if set(value["limits"]) != members:
                 raise ValueError("Controleer de gezinsprofielen")
@@ -199,23 +211,31 @@ class ScreenTime:
             people = {}
             codes = set()
             for key, entry in value["limits"].items():
-                if not isinstance(entry,dict) or set(entry) != {"minutes","code"}:
+                if not isinstance(entry,dict) or set(entry) not in ({"minutes"}, {"minutes","code"}):
                     raise ValueError("Ongeldige schermtijd")
-                minutes, code = entry["minutes"], entry["code"]
+                minutes, code = entry["minutes"], entry.get("code", "")
                 if type(minutes) is not int or not 0 <= minutes <= 1440 or not isinstance(code,str):
                     raise ValueError("Kies 0 tot 1440 minuten per dag")
                 old = self.data["people"].get(key,{}) if account == self.data["account"] else {}
-                hashed = old.get("hash")
+                # Old clients may still send a separate TV code for unenrolled profiles.
+                # A personal PIN always wins and is managed only by the profile itself.
+                enrolled = key in family.get("private_pins", {})
+                hashed = None if enrolled else old.get("hash")
+                if code and enrolled:
+                    raise ValueError("Wijzig je persoonlijke pincode bij Instellingen")
                 if code:
                     if not re.fullmatch(r"[0-9]{4,8}",code):
                         raise ValueError("Gebruik 4 tot 8 cijfers voor de tv-code")
+                    await profile_access.check_distinct_pin(self.rt, account, family, code, tv=True)
                     hashed = await asyncio.to_thread(profile_access.digest,code,salt)
-                if (minutes and not hashed) or (hashed and hashed in codes):
+                if hashed and hashed in codes:
                     raise ValueError("Geef ieder gezinslid met kijktijd een eigen tv-code")
                 if hashed:
                     codes.add(hashed)
                 people[key] = {**old, "minutes":minutes, "hash":hashed}
-            data = {"reset_hour":RESET_HOUR, "enabled":value["enabled"], "account":account, "entity":tv, "people":people, "salt":salt}
+            if not profile_access.allowed(self.rt, connection):
+                raise ValueError(profile_access.LOCKED)
+            data = {"reset_hour":RESET_HOUR, "movie_admin":approver, "enabled":value["enabled"], "account":account, "entity":tv, "people":people, "salt":salt}
             await self.store.async_save(data)
             self.data = data
             self.lock()
@@ -235,15 +255,25 @@ class ScreenTime:
                 or self.data["entity"] not in {r["id"] for r in self.devices()}):
             raise ValueError(MISSING)
 
-    async def movie(self, connection, minutes):
-        """One temporary session without using any person's PIN or allowance."""
+    async def movie(self, connection, value, *, member="self"):
+        """Grant one movie, never a manager session, even on an already unlocked panel."""
         async with self.rt.lock:
-            if not profile_access.allowed(self.rt, connection) or connection.user.id != self.data["account"]:
+            account = profile_access.account_for(self.rt, connection, member)
+            if (account != self.data["account"] or not isinstance(value, dict)
+                    or set(value) != {"minutes", "pin"}):
                 raise ValueError(profile_access.LOCKED)
             if not self.enabled or self.rt.closed:
                 raise ValueError("Schermtijd is niet ingeschakeld")
+            minutes = value["minutes"]
             if type(minutes) is not int or minutes not in MOVIE_MINUTES:
                 raise ValueError("Ongeldige schermtijd")
+            family = self.rt.families.get(account, {})
+            stored = profile_access.admin_pin(family, self.data.get("movie_admin", "self"))
+            if not stored:
+                raise ValueError("Kies een beheerder met een eigen pincode")
+            await profile_access.verify_pin(self.rt, stored, value["pin"])
+            # Existing installations may have reused an owner PIN as a TV code.
+            await profile_access.check_tv_collision(self.rt, account, value["pin"])
             self.require_tv()
             now = dt_util.now()
             if self.movie_until and self.movie_until > now.timestamp():
@@ -258,6 +288,39 @@ class ScreenTime:
             await self.tick(now)
             self.notify()
 
+    async def retire_code(self, account, member):
+        """Do not bring an old TV-only code back when profile data is cleared."""
+        row = self.data["people"].get(member, {})
+        if account == self.data["account"] and row.get("hash"):
+            data = {**self.data, "people": {**self.data["people"], member: {**row, "hash": None}}}
+            await self.store.async_save(data)
+            self.data = data
+
+    async def viewer(self, code, linked):
+        """Resolve the TV viewer without opening a profile or granting private access."""
+        family = self.rt.families.get(self.data["account"], {})
+        enrolled = family.get("private_pins", {})
+        legacy = None
+        found = None
+        for key, row in self.data["people"].items():
+            if linked and key != linked[1]:
+                continue
+            if key != "self" and key not in family.get("members", {}):
+                continue
+            if key in enrolled:
+                matched = await profile_access.matches_pin(enrolled[key], code)
+            elif row.get("hash") and len(code) <= 8:
+                if legacy is None:
+                    legacy = await asyncio.to_thread(profile_access.digest, code, self.data["salt"])
+                matched = hmac.compare_digest(row["hash"], legacy)
+            else:
+                continue
+            if matched:
+                if found is not None:
+                    return None  # Never charge an ambiguous pre-upgrade PIN.
+                found = key
+        return found
+
     async def command(self, action, code=None, *, linked=None):
         async with self.rt.lock:
             if not self.enabled or self.rt.closed:
@@ -269,16 +332,15 @@ class ScreenTime:
             if action == "lock":
                 await self.tick(now, force=True)
                 return self.view(now)
-            if action != "unlock" or not isinstance(code, str) or not re.fullmatch(r"[0-9]{4,8}",code):
+            if action != "unlock" or not isinstance(code, str) or not re.fullmatch(r"[0-9]{4,12}",code):
                 raise ValueError(INVALID)
             if self.retry > monotonic():
                 raise ValueError("Wacht even voor je opnieuw probeert")
             if self.member or self.movie_until:
                 raise ValueError("Er loopt al een kijksessie")
             self.require_tv()
-            hashed = await asyncio.to_thread(profile_access.digest,code,self.data["salt"])
-            member = next((k for k,v in self.data["people"].items() if v["hash"] and hmac.compare_digest(v["hash"],hashed)), None)
-            if not member or linked and member != linked[1]:
+            member = await self.viewer(code, linked)
+            if not member:
                 self.failures = min(9,self.failures+1)
                 self.retry = monotonic()+min(300,2**self.failures)
                 raise ValueError(INVALID)

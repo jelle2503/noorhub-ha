@@ -8,7 +8,7 @@ from uuid import UUID
 
 from homeassistant.helpers.storage import Store
 
-from .kids_catalog import load_quiz
+from .kids_catalog import load_edition, load_quiz
 
 BANDS = ("4-6", "7-9", "10-12", "13-16")
 TOPICS = ("letters", "samen", "sierah", "koran", "dua")
@@ -67,6 +67,8 @@ class KidsLibrary:
         self.lock = asyncio.Lock()
         self.profiles = {}
         self.lessons = []
+        self._editions = {}
+        self._edition_lock = asyncio.Lock()
         self.quiz = []
 
     async def load(self, *, include_lessons=False):
@@ -78,6 +80,17 @@ class KidsLibrary:
             self.quiz = []
             logging.getLogger(__name__).exception("Gezinsquiz niet geladen.")
         self.profiles = await self.store.async_load() or {}
+
+    async def edition(self, language):
+        if language == "nl":
+            return None
+        if not isinstance(language, str):
+            raise ValueError("Onbekende quiztaal.")
+        async with self._edition_lock:
+            if language not in self._editions:
+                edition = await self.hass.async_add_executor_job(load_edition, language, self.quiz)
+                self._editions[language] = edition
+        return self._editions[language]
 
     def quiz_for(self, user):
         if user.is_admin:

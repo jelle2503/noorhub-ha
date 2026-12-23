@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "1.0.0b1"
+VERSION = "1.0.2b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 ADHAN_SOURCE = "https://www.assabile.com/adhan-call-prayer"
@@ -70,7 +70,7 @@ MODULES = [
  (11,"Prayer Atmosphere","Huis & gezin","basis","Een geselecteerde lichtscene bij adhan"),
  (12,"Hifz Academy","Koran","basis","Luister, reciteer uit het hoofd en plan je volgende herhaling"),
  (30,"Gezinsquiz","Huis & gezin","basis","Speel alleen of samen met je gezin"),
- (13,"NoorHub Kids","Huis & gezin","basis","Arabische letters en eenvoudige lokale oefeningen"),
+ (13,"NoorHub Kids","Huis & gezin","basis","Arabisch leren met uitspraak en voortgang per profiel"),
  (14,"Jumu'ah Experience","Gebed","basis","Vrijdagtijd en link naar Koranrecitatie"),
  (15,"Sunnah Fasting Planner","Gebed","basis","Vastenindicaties voor witte dagen, maandag, donderdag, Arafah en Ashura"),
  (16,"Zakat Center","Huis & gezin","basis","Indicatieve 2,5%-berekening met eigen nisab"),
@@ -113,16 +113,20 @@ STANDARD_PALETTES = {
     "lavender": ("#66529b", "#ae94db", "#f5f1fb", "#fffcff", "#1e192c", "#2e2540"),
 }
 FREE_THEMES = tuple(STANDARD_PALETTES)
-PREMIUM_THEMES = ("ramadan", "makkah", "madinah")
+PREMIUM_THEMES = ("ramadan", "makkah", "madinah", "hijaz")
 THEME_PRESETS = FREE_THEMES + ("custom",) + PREMIUM_THEMES
 THEME_DEFAULT = {"preset":"emerald", "mode":"light", **dict(zip(THEME_FIELDS, STANDARD_PALETTES["emerald"]))}
 LANGUAGES = ("auto", "nl", "en", "ar", "fr", "de", "tr", "es", "id", "ur")
 CURRENCIES = ("EUR", "USD", "GBP", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK", "TRY", "SAR", "AED", "QAR", "KWD", "MAD", "DZD", "EGP", "IDR", "MYR", "PKR", "INR", "BDT", "ZAR")
 with (Path(__file__).parent / "frontend/wall-catalog.json").open(encoding="utf-8") as source:
-    WALL_MODULES = {kind: block["module"] for kind, block in json.load(source)["blocks"].items()}
+    _wall_catalog = json.load(source)
+    WALL_MODULES = {kind: block["module"] for kind, block in _wall_catalog["blocks"].items()}
+    WALL_PANORAMA = {"layout": "panorama", "theme": "inherit", "mode": "inherit",
+                     "widgets": _wall_catalog["panorama"]}
 DEFAULTS = {
  "suhoor_program":{}, "tahajjud_program":{}, "fast_alarm_program":{},
  "tahajjud_plan":{},
+ "wall_display": {}, "wall_share": False,
  "wall_layout":[{"kind":"clock","width":1,"height":1},{"kind":"next","width":2,"height":1},{"kind":"prayers","width":3,"height":1}],
  "sadaqah_projects": ["water","food","education","relief"],
  "language": "auto", "currency": "EUR",

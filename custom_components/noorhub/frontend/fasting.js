@@ -1,5 +1,5 @@
 // The views share the personal calendar and the existing profile alarm. No separate scheduler.
-import {calendarContext,calendarScope,dayEntries,fastBlocked,hijriLabel,shift,validDay} from './hijri-calendar.js';
+import {calendarContext,calendarScope,dayEntries,canSuggestFast,fastBlocked,hijriLabel,shift,validDay} from './hijri-calendar.js';
 
 const each=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
@@ -37,7 +37,7 @@ function palm(x,y,k,flip=false,detail=true){
    }):''
    return '<g transform="rotate('+a+')"><path d="M0 0Q'+.43*l+' -'+.63*l+' '+l+' -'+.52*l+'Q'+l*.32+' -'+.4*l+' 0 0" fill="currentColor"/>'+frond+'</g>'
  }).join('')
- return group(x,y,k,'<g transform="scale('+(flip?-1:1)+' 1)" fill="currentColor">'+stem+group(0,-95,1,fronds)+group(0,-88,.6,each(7,j=>'<ellipse cx="'+(j*2-6)+'" cy="'+(grain(j)*5)+'" rx="1.7" ry="3" fill="var(--gold)" opacity=".8"/>'))+'</g>')
+ return group(x,y,k,'<g transform="scale('+(flip?-1:1)+' 1)" fill="currentColor">'+stem+group(0,-95,1,detail?'<g class="sf-sway">'+fronds+'</g>':fronds)+group(0,-88,.6,each(7,j=>'<ellipse cx="'+(j*2-6)+'" cy="'+(grain(j)*5)+'" rx="1.7" ry="3" fill="var(--gold)" opacity=".8"/>'))+'</g>')
 }
 function dates(id){
  const cup='<g stroke="var(--star)" stroke-opacity=".85" stroke-width=".9"><path d="M-18-57L-14-1Q1 4 14-1L18-57" fill="var(--star)" fill-opacity=".09"/><ellipse cy="-57" rx="18" ry="3.7" fill="none"/><path d="M-16-40L-13-4Q0 1 13-4L16-40" fill="var(--haze)" fill-opacity=".7"/><ellipse cy="-40" rx="16" ry="3.2" fill="var(--star)" fill-opacity=".15"/><path d="M-14-52L-11-8M14-35L11-11" stroke-width="1.8"/><path d="M-8-35L-6-4M7-20L6-5" opacity=".48"/></g>'+star(16,-56,4)
@@ -55,7 +55,7 @@ function oasis(w,h){
  art+=each(13,j=>'<path d="M'+grain(88+j)*w+' '+(32+grain(56+j)*83)+'q'+(16+28*grain(j))+' -6 '+(46+77*grain(56+j))+' 0Z" fill="var(--star)" opacity=".18"/>')
  art+='<g>'+each(3,j=>'<path d="M0 '+base+' '+each(18,i=>'L'+i*w/16+' '+(base-((3-j)*13+grain(12+i+j*41)*25)*k))+'L'+w+' '+base+'Z" fill="var(--sky)" opacity="'+(.25+j*.15)+'"/>')+'</g>'
  art+=group(x,base,k,'<g fill="var(--sky)">'+tower(-65,0,.84)+tower(-17,0,.67)+dome(-42,0,.77)+dome(-15,0,.41)+dome(-81,0,.32)+'</g>')
- art+='<rect y="'+base+'" width="'+w+'" height="'+(h-base)+'" fill="url(#oWater)"/>'+each(89,j=>'<rect x="'+(x+(grain(j*3)-.5)*(j%3===0?102:w))+'" y="'+(base+2+grain(j+2)*52)+'" width="'+(1+grain(j+558)*29)+'" height="'+(.6+grain(j))+'" fill="var(--glow)" opacity="'+(.05+grain(4*j)*.46)+'"/>')
+ art+='<rect y="'+base+'" width="'+w+'" height="'+(h-base)+'" fill="url(#oWater)"/><g class="sf-ripples">'+each(89,j=>'<rect x="'+(x+(grain(j*3)-.5)*(j%3===0?102:w))+'" y="'+(base+2+grain(j+2)*52)+'" width="'+(1+grain(j+558)*29)+'" height="'+(.6+grain(j))+'" fill="var(--glow)" opacity="'+(.05+grain(4*j)*.46)+'"/>')+'</g>'
  art+='<g color="var(--sky)">'+each(10,j=>palm(x+(j-3)*20*k,base+2,k*(.16+grain(j)*.19),j%2,false))+'</g>'
  art+=group(w,base,1,'<path d="M0-12Q-60-8-92 9Q-57 15 0 17" fill="var(--shade)"/>')+'<g color="var(--shade)">'+palm(w-19,base+6,k*1.25,true)+palm(w-54*k,base+5,k*.79,false)+palm(x-145*k,base+8,k*1.21,true)+'</g>'
  art+='<path d="M0 '+(h-34)+'Q'+w*.6+' '+(h-22)+' '+w+' '+(h-52)+'V'+h+'H0Z" fill="var(--deep)"/><path d="M0 '+(h-17)+'Q'+w*.6+' '+(h-8)+' '+w+' '+(h-34)+'M0 '+(h-11)+'Q'+w*.6+' '+(h-2)+' '+w+' '+(h-28)+'" fill="none" opacity=".6" stroke="var(--gold)"/>'
@@ -148,6 +148,10 @@ export class FastingPlanner {
  --star:#fff8e9;container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
 }
 .sf-planner nh-fasting-art{display:block;position:absolute;inset:0;pointer-events:none;direction:ltr;overflow:hidden}
+.sf-sway{transform-origin:0 0;animation:var(--nh-card-animation,sf-breeze calc(3.5s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
+.sf-ripples{animation:var(--nh-card-animation,sf-ripple calc(2.8s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
+@keyframes sf-breeze{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+@keyframes sf-ripple{from{transform:translate(-5px,0);opacity:.49}to{transform:translate(6px,1.5px);opacity:var(--nh-fx-peak)}}
 .sf-planner nh-fasting-art svg{display:block}
 .sf-planner[dir=rtl] :is(.sf-hero,.sf-glass)>nh-fasting-art{transform:scaleX(-1)}
 .sf-planner :is(button,input){font:inherit;min-width:0;max-width:100%;margin:0}
@@ -301,14 +305,18 @@ export class FastingPlanner {
   const list=[];
   for(let i=0;i<64&&list.length<4;i++){
    const k=shift(c.today,i);
-   if(dayEntries(k,c).some(e=>e.fasting))list.push(k);
+   if(dayEntries(k,c).some(e=>e.fasting)&&canSuggestFast(k,c,this.p.data.personal))list.push(k);
   }
   return `<div class="sf-days">${list.map(k=>`<button type="button" class="sf-day" data-sf="choose" data-day="${k}" aria-current="${k===this.ui.key}">
     <b>${this.planned.has(k)?'<span data-mark>✓</span> ':''}${this.format(k)}</b>
     <small>${this.tag(c,k)||hijriLabel(c.date(k),this.p.locale).split(' ').slice(0,2).join(' ')}</small></button>`).join('')}</div>`;
  }
+ suggestedSeries(c,dates){
+  const valid=dates.filter(k=>this.checkDay(c,k));
+  return valid.filter(k=>canSuggestFast(k,c,this.p.data.personal,valid));
+ }
  addMany(c,dates,label){
-  const eligible=dates.filter(k=>this.checkDay(c,k)),pending=eligible.filter(k=>!this.planned.has(k));
+  const eligible=this.suggestedSeries(c,dates),pending=eligible.filter(k=>!this.planned.has(k));
   if(!eligible.length)return `<small>${this.t('niet beschikbaar')}</small>`;
   return `<button type="button" class="sf-cta" data-sf="many" data-days="${pending.join(',')}" ${pending.length?'':'disabled'}>${pending.length?this.t(label)+' · '+pending.length:'✓ '+this.t('Gepland')}</button>`;
  }
@@ -322,7 +330,7 @@ export class FastingPlanner {
   }).join('')+`<div class="sf-bar"><b>${this.t('Vier weken')}</b>${this.addMany(c,rows.flat(),'Samen plannen')}</div>`;
  }
  dateButton(c,day,white){
-  const h=c.date(day),on=this.planned.has(day),ok=this.checkDay(c,day);
+  const h=c.date(day),on=this.planned.has(day),ok=this.checkDay(c,day)&&canSuggestFast(day,c,this.p.data.personal);
   return `<button type="button" data-sf="${on?'agenda':'plan'}" data-day="${day}" class="${white?'sf-orb':'sf-day'}" aria-pressed="${on}" ${ok||on?'':'disabled'}
     aria-label="${this.format(day)} · ${on?this.t('Gepland'):ok?this.t('Dag plannen'):this.t('niet beschikbaar')}">
    ${white?`<small>${h.day} · ${this.format(day,{weekday:'short'})}</small><b>${this.format(day,{day:'numeric',month:'short'})}</b>`:
@@ -336,7 +344,7 @@ export class FastingPlanner {
    const h=c.date(cursor);
    if(!h)break;
    const start=shift(cursor,13-h.day),list=[start,shift(start,1),shift(start,2)];
-   if(list.some(k=>this.checkDay(c,k)))months.push(list);
+   if(this.suggestedSeries(c,list).length)months.push(list);
    // The 13th plus 18 days is always in the following month, even after a 30-day month.
    cursor=shift(start,18);
   }
@@ -385,7 +393,7 @@ export class FastingPlanner {
    const scheduled=this.alarms.has(k),planned=this.planned.has(k),{label,warning}=this.wake(c,k);
    const alarmLabel=scheduled?(warning?t('Wekdatum verwijderen'):label):t('Uit');
    const tag=this.tag(c,k);
-   const reminder=p.data.personal.fast_reminders?.includes(k);
+   const reminder=p.data.personal.fast_reminders?.includes(k)&&canSuggestFast(k,c,p.data.personal);
    const iftar=this.times(c,k).sunset;
    return `<div class="sf-entry" data-entry="${k}">
     ${this.stamp(k)}
@@ -432,7 +440,7 @@ export class FastingPlanner {
    let key=[...this.planned].find(k=>this.checkDay(c,k));
    if(!key)for(let i=0;i<64;i++){
     const day=shift(c.today,i);
-    if(dayEntries(day,c).some(e=>e.fasting)){key=day;break;}
+    if(dayEntries(day,c).some(e=>e.fasting)&&canSuggestFast(day,c,this.p.data.personal)){key=day;break;}
    }
    this.ui={id,key:key||c.today,tab:'',page:0,month:0};
   }
@@ -487,7 +495,7 @@ export class FastingPlanner {
    else return;
    return p.alarmChange('fast_alarm',{fast_alarm_dates:[...dates].sort()});
   }else if(sf==='many'){
-   const days=b.dataset.days.split(',').filter(k=>this.checkDay(c,k)&&!this.planned.has(k));
+   const days=this.suggestedSeries(c,b.dataset.days.split(',')).filter(k=>!this.planned.has(k));
    if(days.length)return p.change('fast_plan',{days,enabled:true});
    return;
   }else if(sf==='remove'||sf==='plan'){

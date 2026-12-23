@@ -23,20 +23,21 @@ ALARM_DEFAULTS = {"fast_alarm_program": {}, "fast_alarm_dates": [], "fast_alarm_
 # These belong to the installation. Keep one list of devices, one wizard and
 # one set of locally recorded audio files even when the dashboard changes.
 SHARED_MODULES = {17, 20, 25, 28}
-SHARED_SETTINGS = {"wall_layout", "wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_projects", "kahf_track"}
+SHARED_SETTINGS = {"wall_layout", "wall_display", "wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_projects", "kahf_track"}
 AVATAR_COUNT = 40
 MAX_PROFILES = 16
 MAX_NAME = 45
 
 
 def personal_key(key):
-    return key in VISUAL_OPTIONS or key in {"modules", "theme", "card_motion", "language", "currency",
+    return key in VISUAL_OPTIONS or key in {"modules", "theme", "wall_share", "card_motion", "language", "currency",
                    "iqama_visible", "verse_schedule"} or key.startswith(("suhoor_", "tahajjud_", "fast_alarm_"))
 
 
 def personal_setup(settings, saved):
     # Old snapshots included a copy of every house setting. Never restore that copy.
     result = {**settings, **{k: v for k, v in saved.items() if personal_key(k)}}
+    result["wall_share"] = saved.get("wall_share", False)
     # An older profile may have no preference yet. Do not copy the owner's choices.
     for key in VISUAL_OPTIONS:
         result[key] = saved.get(key, DEFAULTS[key])
@@ -64,6 +65,7 @@ def initialise(family, settings):
     for key in [BASE, *family.get("members", {})]:
         if key not in saved:
             saved[key] = setup(settings)
+            saved[key]["wall_share"] = False
             saved[key]["card_motion"] = DEFAULTS["card_motion"]
             saved[key]["verse_schedule"] = []
             if key != BASE:
@@ -129,12 +131,85 @@ def prayer_marks(value):
     return {kind: bool((value or {}).get(kind)) for kind in ("fard", "sunnah")}
 
 
+# Public statuses are deliberately independent of the private competition option.
+STATUSES = frozenset("""praying quran hifz dhikr dua dua_request fasting masjid jumua adhkar lesson iftar umrah hajj vacation
+    attention grateful happy celebrate quiet resting help hug
+    available together tea dinner helping cooking walk game
+    busy work study school away reading listening sleep""".split())
+
+
+def accrue_daily(family, today, passed):
+    """Apply elapsed prayer slots once. Completed days work after an offline interval."""
+    for member, start in list(family.get("relief", {}).items()):
+        first = date.fromisoformat(start)
+        count = (today - first).days
+        if not family.get("competition") or not family.get("women", {}).get(member):
+            family["relief"].pop(member)
+            family.get("drop_shares", {}).pop(member, None)
+            continue
+        for offset in range(min(count + 1, 7)):
+            slots = len(PRAYERS) if offset < count else passed
+            if slots:
+                stamp = (first + timedelta(days=offset)).isoformat()
+                days = family.setdefault("scores", {}).setdefault(member, {})
+                row = days.setdefault(stamp, {})
+                row["daily_credit"] = max(slots, row.get("daily_credit", 0))
+        if count >= 7:
+            family["relief"].pop(member)
+            family.get("drop_shares", {}).pop(member, None)
+
+
+def status_view(family, member, today):
+    statuses = {key: item["id"] for key, item in family.get("statuses", {}).items()
+                if item["day"] == today.isoformat() and item["id"] in STATUSES
+                and (key == BASE or key in family.get("members", {}))}
+    info = {"statuses": statuses}
+    if family.get("status_auto", {}).get(member):
+        info["status_auto"] = True
+    # Public data contains only consenting profile IDs, never the start or end date.
+    drops = [key for key, start in family.get("drop_shares", {}).items()
+             if family.get("competition") and family.get("women", {}).get(key)
+             and (key == BASE or key in family.get("members", {}))
+             and family.get("relief", {}).get(key) == start
+             and 0 <= (today - date.fromisoformat(start)).days < 7]
+    if drops:
+        info["shared_drops"] = drops
+    if family.get("women", {}).get(member):
+        info["woman"] = True
+        start = family.get("relief", {}).get(member)
+        if start:
+            day = (today - date.fromisoformat(start)).days + 1
+            if 1 <= day <= 7:
+                info["relief_day"] = day
+    return info
+
+
+def discreet_totals(summary, active):
+    """Expose the same combined category for everyone else's daily points."""
+    for member, periods in summary["standings"].items():
+        for row in periods.values():
+            if member == active and "daily_credit" not in row:
+                continue
+            total = sum(row.pop(key, 0) for key in ("fard", "sunnah", "prayer_bonus", "daily_credit"))
+            if total:
+                row["day_points"] = total
+    for row in summary.get("score_history", {}).values():
+        if "daily_credit" in row:
+            row["day_points"] = sum(row.pop(k, 0) for k in ("fard", "sunnah", "prayer_bonus", "daily_credit"))
+    for members in summary["family_activity"].values():
+        for row in members.values():
+            row["activities"] = ["day_points" if key == "prayer" else key for key in row["activities"]]
+    return summary
+
+
 def daily_breakdown(days, stamp):
     events = days[stamp]
     result = {}
     for key, value in events.items():
+        if key == "daily_credit":
+            continue
         if key == "media_seconds":
-            result[key] = min(2, value // 900) / 4
+            result[key] = (value // 900) / 4
         elif key in PRAYERS:
             if isinstance(value, dict):
                 for kind, checked in prayer_marks(value).items():
@@ -149,6 +224,15 @@ def daily_breakdown(days, stamp):
         marks = [prayer_marks(events.get(name)) for name in PRAYERS]
         if all(any(row.values()) for row in marks):
             result["prayer_bonus"] = 2 + 3 * all(row["fard"] for row in marks)
+    if cover := events.get("daily_credit"):
+        # Never change a real prayer mark. Add only the missing part of the five
+        # Fard points and the normal full-day bonus, not a second daily bonus.
+        marks = [prayer_marks(events.get(name)) for name in PRAYERS]
+        missing = sum(not row["fard"] for row in marks[:cover])
+        bonus = 5 if all(row["fard"] for row in marks[cover:]) else 0
+        extra = missing + max(0, bonus - result.get("prayer_bonus", 0))
+        if extra:
+            result["daily_credit"] = extra
     day = date.fromisoformat(stamp)
     if "fast" in events and day.weekday() in (0, 3):
         result["fast_bonus"] = 2
@@ -238,7 +322,7 @@ def competition_summary(family, today, active):
         for stamp, awards in details.items():
             if stamp >= cutoff:
                 picks = [key for key in HIGHLIGHTS if key in awards]
-                if {"fard", "sunnah", "tahajjud"} & awards.keys():
+                if {"fard", "sunnah", "tahajjud", "daily_credit"} & awards.keys():
                     picks.append("prayer")
                 if {"fast", "ramadan"} & awards.keys():
                     picks.append("fasting")
@@ -347,6 +431,62 @@ def add_member(family, name, icon=None):
 
 
 def update(family, member, action, value, today, active):
+    if action == "family_status":
+        if (not isinstance(value, dict) or set(value) != {"day", "id"} or value["day"] != today.isoformat()
+                or not isinstance(value["id"], str) or value["id"] not in ("", "auto") and value["id"] not in STATUSES):
+            raise ValueError("Ongeldige status")
+        statuses = family.setdefault("statuses", {})
+        if value["id"] == "auto":
+            family.setdefault("status_auto", {})[member] = True
+        elif not value["id"]:
+            family.get("status_auto", {}).pop(member, None)
+        if value["id"] in STATUSES:
+            statuses[member] = value.copy()
+        else:
+            statuses.pop(member, None)
+        return
+    if action == "family_woman":
+        if (not isinstance(value, dict) or set(value) != {"member", "enabled"} or type(value["enabled"]) is not bool
+                or not isinstance(value["member"], str) or value["member"] not in {BASE, *family.get("members", {})}):
+            raise ValueError("Onbekend gezinsprofiel")
+        target = value["member"]
+        if value["enabled"]:
+            family.setdefault("women", {})[target] = True
+        else:
+            family.get("women", {}).pop(target, None)
+            family.get("relief", {}).pop(target, None)
+            family.get("drop_shares", {}).pop(target, None)
+        return
+    if action == "family_share_drop":
+        start = family.get("relief", {}).get(member)
+        if (not start or not family.get("competition") or not family.get("women", {}).get(member)
+                or not isinstance(value, dict) or set(value) != {"enabled", "day", "period_day", "round"}
+                or type(value["enabled"]) is not bool or value["day"] != today.isoformat()
+                or type(value["round"]) is not int or value["round"] != family.get("competition_round", 0)
+                or type(value["period_day"]) is not int
+                or not 1 <= value["period_day"] == (today - date.fromisoformat(start)).days + 1 <= 7):
+            raise ValueError("Ongeldige registratie")
+        if value["enabled"]:
+            family.setdefault("drop_shares", {})[member] = start
+        else:
+            family.get("drop_shares", {}).pop(member, None)
+        return
+    if action == "family_relief":
+        if (not family.get("women", {}).get(member) or not active(25) or not family.get("competition")
+                or not family.get("members") or not isinstance(value, dict) or set(value) != {"day", "enabled", "round"}
+                or value["day"] != today.isoformat() or type(value["enabled"]) is not bool
+                or type(value["round"]) is not int or value["round"] != family.get("competition_round", 0)):
+            raise ValueError("Ongeldige registratie")
+        periods = family.setdefault("relief", {})
+        if value["enabled"]:
+            # A double tap, reconnect or retry must never extend the seven-day window.
+            if member not in periods:
+                family.get("drop_shares", {}).pop(member, None)
+                periods[member] = today.isoformat()
+        else:
+            periods.pop(member, None)
+            family.get("drop_shares", {}).pop(member, None)
+        return
     new_icon = None
     if action == "family_add" and isinstance(value, dict):
         if set(value) != {"name", "icon"}:
@@ -377,6 +517,9 @@ def update(family, member, action, value, today, active):
         if type(value) is not bool or (value and (not family.get("members") or not active(25))):
             raise ValueError("Activeer de module en maak minstens twee profielen")
         family["competition"]=value
+        if not value:
+            family.pop("relief", None)
+            family.pop("drop_shares", None)
         if value:
             # Existing profiles keep their own devices and modules, plus the shared board.
             for profile in family.get("setups", {}).values():
@@ -389,7 +532,7 @@ def update(family, member, action, value, today, active):
             raise ValueError("Bevestiging nodig")
         if type(value["round"]) is not int or value["round"] != family.get("competition_round", 0):
             raise ValueError("De gezinscompetitie is opnieuw gestart. Vernieuw het scherm.")
-        for key in ("scores", "automatic_scores", "quiz_days"):
+        for key in ("scores", "automatic_scores", "quiz_days", "relief", "drop_shares"):
             family.pop(key, None)
         # Keep quiz_rounds so a retry cannot re-award points after the reset.
         family["competition_round"] = value["round"] + 1
@@ -419,7 +562,8 @@ def update(family, member, action, value, today, active):
         events=scores.setdefault(stamp,{})
         if event in MEDIA_EVENTS:
             seconds = value.get("seconds")
-            if not enabled or type(seconds) is not int or not 1 <= seconds <= 1800:
+            # Cumulative playback in one local date, including the repeated DST hour.
+            if not enabled or type(seconds) is not int or not 1 <= seconds <= 25 * 3600:
                 raise ValueError("Ongeldige afspeelduur")
             if not MEDIA_EVENTS.intersection(events):
                 events["media_seconds"] = max(events.get("media_seconds", 0), seconds)

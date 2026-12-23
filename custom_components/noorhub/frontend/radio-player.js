@@ -64,24 +64,15 @@ function radioSky(station){
  skyline(station===2?171:184,city)+motifs+skyline(station===2?184:200,front)+
  (station===2?'<path d="M0 178H400V216H0Z" fill="'+front+'"/>'+repeat(65,i=>'<path d="M'+(26+i*47%344)+' '+(179+i*11%37)+'h'+(3+i%19)+'" stroke="'+(i%3?'#98b7e5':'#e5c27e')+'" opacity=".35"/>'):repeat(46,i=>dot((8+i*73)%400,192+(i*11)%23,.8+(i%3)*.3,'#f9d793',i%3?.48:.8)))+'</svg>';
 }
-// Decorative amplitude, with the played portion based on Assabile's live schedule.
-function signal(station){
-  return repeat(56,i=>{
-    const seed=station+1;
-    const envelope=.32+.68*Math.sin(i*.26+seed)**2;
-    const height=9+Math.round(78*envelope*(.2+.8*Math.abs(Math.sin(i*17.53+seed*1.57))));
-    return `<i style="height:${height}%;animation-delay:-${i*379%1130}ms"></i>`;
-  });
-}
 function displayProgress(slot,track,now){
-  const fraction=track?(now-track.start)/(track.end-track.start):0;
+  const fraction=track?Math.max(0,Math.min(1,(now-track.start)/(track.end-track.start))):0;
   by(slot,'progress').value=fraction;
-  const wave=by(slot,'wave');
-  if(!wave)return;
-  const played=Math.round(fraction*wave.childElementCount);
+  const wave=slot.querySelector('.signal');
+  wave.style.setProperty('--at',(fraction*100).toFixed(2)+'%');
+  const bars=wave.querySelectorAll('i'),played=Math.round(fraction*bars.length);
   if(wave.dataset.played===String(played))return;
   wave.dataset.played=played;
-  Array.from(wave.children).forEach((bar,i)=>bar.classList.toggle('elapsed',i<played));
+  bars.forEach((bar,i)=>bar.classList.toggle('elapsed',i<played));
 }
 function displayVolume(root,level){
   const percent=level==null?0:Math.round(level*100);
@@ -112,6 +103,11 @@ export class RadioPlayer {
       if(this.playing&&this.panel.isConnected&&this.panel.data)this.tick();
     };
   }
+  transport(key,windows){
+    const button=`<button type="button" data-radio-toggle disabled aria-label="${this.t('Luister live')} · ${stations[key]}">${icon('wait')}</button>`;
+    const progress=`<progress data-radio-progress max="1" value="0" aria-label="${stations[key]}"></progress>`;
+    return this.panel.audioPlayer.strip(button,progress,windows?'data-radio-wave':'');
+  }
   windowsMarkup(){
     return `<div class="radio-dial">${channels.map((key,i)=>`<article data-radio-station="${key}" aria-label="${stations[key]}">
         <div class="radio-window">
@@ -119,14 +115,10 @@ export class RadioPlayer {
           <small data-radio-status></small><span aria-hidden="true">0${i+1}</span>
         </div>
         <div class="radio-now">
-          <button type="button" data-radio-toggle disabled aria-label="${this.t('Luister live')} · ${stations[key]}">${icon('wait')}</button>
           <strong class="radio-band" dir="ltr">${stations[key]}${key==='all'?' · Hafs':''}</strong>
           <bdi data-radio-title></bdi><bdi data-radio-voice></bdi>
         </div>
-        <div class="radio-signal">
-          <div data-radio-wave aria-hidden="true">${signal(i)}</div>
-          <progress data-radio-progress max="1" value="0" aria-label="${stations[key]}"></progress>
-        </div>
+        <div class="radio-signal">${this.transport(key,true)}</div>
         <small data-radio-next hidden>${this.t('Hierna')}</small>
         <ol data-radio-list></ol>
       </article>`).join('')}</div>`;
@@ -136,9 +128,8 @@ export class RadioPlayer {
         <div class="classic-band"><strong>${stations[key]}${key==='all'?' · Hafs':''}</strong><span aria-hidden="true">0${channels.indexOf(key)+1}</span></div>
         <div class="classic-now">
           <small data-radio-status></small><bdi data-radio-title></bdi><bdi data-radio-voice></bdi>
-          <progress data-radio-progress max="1" value="0" aria-label="${stations[key]}"></progress>
         </div>
-        <button type="button" class="btn" data-radio-toggle disabled></button>
+        ${this.transport(key,false)}
         <small data-radio-next>${this.t('Hierna')}</small>
         <ol data-radio-list></ol>
       </article>`).join('')}</div>`;
@@ -158,9 +149,8 @@ export class RadioPlayer {
       by(slot,'status').textContent=this.t('Voorbeeld');
       by(slot,'title').textContent=title;
       by(slot,'voice').textContent=voice;
-      if(windows)by(slot,'toggle').innerHTML=icon('play');
-      else{
-        by(slot,'toggle').textContent=this.t('Luister live');
+      by(slot,'toggle').innerHTML=this.panel.audioPlayer.icon('play');
+      if(!windows){
         by(slot,'next').hidden=true;
         by(slot,'list').remove();
       }
@@ -226,7 +216,7 @@ export class RadioPlayer {
         if(['unauthorized','invalid_auth','access','invalid_profile'].includes(error?.code)){
           this.guide.delete(key);
           if(this.playing===key)this.cancel();
-        }else if(this.playing===key&&!this.device&&!this.offline&&!this.current(key).track){
+        }else if(this.playing===key&&!this.offline&&!this.current(key).track){
           this.guideFailures=Math.min(audioDelays.length+1,this.guideFailures+1);
         }
       }
@@ -253,7 +243,6 @@ export class RadioPlayer {
     const rows=this.speakers(),select=by(root,'device');
     const options=JSON.stringify(rows.map(r=>[r.id,r.name]));
     if(this.device&&!rows.some(r=>r.id===this.device)){
-      this.cancel();
       this.device='';
       this.note=this.t('Speaker niet beschikbaar');
     }
@@ -268,7 +257,7 @@ export class RadioPlayer {
       symbol.dataset.icon=name;
       symbol.innerHTML=icon(name);
     }
-    select.disabled=!!this.playing||!!this.stopping;
+    select.disabled=!!this.stopping;
     select.onchange=()=>{this.device=select.value;this.note='';this.tick();};
     const volume=by(root,'volume');
     const id=this.device;
@@ -301,7 +290,6 @@ export class RadioPlayer {
     if(!root){
       const key=this.playing;
       if(!key)return;
-      if(this.device&&!this.speakers().some(r=>r.id===this.device)){this.cancel();return;}
       if(Date.now()>=(this.retry.get(key)||0)&&!this.pending.has(key))this.load(key);
       const current=this.current(key);
       if(mini){
@@ -314,10 +302,11 @@ export class RadioPlayer {
       return;
     }
     this.updateDevices(root);
+    const remote=this.device&&this.panel.data.listening?.find(r=>r.own&&r.route==='radio'&&r.speaker===this.device);
     for(const key of channels){
       const {track,now,next}=this.current(key);
       const slot=root.querySelector('[data-radio-station="'+key+'"]');
-      const active=this.playing===key;
+      const active=this.device?remote?.station===key:this.playing===key;
       if(Date.now()>=(this.retry.get(key)||0)&&!this.pending.has(key))this.load(key);
       const waiting=this.pending.has(key);
       const button=by(slot,'toggle');
@@ -326,10 +315,11 @@ export class RadioPlayer {
       button.disabled=!!this.stopping||control==='wait';
       if(button.dataset.transport!==control){
         button.dataset.transport=control;
-        if(!button.classList.contains('btn'))button.innerHTML=icon(control);
+        button.innerHTML=['play','stop'].includes(control)?this.panel.audioPlayer.icon(control):icon(control);
       }
-      button.onclick=()=>active?this.stop():track?this.play(key):this.load(key);
-      const paused=this.adhanStation===key;
+      button.onclick=()=>this.device&&(active||track)?this.remote(key,active&&remote):
+        active?this.stop():track?this.play(key):this.load(key);
+      const paused=this.device?active&&remote.state==='paused':this.adhanStation===key||this.playing===key&&this.manualPause;
       const stamp=JSON.stringify([track?.start,track?.title,track?.voice,next?.map(r=>[r.start,r.title,r.voice]),active,paused,waiting,this.panel.locale,this.panel.data.timezone]);
       if(slot.dataset.stamp!==stamp){
         slot.dataset.stamp=stamp;
@@ -337,7 +327,6 @@ export class RadioPlayer {
         slot.classList.toggle('has-guide',!!track);
         by(slot,'status').textContent=paused?this.t('Gepauzeerd'):status;
         button.title=active?this.t('Stop'):track?this.t('Luister live'):waiting?'…':this.t('Opnieuw proberen');
-        if(button.classList.contains('btn'))button.textContent=button.title;
         button.setAttribute('aria-label',button.title+' · '+stations[key]);
         by(slot,'title').textContent=track?.title||'';
         by(slot,'voice').textContent=track?.voice||'';
@@ -354,17 +343,18 @@ export class RadioPlayer {
         }));
       }
       displayProgress(slot,track,now);
-      if(active)this.synchronize(key,{track,now});
+      this.panel.audioPlayer.meter(slot.querySelector('.nh-strip'),active&&!this.device?this.audio:null,!!(active&&!paused&&track&&!this.audioRetry&&!this.launching));
+      if(this.playing===key)this.synchronize(key,{track,now});
     }
     by(root,'message').textContent=this.adhanStation?this.t('Gepauzeerd voor de adhan. Het afspelen gaat automatisch verder.'):this.note||'';
   }
   synchronize(key,{track,now}){
     if(this.launching||this.adhanStation||this.audioRetry)return;
-    if(this.device&&this.offline)return;
+    if(this.manualPause)return;
     if(!track){
       // A late background tick may arrive beyond the end of the cached guide.
       // Keep local listening intent while fetching the next live position.
-      if(this.audio&&!this.device){
+      if(this.audio){
         if(this.offline){
           this.guideFailures=0;
           this.retry.delete(key);
@@ -389,28 +379,12 @@ export class RadioPlayer {
     clearTimeout(this.guideTimer);
     this.guideTimer=null;
     this.guideFailures=0;
-    if(this.device){
-      const state=this.panel._hass?.states?.[this.device];
-      // An idle group just before the scheduled transition may have reached
-      // the end of its file. A stop earlier in the programme ends the session.
-      const ended=state?.state==='idle'&&now>=this.end-2000;
-      if(!this.ownsOutput()||(!ended&&state?.state!=='playing'&&state?.state!=='buffering')){
-        this.cancel();return;
-      }
-    }
     if(this.start!==track.start){this.play(key);return;}
     if(this.audio?.readyState>=2&&!this.audio.paused&&!this.audio.seeking&&
        this.audio.currentTime!==this.lastSeek&&Math.abs(this.audio.currentTime-(now-track.start)/1000)>4){
       this.audio.currentTime=(now-track.start)/1000;
       this.lastSeek=this.audio.currentTime;
     }
-  }
-  ownsOutput(){
-    const state=this.panel._hass?.states?.[this.device];
-    if(!state)return false;
-    const url=state.attributes?.media_content_id;
-    if(url&&url!==this.source)return false;
-    return !['off','unavailable','paused'].includes(state.state);
   }
   rejoin(key){
     if(!channels.includes(key)||this.playing||this.device)return;
@@ -422,7 +396,7 @@ export class RadioPlayer {
     this.tick();
   }
   pauseForAdhan(){
-    if(this.device||!this.playing||!this.audio||
+    if(!this.playing||!this.audio||
        (this.audio.paused&&this.start!=null&&!this.audioRetry&&!this.launching))return;
     this.adhanStation=this.playing;
     clearTimeout(this.audioRetry);
@@ -433,7 +407,7 @@ export class RadioPlayer {
     this.tick();
   }
   resumeAfterAdhan(){
-    if(!this.adhanStation||this.device||this.adhanStation!==this.playing)return;
+    if(!this.adhanStation||this.adhanStation!==this.playing)return;
     this.adhanStation=null;
     // Rejoin the current programme, even when the previous track has ended.
     this.start=null;
@@ -441,6 +415,7 @@ export class RadioPlayer {
     this.tick();
   }
   cancel(keepPlayer=false){
+    this.manualPause=false;
     this.adhanStation=null;
     this.sequence++;
     clearInterval(this.watch);
@@ -466,29 +441,31 @@ export class RadioPlayer {
       this.audio=null;
     }
   }
-  async stop(){
-    const target=this.playing&&this.device&&this.ownsOutput()?this.device:'';
-    this.cancel();
-    if(target){
-      this.stopping=true;
-      try{await this.panel._hass.callService('media_player','media_stop',{},{entity_id:target});}
-      catch{this.note=this.t('Controleer de speaker.');}
-      finally{this.stopping=false;}
+  async remote(key,active){
+    const target=this.device;
+    if(this.stopping||!target)return;
+    if(!active&&(this.offline||!this.speakers().some(r=>r.id===target)||
+        !(this.panel._hass.states[target]?.attributes?.supported_features&2))){
+      this.note=this.t('Deze speaker kan niet live instappen. Kies een andere uitgang.');
+      this.tick();return;
     }
+    this.stopping=true;this.note='';this.tick();
+    try{
+      if(active)await this.panel.listening.remote(active,'stop');
+      else await this.panel.listening.send('radio_play',{station:key,speaker:target});
+    }catch(error){this.note=this.panel.listening.message(error);}
+    finally{this.stopping=false;if(this.panel.data)this.tick();}
+  }
+  async stop(){
+    this.cancel();
     if(this.panel.isConnected&&this.panel.data)this.tick();
   }
   async play(key,attempt=0){
     const {track,now}=this.current(key);
     if(!track||this.stopping||!this.panel.enabled(26))return;
-    const target=this.device;
-    if(!target&&this.panel.adhanPause?.active)return;
-    const hass=this.panel._hass;
-    if(target&&(this.offline||!this.speakers().some(r=>r.id===target)||!(hass.states[target]?.attributes?.supported_features&2))){
-      this.note=this.t('Deze speaker kan niet live instappen. Kies een andere uitgang.');
-      this.tick();return;
-    }
-    // Retain the element started by the listener across programme transitions.
-    const reuse=!target&&this.playing===key&&!!this.audio;
+    if(this.panel.adhanPause?.active)return;
+    // Keep browser playback independent of the currently selected speaker.
+    const reuse=this.playing===key&&!!this.audio;
     this.cancel(reuse);
     const sequence=this.sequence;
     this.playing=key;
@@ -499,91 +476,74 @@ export class RadioPlayer {
     this.note='';
     this.tick();
     try{
-      if(target){
-        await hass.callService('media_player','play_media',{media_content_id:track.url,media_content_type:'music'},{entity_id:target});
-        if(sequence!==this.sequence)return;
-        // Seek only when the chosen speaker confirms the expected item.
-        for(let i=0;i<30;i++){
-          const state=this.panel._hass.states[target];
-          if(sequence!==this.sequence)return;
-          if(state?.state==='playing'&&this.ownsOutput())break;
-          await new Promise(resolve=>setTimeout(resolve,200));
-        }
-        if(sequence!==this.sequence)return;
-        if(!this.ownsOutput()||this.panel._hass.states[target]?.state!=='playing')throw Error();
+      const audio=this.audio??=new Audio();
+      document.addEventListener('visibilitychange',this.resume);
+      window.addEventListener('pageshow',this.resume);
+      window.addEventListener('online',this.resume);
+      // Browser media events keep the programme moving even if the dashboard
+      // timer is throttled. Never restart after a stop or a station change.
+      const advance=()=>{
+        if(sequence!==this.sequence||this.launching||!this.panel.isConnected||!this.panel.data)return;
         const live=this.current(key);
-        if(live.track?.start===track.start)
-          await hass.callService('media_player','media_seek',{seek_position:(live.now-track.start)/1000},{entity_id:target});
-      }else{
-        const audio=this.audio??=new Audio();
-        document.addEventListener('visibilitychange',this.resume);
-        window.addEventListener('pageshow',this.resume);
-        window.addEventListener('online',this.resume);
-        // Browser media events keep the programme moving even if the dashboard
-        // timer is throttled. Never restart after a stop or a station change.
-        const advance=()=>{
-          if(sequence!==this.sequence||this.launching||!this.panel.isConnected||!this.panel.data)return;
-          const live=this.current(key);
-          if(live.track?.start!==track.start){
-            this.tick();
-          }else if(audio.ended){
-            // A file can be a little shorter than its scheduled slot.
-            clearTimeout(this.endTimer);
-            this.endTimer=setTimeout(advance,Math.max(1,live.track.end-live.now));
-          }
-        };
-        audio.ontimeupdate=audio.onended=advance;
-        audio.volume=this.level;
-        audio.preload='auto';
-        audio.src=track.url;
-        audio.currentTime=(now-track.start)/1000;
-        const fail=()=>{
-          if(sequence!==this.sequence||this.adhanStation||this.audioRetry)return;
-          clearInterval(this.watch);
-          this.note=this.t('Uitzending opnieuw verbinden…');
-          const retry=()=>{
-            if(sequence!==this.sequence||this.adhanStation||!this.panel.isConnected)return;
-            if(navigator.onLine===false){this.audioRetry=setTimeout(retry,3000);return;}
-            this.audioRetry=null;
-            this.launching=false;
-            const live=this.current(key);
-            if(!live.track){this.start=null;this.tick();return;}
-            this.play(key,live.track.start===track.start?Math.min(attempt+1,audioDelays.length):0);
-          };
-          this.audioRetry=setTimeout(retry,audioDelays[attempt]??60000);
-          audio.pause();
+        if(live.track?.start!==track.start){
           this.tick();
-        };
-        audio.onerror=fail;
-        // A pending play() and a silent stall can both lack an error event.
-        // A seek performed by synchronize() is not progress from the source.
-        let position=audio.currentTime,progress=Date.now(),started=progress;
-        this.watch=setInterval(()=>{
-          if(sequence!==this.sequence||this.adhanStation||audio.ended)return;
-          if(!this.launching&&(audio.paused||!this.current(key).track))return;
-          if(!this.launching&&!audio.seeking&&audio.currentTime!==position&&audio.currentTime!==this.lastSeek){
-            position=audio.currentTime;
-            progress=Date.now();
-            if(progress-started>=30000)attempt=0;
-          }else if(Date.now()-progress>=20000)fail();
-        },5000);
-        audio.onloadedmetadata=()=>{
-          if(sequence!==this.sequence)return;
-          const live=this.current(key);
-          if(live.track?.start===track.start)audio.currentTime=(live.now-track.start)/1000;
-        };
-        try{await audio.play();}
-        catch(error){
-          if(sequence!==this.sequence||this.adhanStation||this.audioRetry)return;
-          if(error.name==='NotAllowedError'||error.name==='NotSupportedError')throw error;
-          fail();return;
+        }else if(audio.ended){
+          // A file can be a little shorter than its scheduled slot.
+          clearTimeout(this.endTimer);
+          this.endTimer=setTimeout(advance,Math.max(1,live.track.end-live.now));
         }
-        if(sequence!==this.sequence||this.audioRetry)return;
-        if(this.panel.adhanPause?.active){this.pauseForAdhan();return;}
-        this.panel.trackListening?.(audio,'radio');
+      };
+      audio.ontimeupdate=audio.onended=advance;
+      audio.volume=this.level;
+      audio.preload='auto';
+      audio.src=track.url;
+      audio.currentTime=(now-track.start)/1000;
+      const fail=()=>{
+        if(sequence!==this.sequence||this.adhanStation||this.audioRetry)return;
+        clearInterval(this.watch);
+        this.note=this.t('Uitzending opnieuw verbinden…');
+        const retry=()=>{
+          if(sequence!==this.sequence||this.adhanStation||!this.panel.isConnected)return;
+          if(navigator.onLine===false){this.audioRetry=setTimeout(retry,3000);return;}
+          this.audioRetry=null;
+          this.launching=false;
+          const live=this.current(key);
+          if(!live.track){this.start=null;this.tick();return;}
+          this.play(key,live.track.start===track.start?Math.min(attempt+1,audioDelays.length):0);
+        };
+        this.audioRetry=setTimeout(retry,audioDelays[attempt]??60000);
+        audio.pause();
+        this.tick();
+      };
+      audio.onerror=fail;
+      // A pending play() and a silent stall can both lack an error event.
+      // A seek performed by synchronize() is not progress from the source.
+      let position=audio.currentTime,progress=Date.now(),started=progress;
+      this.watch=setInterval(()=>{
+        if(sequence!==this.sequence||this.adhanStation||audio.ended)return;
+        if(!this.launching&&(audio.paused||!this.current(key).track))return;
+        if(!this.launching&&!audio.seeking&&audio.currentTime!==position&&audio.currentTime!==this.lastSeek){
+          position=audio.currentTime;
+          progress=Date.now();
+          if(progress-started>=30000)attempt=0;
+        }else if(Date.now()-progress>=20000)fail();
+      },5000);
+      audio.onloadedmetadata=()=>{
+        if(sequence!==this.sequence)return;
+        const live=this.current(key);
+        if(live.track?.start===track.start)audio.currentTime=(live.now-track.start)/1000;
+      };
+      try{await audio.play();}
+      catch(error){
+        if(sequence!==this.sequence||this.adhanStation||this.audioRetry)return;
+        if(error.name==='NotAllowedError'||error.name==='NotSupportedError')throw error;
+        fail();return;
       }
+      if(sequence!==this.sequence||this.audioRetry)return;
+      if(this.panel.adhanPause?.active){this.pauseForAdhan();return;}
+      this.panel.trackListening?.(audio,'radio');
     }catch{
-      if(sequence===this.sequence&&!this.adhanStation){this.note=this.t(target?'Controleer de speaker.':'Audio niet beschikbaar');await this.stop();}
+      if(sequence===this.sequence&&!this.adhanStation){this.note=this.t('Audio niet beschikbaar');await this.stop();}
     }finally{
       if(sequence===this.sequence){this.launching=false;this.tick();}
     }

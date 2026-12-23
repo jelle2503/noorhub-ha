@@ -16,8 +16,10 @@ MAX_IDLE = 30 * 60
 
 
 def _text(value):
-    text = unicodedata.normalize("NFD", value.lower())
-    words = re.sub("[^a-z0-9]+", " ", re.sub("[\u0300-\u036f]", "", text)).strip()
+    text = unicodedata.normalize("NFKD", value.lower())
+    text = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text
+                   if not unicodedata.category(c).startswith("M") and c != "ـ")
+    words = re.sub(r"[\W_]+", " ", text).strip()
     return re.sub("^(de|het|een) ", "", words)
 
 
@@ -25,10 +27,15 @@ def _answers(row):
     return row["answer"] if row["kind"] == "many" else [row["answer"]]
 
 
-def _correct(row, options, submitted):
+def _local(row, edition):
+    return edition["by_id"][row["id"]] if edition else row
+
+
+def _correct(row, options, submitted, edition=None):
     if row["kind"] == "word":
         if not isinstance(submitted, str) or len(submitted) > 160 or not _text(submitted):
             raise ValueError("Vul je antwoord in.")
+        row = _local(row, edition)
         return _text(submitted) in {_text(x) for x in [row["answer"], *row.get("accept", [])]}
     if (not isinstance(submitted, list) or len(submitted) != len(_answers(row))
             or any(type(i) is not int or not 0 <= i < len(options) for i in submitted)
@@ -136,7 +143,7 @@ class Round:
         self.results.extend(self.answers.get(player, 0) for player in self.players)
         self.phase = "reveal"
 
-    def update(self, member, op, data):
+    def update(self, member, op, data, edition=None):
         if member == self.host:
             self.last_host = monotonic()
         if op == "join" and self.phase == "lobby":
@@ -156,7 +163,7 @@ class Round:
             if member in self.answers:
                 return
             # Keep points only. No submitted words or choices are stored or broadcast.
-            right = _correct(self.deck[self.index], self.options, data.get("answer"))
+            right = _correct(self.deck[self.index], self.options, data.get("answer"), edition)
             self.answers[member] = 2 if right else 0
             if len(self.answers) == len(self.players):
                 self.reveal()
@@ -173,7 +180,7 @@ class Round:
             raise ValueError("Deze stap is niet meer beschikbaar.")
         self.notify()
 
-    def view(self, member, family):
+    def view(self, member, family, edition=None):
         names = {"self": family.get("name", "Hoofdprofiel"), **family.get("members", {})}
         avatars = household.avatars(family)
         joined = member in self.players
@@ -188,9 +195,18 @@ class Round:
                  answered=key in self.answers, score=sum(self.results[i::len(self.players)]))
             for i, key in enumerate(self.players)]
         if self.phase in ("question", "reveal"):
-            row = self.deck[self.index]
-            question = {k: row[k] for k in ("kind", "prompt", "topic", "ref", "level")}
-            question["options"] = self.options
+            original = self.deck[self.index]
+            row = _local(original, edition)
+            question = {k: row[k] for k in ("id", "kind", "prompt", "topic", "ref", "level")}
+            # Send the same shuffled positions without revealing the correct slot.
+            if edition and row["kind"] == "truth":
+                question["options"] = [edition["ui"][s] for s in self.options]
+            elif edition and self.options:
+                slots = _answers(original) + original["others"]
+                labels = _answers(row) + row["others"]
+                question["options"] = [labels[slots.index(s)] for s in self.options]
+            else:
+                question["options"] = self.options
             if row.get("cite"):
                 question["cite"] = row["cite"]
             info["question"] = question
@@ -200,10 +216,10 @@ class Round:
                 if (self.index+1) % 5 == 0 or self.index+1 == len(self.deck):
                     previous = max(0, min(self.index-1, self.index//5*5))
                     if self.index//5 < len(self.discussions):
-                        info["discussion"] = {k: self.discussions[self.index//5][k] for k in
-                                              ("kind", "prompt", "answer", "ref", "why", "topic")}
-                    info["recall"] = {k: self.deck[previous].get(k) for k in
-                                      ("kind", "prompt", "answer", "ref", "why", "cite", "level", "evidence")}
+                        info["discussion"] = {k: _local(self.discussions[self.index//5], edition)[k] for k in
+                                              ("id", "kind", "prompt", "answer", "ref", "why", "topic")}
+                    info["recall"] = {k: _local(self.deck[previous], edition).get(k) for k in
+                                      ("id", "kind", "prompt", "answer", "ref", "why", "cite", "level", "evidence")}
         if self.phase == "finished":
             offset = self.players.index(member)
             info["practice"] = [q["id"] for i, q in enumerate(self.deck)
@@ -254,6 +270,8 @@ async def request(rt, connection, data):
         if _identity(rt, connection, member) != account:
             raise PermissionError
         return result
+    language = data.get("language", "nl")
+    edition = await rt.kids.edition(language) if language != "nl" else None
     rooms = rt.live_quizzes
     room = rooms.get(account)
     if (op == "status" and room and data.get("id") == room.id
@@ -297,5 +315,5 @@ async def request(rt, connection, data):
             if op == "finish" and room.host == member and room.phase == "reveal" and room.index+1 == len(room.deck):
                 await _finish(rt, account, room, family, dt_util.now().date())
             else:
-                room.update(member, op, data)
-        return room.view(member, family) if room else {"phase": "idle"}
+                room.update(member, op, data, edition)
+        return room.view(member, family, edition) if room else {"phase": "idle"}

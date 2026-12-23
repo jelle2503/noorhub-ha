@@ -14,6 +14,12 @@ const formatTime = value => {
 };
 
 class AssabileKoranCard extends HTMLElement {
+  static wallReciters() {
+    return CATALOG.filter(row=>!row.sections && row.tracks.some(t=>t[4])).map(row=>({
+      name:row.name, tracks:row.tracks.filter(t=>t[4] && /^https:\/\//.test(audioUrl(t[4])))
+        .map(t=>({name:t[1],number:t[0],url:audioUrl(t[4])}))
+    })).filter(r=>r.tracks.length);
+  }
   static chapterReciters(chapter, recordings = []) {
     const choices = CATALOG.filter(r => !r.sections && r.tracks.some(t => t[0] === chapter && t[4]))
       .map(r => [r.path, r.name]);
@@ -520,6 +526,8 @@ class AssabileKoranCard extends HTMLElement {
           case 'media_seek': audio.currentTime = data.seek_position; break;
           case 'volume_set': audio.volume = data.volume_level; break;
         }
+      } else if (service === 'media_seek' && this.config.remoteSeek) {
+        await this.config.remoteSeek(entity,data.seek_position);
       } else if (service === 'volume_set' && this.config.remoteVolume) {
         await this.config.remoteVolume(entity,data.volume_level);
       } else if (this.config.remotePlayback && ['media_pause','media_play','media_stop'].includes(service)) {

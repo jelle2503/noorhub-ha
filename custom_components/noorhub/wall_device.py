@@ -107,13 +107,41 @@ async def dispatch(hass, data, token):
         if kind == "noorhub/wall" and set(data) <= {"type", "layout_version"}:
             from .wall import wall_snapshot
             return wall_snapshot(hass, rt), None
-        if kind == "noorhub/tv_time" and action in ("lock", "unlock") and set(data) <= {"type", "action", "code"}:
+        if kind in ("noorhub/radio", "noorhub/live_video"):
+            from .wall_public import visible_display
+            display = visible_display(rt.effective_settings(), rt.active)
+            shown = {w["kind"] for w in display.get("widgets", [])}
+            if kind == "noorhub/radio":
+                if (set(data) != {"type", "station"} or "radio" not in shown
+                        or data["station"] not in ("all", "warsh", "mujawwad")):
+                    raise ValueError
+            elif (set(data) != {"type", "channel"} or data["channel"] not in ("quran", "sunna")
+                  or ("live_makkah" if data["channel"] == "quran" else "live_madinah") not in shown):
+                raise ValueError
+        elif kind == "noorhub/tv_time" and action in ("lock", "unlock") and set(data) <= {"type", "action", "code"}:
             return await rt.screen_time.command(action, data.get("code")), None
         if kind == "noorhub/cast" and action in ("listen", "poll", "answer", "end"):
             if set(data) - {"type", "action", "sdp"} or not isinstance(data.get("sdp", ""), str):
                 raise ValueError
             return rt.cast.signal(device, True, action, data), None
-        raise ValueError
+        if kind not in ("noorhub/radio", "noorhub/live_video"):
+            raise ValueError
+
+    # Release the pairing lock during remote I/O. Only fixed public channels are resolvable.
+    from aiohttp import ClientError
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from .live_tv import live_video
+    session = async_get_clientsession(hass)
+    try:
+        if kind == "noorhub/radio":
+            result = await rt.radio.station(session, data["station"])
+        else:
+            result = {"url": await live_video(session, data["channel"])}
+    except (TimeoutError, ClientError, OSError, ValueError) as error:
+        raise ConnectionError from error
+    if not device.matches(token) or not rt.running or not rt.active(17):
+        raise PermissionError
+    return result, None
 
 
 def local_or_secure(request):
@@ -133,7 +161,10 @@ def register_wall_device(hass):
     headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
                "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                                          "img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; "
+                                          "img-src 'self' data:; frame-ancestors 'none'; "
+                                          "connect-src 'self' https://live.kwikmotion.com; worker-src 'self' blob:; "
+                                          "media-src 'self' blob: https://live.kwikmotion.com https://media.assabile.com "
+                                          "https://cdn.mp3quran.net; "
                                           "object-src 'none'; base-uri 'none'; form-action 'none'"}
 
     class WallDeviceView(HomeAssistantView):

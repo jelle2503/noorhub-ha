@@ -166,6 +166,9 @@ def restrict_settings(settings, allowed, allowed_themes=FREE_THEMES, *, paid_vis
         result.setdefault(key, DEFAULTS[key])
         if result.get(key) not in choices or (not paid_visuals and key not in INCLUDED_LAYOUTS):
             result[key] = "classic"
+    display = result.get("wall_display")
+    if display and display.get("theme") not in (*allowed_themes, "inherit"):
+        display["theme"] = "inherit"
     theme = result["theme"]
     if theme["preset"] not in allowed_themes:
         theme["preset"] = "emerald"
@@ -190,7 +193,10 @@ def validate_entitlement_patch(patch, allowed, allowed_themes=FREE_THEMES, *, pa
         raise ValueError("Voor deze weergave is Plus of Family vereist")
     if not paid_visuals and any(patch[key] != "classic" for key in (VISUAL_OPTIONS.keys() & patch.keys()) - INCLUDED_LAYOUTS):
         raise ValueError("Voor deze weergave is Plus of Family vereist")
-    if "wall_layout" in patch and 17 not in allowed:
+    display = patch.get("wall_display")
+    if isinstance(display, dict) and display and display.get("theme") not in (*allowed_themes, "inherit"):
+        raise ValueError("Dit thema vereist Plus of Family")
+    if {"wall_layout", "wall_display", "wall_share"}.intersection(patch) and 17 not in allowed:
         raise ValueError("Wall Display is niet beschikbaar")
     if "theme" in patch:
         theme=patch["theme"]

@@ -1,3 +1,4 @@
+import {readCatalog} from './read-catalog.js';
 const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const states={open:'Open',answered:'Beantwoord',closed:'Afgehandeld'};
@@ -60,6 +61,16 @@ dialog.release-view{padding:0;width:min(912px,96vw);max-width:96vw;max-height:94
 .release-view nav{display:flex;align-items:stretch;gap:clamp(12px,3vw,24px)}
 .release-view nav button{border:0;border-bottom:3px solid transparent;border-radius:0;font-size:.94rem;font-weight:650;padding:7px 0 10px;overflow-wrap:anywhere;min-height:44px;color:var(--nh-card-muted,inherit)}
 .release-view nav [aria-pressed=true]{color:var(--nh-card-accent-ink,inherit);border-color:currentColor}
+.release-view .history-row{display:flex;align-items:center;gap:6px;min-width:0}
+.release-view .history-row nav{flex:1;overflow-x:auto;min-width:0;gap:6px;scrollbar-width:thin;overscroll-behavior:contain}
+.history-row>button{padding:0;min-width:34px;background:transparent;font-size:1.45rem;border:0}
+.history-row:dir(rtl)>button{transform:scaleX(-1)}
+.release-view nav [role=tab]{flex:none;white-space:nowrap;display:grid;gap:4px;padding:8px 14px;border-radius:12px 12px 0 0;background:transparent;font-variant-numeric:tabular-nums}
+.release-view nav [role=tab] span{font-size:.76rem;font-weight:500}
+.release-view .history-count{display:inline-block;font:600 .85rem/1.2 system-ui,sans-serif;vertical-align:middle;border:1px solid var(--nh-card-line,#aaa);border-radius:1em;padding:5px 10px;margin-inline-start:10px}
+.release-view nav [aria-selected=true]{background:color-mix(in srgb,var(--nh-card-accent-ink,currentColor) 12%,transparent);border-color:currentColor;color:var(--nh-card-accent-ink,inherit)}
+.release-view nav [aria-current=true] b::before{content:'✓ ';color:var(--nh-card-accent-ink,inherit)}
+.release-view .history-refresh{font-size:.82rem;padding:6px;min-height:36px}
 .release-view .release-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 26px 26px;scrollbar-width:thin}
 .release-view .release-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .release-view .change-card{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-content:start;align-items:center;gap:8px;overflow-wrap:anywhere;border:1px solid var(--nh-card-line,#aaa);border-radius:15px;background:var(--nh-card,#fff);color:var(--nh-card-text,inherit);padding:16px;text-align:start}
@@ -189,9 +200,10 @@ class NoorHubFeedback extends HTMLElement{
  openInstalled(config,news){
   Object.assign(this,config);
   const changes=localizedChanges(news.notes,this.locale);
+  const hasNotes=changes.length>0;
   if(!changes.length)changes.push({text:this.t('Er is geen toelichting bij deze versie.'),lang:this.locale});
   const prior=news.notes?.previous;
-  this.openChanges({version:this.version,channel:news.channel,changes,
+  this.openChanges({version:this.version,channel:news.channel,changes,hasNotes,
    prior:prior?.version,previous:localizedChanges(prior,this.locale)});
  }
  openChanges(installed=null){
@@ -212,12 +224,17 @@ class NoorHubFeedback extends HTMLElement{
   if(!installed&&item.canManage)view.querySelector('button.primary').dataset.release=item.key;
   const tabs=view.querySelector('nav');
   const select=(tab,changes)=>{
-   for(const btn of tabs.children)btn.setAttribute('aria-pressed',String(btn===tab));
+   for(const btn of tabs.children){
+    if(this.history){
+     btn.setAttribute('aria-selected',String(btn===tab));
+     btn.tabIndex=btn===tab?0:-1;
+    }else btn.setAttribute('aria-pressed',String(btn===tab));
+   }
    const grid=view.querySelector('.release-grid');
    grid.replaceChildren();
    changes.forEach((change,i)=>{
     const {title,body}=changeParts(change.text);
-    const link=this.releaseLink?.(changeParts(change.source).title);
+    const link=(!this.history||tab.dataset.version===this.version)&&this.releaseLink?.(changeParts(change.source).title);
     const card=document.createElement(link?'button':'article');
     card.className='change-card';
     card.lang=change.lang;
@@ -225,7 +242,7 @@ class NoorHubFeedback extends HTMLElement{
     card.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
      (link?.icon||'<path d="M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13"/>')+'</svg><strong></strong><span></span>';
     card.querySelector('strong').textContent=title||this.t('Wijziging')+' '+(i+1);
-    card.querySelector('span').textContent=body;
+    card.querySelector('span').textContent=body.replace(/\*\*/g,'');
     if(link){
      card.type='button';
      card.querySelector('strong').insertAdjacentHTML('afterend','<b aria-hidden="true">›</b>');
@@ -260,6 +277,115 @@ class NoorHubFeedback extends HTMLElement{
   },{once:true});
   this.shadowRoot.append(view);
   view.showModal();
+  if(this.history)this.historyTabs(view,item,select);
+ }
+ async historyTabs(view,item,select){
+  const [title,beta,refresh,failed,ready]=historyWords[this.locale]||historyWords.en;
+  const tabs=view.querySelector('nav'),grid=view.querySelector('.release-body');
+  const status=view.querySelector('footer [role=status]'),head=view.querySelector('header small');
+  const heading=view.querySelector('h2'),count=document.createElement('span');
+  heading.textContent=title;count.className='history-count';heading.append(count);
+  const installed=this.version,rows=new Map();
+  const include=row=>{
+   if(!row||!releaseParts(row.version,true)||typeof row.beta!=='boolean'||row.beta!==row.version.includes('b'))return;
+   const changes=localizedChanges(row.notes,this.locale);
+   if(changes.length)rows.set(row.version,{...row,changes});
+  };
+  try{
+   const saved=await bundledHistory();
+   if(Array.isArray(saved))saved.forEach(include);
+  }catch{ /* Always keep installed notes available, even offline. */ }
+  if(!view.open)return;
+  extraReleases.forEach(include);
+  if(item.prior&&item.previous.length&&!rows.has(item.prior)&&releaseParts(item.prior,true))
+   rows.set(item.prior,{version:item.prior,beta:item.prior.includes('b'),changes:item.previous});
+  const own=rows.get(installed);
+  if(!own||item.hasNotes)rows.set(installed,{...own,version:installed,beta:installed.includes('b'),changes:item.changes});
+  const row=document.createElement('div');
+  row.className='history-row';
+  tabs.replaceWith(row);row.append(tabs);
+  tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',title);
+  grid.id='history-body';grid.setAttribute('role','tabpanel');grid.tabIndex=0;
+  const move=(index,focus)=>{
+   const tab=tabs.children[(index+tabs.children.length)%tabs.children.length];
+   if(focus)tab.focus({preventScroll:true});
+   tab.click();
+  };
+  const current=()=>tabs.querySelector('[aria-selected=true]');
+  const index=()=>Array.from(tabs.children).indexOf(current());
+  const arrow=(direction,label)=>{
+   const btn=document.createElement('button');
+   btn.type='button';btn.textContent=direction<0?'‹':'›';btn.setAttribute('aria-label',this.t(label));
+   btn.onclick=()=>move(index()+direction,false);
+   return btn;
+  };
+  row.prepend(arrow(-1,'Vorige'));row.append(arrow(1,'Volgende'));
+  tabs.onkeydown=e=>{
+   const step=getComputedStyle(tabs).direction==='rtl'?-1:1;
+   const positions={Home:0,End:tabs.children.length-1,ArrowRight:index()+step,ArrowLeft:index()-step};
+   if(Object.hasOwn(positions,e.key)){e.preventDefault();move(positions[e.key],true);}
+  };
+  const render=()=>{
+   const active=current()?.dataset.version||installed;
+   tabs.replaceChildren();
+   const entries=[...rows.values()].sort((a,b)=>{
+    const x=releaseParts(a.version,true),y=releaseParts(b.version,true);
+    if(!x||!y)return x?1:-1;
+    for(let i=0;i<4;i++)if(x[i]!==y[i])return y[i]-x[i];
+    return 0;
+   });
+   for(const {version,beta:isBeta,date,changes} of entries){
+    const channel=isBeta?beta:this.t('Stabiel');
+    const btn=document.createElement('button');
+    btn.type='button';btn.setAttribute('role','tab');btn.dataset.version=version;
+    btn.id='release-'+tabs.children.length;btn.setAttribute('aria-controls',grid.id);
+    const name=document.createElement('b'),label=document.createElement('span');
+    name.dir='ltr';name.textContent=version;label.textContent=channel;
+    if(version===installed){
+     btn.setAttribute('aria-current','true');
+     btn.setAttribute('aria-label',[version,channel,this.t('Geïnstalleerde versie')].join(' · '));
+    }
+    btn.append(name,label);
+    btn.onclick=()=>{
+     select(btn,changes);
+     count.textContent=changes.length+' '+this.t(changes.length===1?'Wijziging':'Wijzigingen').toLocaleLowerCase(this.locale);
+     count.hidden=version===installed&&!item.hasNotes&&!own;
+     grid.setAttribute('aria-labelledby',btn.id);
+     const day=date&&Number.isFinite(Date.parse(date))?new Intl.DateTimeFormat(this.locale,{dateStyle:'long',timeZone:'UTC'}).format(new Date(date)):'';
+     head.textContent=['NoorHub',channel,day].filter(Boolean).join(' · ');
+     btn.scrollIntoView({block:'nearest',inline:'nearest'});
+    };
+    tabs.append(btn);
+   }
+   Array.from(tabs.children).find(b=>b.dataset.version===active).click();
+  };
+  render();
+  const reload=document.createElement('button');
+  reload.type='button';reload.className='history-refresh';reload.textContent=refresh;
+  view.querySelector('footer').append(reload);
+  reload.onclick=async()=>{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+   view.addEventListener('close',()=>controller.abort(),{once:true});
+   reload.disabled=true;status.textContent='…';
+   try{
+    const response=await fetch('https://api.github.com/repos/jelle2503/noorhub-ha/releases?per_page=100',
+      {credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal});
+    if(!response.ok)throw Error();
+    const remote=await response.json();
+    if(!Array.isArray(remote)||!remote.length)throw Error();
+    if(!view.open)return;
+    for(const entry of remote.slice(0,100)){
+     const version=entry?.tag_name;
+     if(typeof version!=='string'||!releaseParts(version,true)||entry.draft!==false||
+        !entry.published_at||!Number.isFinite(Date.parse(entry.published_at))||rows.has(version))continue;
+     const record={version,beta:entry.prerelease,date:entry.published_at,notes:Mailbox.marketplaceNotes(entry.body,version)};
+     include(record);
+     if(rows.has(version))extraReleases.set(version,record);
+    }
+    render();status.textContent=ready+' · '+rows.size;
+   }catch{status.textContent=failed;}
+   finally{clearTimeout(timeout);reload.disabled=false;}
+  };
  }
  note(message,error=false){const n=this.get('.notice');n.textContent=message;n.classList.toggle('error',error);}
  button(action,label,primary=false){return '<button type="button" data-do="'+action+'" class="'+(primary?'primary':'')+'">'+this.caption(label)+'</button>';}
@@ -522,3 +648,16 @@ export class Mailbox{
   finally{this.mailPending=false;}
  };
 }
+const historyWords={
+ nl:['Versiehistorie','Bèta','Vernieuwen via GitHub','GitHub is niet bereikbaar. De bewaarde versies blijven zichtbaar.','Bijgewerkt'],
+ en:['Version history','Beta','Refresh from GitHub','GitHub is unavailable. Saved versions are still visible.','Updated'],
+ de:['Versionsverlauf','Beta','Über GitHub aktualisieren','GitHub ist nicht erreichbar. Gespeicherte Versionen bleiben sichtbar.','Aktualisiert'],
+ fr:['Historique des versions','Bêta','Actualiser via GitHub','GitHub est indisponible. Les versions enregistrées restent visibles.','Mis à jour'],
+ es:['Historial de versiones','Beta','Actualizar desde GitHub','GitHub no está disponible. Se muestran las versiones guardadas.','Actualizado'],
+ tr:['Sürüm geçmişi','Beta','GitHub’dan yenile','GitHub’a ulaşılamıyor. Kayıtlı sürümler gösteriliyor.','Güncellendi'],
+ id:['Riwayat versi','Beta','Perbarui dari GitHub','GitHub tidak tersedia. Versi tersimpan tetap ditampilkan.','Diperbarui'],
+ ar:['سجل الإصدارات','تجريبي','تحديث من GitHub','يتعذر الاتصال بـ GitHub. لا تزال الإصدارات المحفوظة ظاهرة.','تم التحديث'],
+ ur:['ورژن کی تاریخ','بیٹا','GitHub سے تازہ کریں','GitHub دستیاب نہیں۔ محفوظ ورژن دکھائے جا رہے ہیں۔','تازہ ہو گیا']
+};
+const bundledHistory=()=>readCatalog('./release-history.json');
+const extraReleases=new Map();

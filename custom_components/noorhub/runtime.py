@@ -22,9 +22,10 @@ from .screen_time import ScreenTime
 from .prayer_sources import IPT, SENSOR_NAMES, ipt_events
 from .atmosphere import Atmosphere, owned, supports_transition
 from .friday import FridayPlayer, speaker_group
-from .const import QURAN_RECORDINGS, KAHF_TRACKS, WALL_MODULES
-from .engine import validate_wall_layout
-from . import learning_passages, goals
+from .const import QURAN_RECORDINGS, KAHF_TRACKS, WALL_MODULES, WALL_PANORAMA
+from .engine import validate_wall_layout, validate_wall_display
+from .wall_sky import sky_window
+from . import learning_passages, goals, listening
 from .learning import DUAS
 from .adhkar import routes, advance, PERIODS
 from .multiroom import (online, ROUTE_MODULES, adhan_entities, change_adhan_speaker, group_members, resolve_cast_groups,
@@ -47,6 +48,9 @@ class Runtime:
     def __init__(self,hass,entry):
         from .radio import RadioGuide
         self.radio = RadioGuide()
+        self.listening_clients = {}
+        self.local_listening = {}
+        self.profile_activity = {}
         self.hass=hass
         self.store=Store(hass,1,f"noorhub.{entry.entry_id}")
         self.screen_time=ScreenTime(self,entry.entry_id)
@@ -64,6 +68,7 @@ class Runtime:
         self.house_profile=None
         self.profile_lock=asyncio.Lock()
         self.profile_sessions={}
+        self.private_retries={}
         self.live_quizzes={}
         self.pin_recovery=None
         self.verse_wakes={}
@@ -148,6 +153,9 @@ class Runtime:
         if isinstance(data.get("sierah_bookmarks"),dict):
             self.sierah_bookmarks=data["sierah_bookmarks"]
         self.settings.update({k:v for k,v in data.get("settings",{}).items() if k in DEFAULTS})
+        if "settings" not in data:
+            # Fresh household only. Saved grids, including deliberately empty ones, remain intact.
+            self.settings["wall_display"] = copy.deepcopy(WALL_PANORAMA)
         if not data.get("separate_sierah"):
             # The former reader was part of the knowledge page, without its own switch.
             household.enable_sierah(self.settings, self.families)
@@ -165,6 +173,10 @@ class Runtime:
                 modules = setup.get("modules", [])
                 if 13 in modules and 30 not in modules:
                     setup["modules"] = sorted([*modules, 30])
+        try:
+            self.settings["wall_display"] = validate_wall_display(self.settings.get("wall_display", {}))
+        except ValueError:
+            self.settings["wall_display"] = {}
         try:
             self.settings["wall_layout"] = validate_wall_layout(self.settings["wall_layout"])
         except ValueError:
@@ -346,6 +358,9 @@ class Runtime:
     async def close(self):
         self.closed=True
         self.running=False
+        getattr(self, "listening_clients", {}).clear()
+        getattr(self, "local_listening", {}).clear()
+        getattr(self, "profile_activity", {}).clear()
         self._cancel_account_retry()
         for room in self.live_quizzes.values():
             room.dispose()
@@ -1003,6 +1018,20 @@ class Runtime:
             self.news_seen = seen
             return True
 
+    def elapsed_prayers(self, now):
+        times = {}
+        for event in getattr(self, "events", ()):
+            if event["name"] in household.PRAYERS:
+                when = dt_util.parse_datetime(event["start"])
+                if when and when.astimezone(now.tzinfo).date() == now.date():
+                    times[event["name"]] = when
+        passed = 0
+        for name in household.PRAYERS:
+            if name not in times or times[name] > now:
+                break
+            passed += 1
+        return passed
+
     def family_snapshot(self, account, member, owner=False):
         user=household.identity(account,member,self.families)
         result=self.profile_snapshot(user,owner=owner and member==household.BASE)
@@ -1030,7 +1059,29 @@ class Runtime:
             paths = result.get("learning", {}).get("study_paths", {})
             if paths:
                 result["learning"]["study_paths"] = {"sunnah": paths.get("sunnah", [])[:1]}
+        now = dt_util.now()
+        if family.get("relief"):
+            # Read-only snapshots must not mutate the persisted family's scores.
+            family = {**family, "relief": dict(family["relief"]), "scores": dict(family.get("scores", {})),
+                      "drop_shares": dict(family.get("drop_shares", {}))}
+            for key in family["relief"]:
+                days = family["scores"].get(key, {})
+                family["scores"][key] = {d: dict(row) for d,row in days.items()}
+            household.accrue_daily(family, now.date(), self.elapsed_prayers(now))
         result["household"]=household.visible(family,member,25 in result["settings"]["modules"])
+        info = result["household"]
+        info.update(household.status_view(family, member, now.date()))
+        info.pop("relief_day", None)
+        # PIN setup is available on every profile once management is secured.
+        if family.get("pin") or member in family.get("private_pins", {}):
+            info["private_pin_set"] = member in family.get("private_pins", {})
+            info["start_pin_ready"] = not info["private_pin_set"] and member in family.get("start_pins", {})
+            info["pin_offer"] = info["start_pin_ready"] and not family.get("pin_deferred", {}).get(member)
+        # Never disclose the reason for daily credit, even after switching profiles.
+        for key in ("own_scores", "today_scores"):
+            if any("daily_credit" in row for row in info.get(key, {}).values()):
+                info[key] = {d: {k: v for k, v in row.items() if k != "daily_credit"}
+                             for d, row in info[key].items() if row.keys() - {"daily_credit"}}
         level = result.get("license", {}).get("plan")
         if level in ("plus","family"):
             local = dt_util.now().date()
@@ -1041,8 +1092,9 @@ class Runtime:
                 result["household"]["challenges"] = goals.view(family.get("challenges",{}),
                                                                member,local,lunar,True)
         if result["household"]["competition"]:
-            today = dt_util.now().date()
-            result["household"].update(household.competition_summary(family, today, member))
+            today = now.date()
+            summary = household.competition_summary(family, today, member)
+            result["household"].update(household.discreet_totals(summary, member))
             if result.get("license", {}).get("plan") == "family":
                 result["household"]["week_goal"] = family.get("week_goal", 0)
             # The full set of original registrations is already present in own_scores.
@@ -1096,6 +1148,9 @@ class Runtime:
             user=household.identity(account,member,self.families)
             family=copy.deepcopy(self.families.get(account,{}))
             settings=self.settings
+            now = dt_util.now()
+            if family.get("relief"):
+                household.accrue_daily(family, now.date(), self.elapsed_prayers(now))
             if action=="family_competition" and value is True and not self.active(25):
                 if 25 not in self.license_info()["allowed_modules"]: raise ValueError("Module niet beschikbaar")
                 settings={**settings,"modules":sorted(set(settings["modules"])|{25})}
@@ -1133,7 +1188,7 @@ class Runtime:
                 alarm=prefs.setdefault("alarm",{})
                 alarm.update({k:validated[k] for k in value})
             else:
-                household.update(family,member,action,value,dt_util.now().date(),lambda n: self.active(n,user) or (n==25 and settings is not self.settings))
+                household.update(family,member,action,value,now.date(),lambda n: self.active(n,user) or (n==25 and settings is not self.settings))
             previous = getattr(self, "house_profile", None)
             if action=="family_add":
                 household.initialise(family,settings)
@@ -1146,7 +1201,12 @@ class Runtime:
                 self.house_profile = previous
                 raise
             self.families,self.settings=families,settings
+            if action == "family_woman" and not value["enabled"]:
+                access.revoke_private(self, account, value["member"])
+            if action == "family_competition_reset" or (action == "family_competition" and not value):
+                access.revoke_private(self, account)
             if action in ("family_add","family_name","family_competition","family_competition_reset","family_score","family_avatar","family_overview",
+                          "family_status","family_woman","family_relief","family_share_drop",
                           "family_learning","family_challenge","family_week_goal"):
                 self.hass.bus.async_fire("noorhub_family_changed")
 
@@ -1325,7 +1385,14 @@ class Runtime:
             features &= int(self.hass.states.get(entity).attributes.get("supported_features",0) or 0)
         attrs={k:state.attributes[k] for k in ("media_duration","media_position","media_position_updated_at") if k in state.attributes}
         attrs.update(media_content_id=self.quran_requests[first].url,supported_features=features)
-        return {"state":state.state,"attributes":attrs,"players":list(rows)}
+        outputs = {}
+        for entity, item in rows.items():
+            metadata = {k: item.attributes[k] for k in ("media_duration", "media_position", "media_position_updated_at")
+                        if k in item.attributes}
+            metadata.update(media_content_id=self.quran_requests[entity].url,
+                            supported_features=self.hass.states.get(entity).attributes.get("supported_features", 0))
+            outputs[entity] = {"state": item.state, "attributes": metadata}
+        return {"state":state.state,"attributes":attrs,"players":list(rows),"outputs":outputs}
 
     async def quran_control(self,action,entity=None,*,user=None):
         service,flag={"quran_pause":("media_pause",1),"quran_resume":("media_play",16384),"quran_stop":("media_stop",4096)}[action]
@@ -1337,6 +1404,8 @@ class Runtime:
         if not ids:
             if action=="quran_stop": return
             raise ValueError("Geen actieve recitatie op de gekozen speakers.")
+        if user is not None:
+            listening.guard(self, ids, user=user, replace="quran")
         await self.hass.services.async_call("media_player",service,{"entity_id":ids},blocking=True)
         if action=="quran_stop":
             for entity in ids:
@@ -1408,6 +1477,66 @@ class Runtime:
             await self.hass.services.async_call("media_player","volume_set",{"entity_id":target,"volume_level":level},blocking=True)
             session["levels"][target]=(original,level)
 
+    async def protect_adhan(self, target, session):
+        """Guard only this adhan. Never restart a stopped or replaced track."""
+        states = self.hass.states
+        guard = session["adhan_guard"]
+
+        def current():
+            if self.closed or self.temporary_audio.get(target) is not session:
+                return None
+            return session["request"].group_state(states.get(target), states)
+
+        async def send(action, entity, **attributes):
+            key = (action, entity)
+            now = time.monotonic()
+            if now < guard["retry"].get(key, 0):
+                return
+            # Slow integrations can report the old state several times.
+            guard["retry"][key] = now + 3
+            try:
+                async with asyncio.timeout(3):
+                    await self.hass.services.async_call("media_player", action,
+                        {"entity_id": entity, **attributes}, blocking=True)
+            except Exception:
+                guard["retry"][key] = time.monotonic() + 8
+                if key not in guard["reported"]:
+                    guard["reported"].add(key)
+                    self.record(f"Adhan · {entity} reageert niet op {action}.")
+
+        witness = current()
+        if witness is None or witness.state not in ("playing", "paused"):
+            return
+        session["confirmed"] = True
+        for entity, level in guard["levels"].items():
+            witness = current()
+            if witness is None or witness.state not in ("playing", "paused"):
+                return
+            if entity != target:
+                members = speaker_group(states, target)[0]
+                if entity in guard["members"] and entity not in members:
+                    continue
+            state = states.get(entity)
+            if not online(state):
+                continue
+            if entity != target and state.state in ACTIVE:
+                media = state.attributes.get("media_content_id")
+                if media and media not in (session["request"].url, witness.attributes.get("media_content_id")):
+                    continue
+            actual = state.attributes.get("volume_level")
+            if type(actual) in (float, int) and 0 <= actual < level - .005:
+                await send("volume_set", entity, volume_level=level)
+            elif type(actual) in (float, int) and actual >= level - .005:
+                guard["retry"].pop(("volume_set", entity), None)
+        witness = current()
+        if witness is not None and witness.state == "paused":
+            # Use PLAY, never play_media or a toggle. A late request cannot pause playback.
+            await send("media_play", target)
+            # If HA has already confirmed PLAY, another pause is a new request.
+            witness = current()
+        if witness is not None and witness.state == "playing":
+            guard["retry"].pop(("media_play", target), None)
+
     async def wake_tick(self, _now):
         if self.lock.locked() or self.closed:
             return
@@ -1416,7 +1545,20 @@ class Runtime:
                 await pause.tick()
                 if not pause.items:
                     self.adhan_pause=None
+            # A slow receiver must not delay resuming the other rooms.
+            guards = [self.protect_adhan(entity, session)
+                      for entity, session in self.temporary_audio.items() if "adhan_guard" in session]
+            if guards:
+                await asyncio.gather(*guards)
             for entity,session in list(self.temporary_audio.items()):
+                if "radio" in session:
+                    try:
+                        await listening.advance_radio(self, entity, session)
+                    except Exception:
+                        self.record("Live Quran Radio · Controleer de speaker.")
+                        if self.temporary_audio.get(entity) is session:
+                            await self.finish_audio(entity, restore=False)
+                    continue
                 if "schedule" in session:
                     try:
                         await self.advance_scheduled_verse(entity, session)
@@ -1431,10 +1573,11 @@ class Runtime:
                 except Exception:
                     self.record("Wekker onderbroken. Controleer de speaker.")
                     await self.finish_audio(entity,restore=False)
+            listening.publish(self)
 
     async def reap_audio(self):
         for target,session in list(getattr(self,"temporary_audio",{}).items()):
-            if "wake" in session or "schedule" in session:
+            if "wake" in session or "schedule" in session or "radio" in session:
                 continue
             if session.get("route")=="verse_alarm" and any(c["entity"]==target for c in getattr(self,"verse_wakes",{}).values()):
                 continue
@@ -1452,7 +1595,7 @@ class Runtime:
                 returned = session["route"] == "adhan" and pause and pause.original_paused(target)
                 await self.finish_audio(target,restore=online(state) and (not busy or returned))
 
-    async def play_audio(self, plan, url, media_type, route, user, *, scheduled_adhan=False):
+    async def play_audio(self, plan, url, media_type, route, user, *, scheduled_adhan=False, protect_adhan=False):
         states=self.hass.states
         groups={target:speaker_group(states,target)[0] | plan.coverage[target] for target in plan.targets}
         # A silent standalone target must not interrupt existing media. In a
@@ -1464,6 +1607,11 @@ class Runtime:
         if not targets:
             self.record("Geen geluid afgespeeld · volume staat op 0%")
             return False
+        if route == "quran" and user is not None:
+            listening.guard(self, targets, user=user, replace="quran")
+        if not protect_adhan and any("adhan_guard" in slot and self.friday.overlap([entity], targets)
+                                     for entity,slot in getattr(self,"temporary_audio",{}).items()):
+            raise ValueError(listening.PROTECTED)
         context=Context()
         requests={target:Playback(url,states.get(target),context.id,states) for target in targets}
         temporary=getattr(self,"temporary_audio",{})
@@ -1520,6 +1668,10 @@ class Runtime:
                 temporary[target]={"route":route,"request":requests[target],
                     "confirmed":bool(requests[target].group_state(states.get(target),states)),
                     "levels":{k:v for k,v in restore.items() if k in groups[target]}}
+                if protect_adhan and route == "adhan":
+                    temporary[target]["adhan_guard"] = {
+                        "levels": {k: v / 100 for k, v in plan.volumes.items() if k in groups[target] and v > 0},
+                        "members": speaker_group(states, target)[0], "retry": {}, "reported": set()}
         if pause and pause.items:
             pause.arm({t: requests[t] for t in targets}, {t for t in targets if temporary[t]["confirmed"]})
             self.adhan_pause=pause
@@ -1598,7 +1750,8 @@ class Runtime:
                 await self.friday.finish(stop=True, message="Adhan of wekroep heeft voorrang", targets=shared)
         media_type="audio/wav" if kind=="test" or url.endswith(".wav") or voice.managed_name(url) else "audio/mpeg"
         sent=await self.play_audio(plan,url,media_type,test_route if kind=="test" else route or kind,user,
-                                   scheduled_adhan=scheduled_adhan and kind in ("adhan","fajr"))
+                                   scheduled_adhan=scheduled_adhan and kind in ("adhan","fajr"),
+                                   protect_adhan=kind in ("adhan","fajr") and preview_index is None)
         if kind in ("suhoor","tahajjud","fast_wake"):
             program=(alarm or s).get(key+"_program")
             if program:
@@ -1621,7 +1774,11 @@ class Runtime:
             raise ValueError("Ongeldig vers of reciteur")
         await self.play_single_recording(value["speaker"], verse_schedule.recording(value), "hifz", user)
 
-    async def play_single_recording(self, entity, url, route, user):
+    async def test_device_volume(self, entity, user):
+        url = get_url(self.hass, prefer_external=False).rstrip("/") + "/noorhub-static/test.wav"
+        await self.play_single_recording(entity, url, "device_volume_test", user, media_type="audio/wav")
+
+    async def play_single_recording(self, entity, url, route, user, *, media_type="audio/mpeg"):
         """One verified recording, retaining volume and respecting group ownership."""
         states = self.hass.states
         if not isinstance(entity, str) or entity not in self.verse_speakers() or not online(states.get(entity)):
@@ -1635,12 +1792,13 @@ class Runtime:
         # on a group member or while a previous command is still starting.
         reserved = [*getattr(self, "temporary_audio", {}), *(self.friday.session or {})]
         members = set().union(*(speaker_group(states, target)[0] for target in plan.targets))
+        listening.guard(self, plan.targets)
         if (self.friday.overlap(plan.targets, reserved)
                 or any((item := states.get(member)) and item.state in ACTIVE for member in members)
                 or (route != "verse_schedule" and
                     any(row[2] == user for row in self.audio_sessions.get(route, {}).values()))):
             raise ValueError("Speaker is bezet")
-        await self.play_audio(plan, url, "audio/mpeg", route, user)
+        await self.play_audio(plan, url, media_type, route, user)
         return plan.targets[0]
 
     def weekly_schedules(self):
@@ -1879,6 +2037,10 @@ class Runtime:
                 for bucket in family.get("quiz_periods", {}).values():
                     bucket.get("totals", {}).pop(member, None)
                 family.get("preferences",{}).pop(member,None)
+                if member in family.get("private_pins", {}) and getattr(self, "screen_time", None):
+                    await self.screen_time.retire_code(account, member)
+                for key in ("statuses", "status_auto", "relief", "women", "drop_shares", "private_pins", "start_pins", "pin_deferred"):
+                    family.get(key, {}).pop(member, None)
                 family.get("avatars",{}).pop(member,None)
                 family.get("setups",{}).pop(member,None)
                 if getattr(self,"house_profile",None) in (None,user_id):
@@ -1914,6 +2076,8 @@ class Runtime:
                 dated, _ = self.calendar_policy(dt_util.now(), None)
                 for key in value["days"] if "days" in value else [value["day"]]:
                     lunar, _ = dated(date.fromisoformat(key))
+                    if "days" in value and value.get("remind") and (not lunar or lunar["day"] not in (13, 14, 15)):
+                        raise ValueError("Ongeldige plandatum")
                     if (not lunar or lunar["month"] == 9 or (lunar["month"] == 10 and lunar["day"] == 1)
                             or (lunar["month"] == 12 and 10 <= lunar["day"] <= 13)):
                         raise ValueError("Kies een andere dag voor vrijwillig vasten")
@@ -1994,6 +2158,7 @@ class Runtime:
         if self.fresh() and self.active(15,user) and s["fast_alarm_enabled"]:
             fast_wake = self.fasting_wake(now, dated, s, s["fast_alarm_dates"])
         return {"adhan_entities":adhan_entities(catalog["speakers"],self.settings),"tv_results":dict(self.tv_results), "wall_modules":WALL_MODULES, "suhoor_voice":self.suhoor_voice, "quran_state":self.quran_state(user),"quran_players":[entity for entity,row in self.audio_sessions.get("quran",{}).items() if user is None or row[2]==user],"kahf_recordings":list(KAHF_TRACKS.values()), "fast_playing":False,"fast_wake":fast_wake.isoformat() if fast_wake else None, "scene_result":self.atmosphere.status,"friday":self.friday.describe(now),"verse_reciters":verse_schedule.RECITERS,"hifz_reciters":HIFZ_VOICES,"verse_counts":VERSE_COUNTS,"quran_recordings":QURAN_RECORDINGS,"dua_pack":self.dua_pack,"tahajjud_window":night,"tahajjud_wake":night["wake"] if night else None,"settings":self.effective_settings(user),"license":self.profile_license(user),"catalog":catalog,"adhan_catalog":copy.deepcopy(ADHAN_CATALOG),"modules":MODULES,"events":self.events if self.fresh() else [],"hijri":local_hijri or {},
+                "wall_sky":sky_window(self.hass.config, now) if 17 in s["modules"] else None,
                 "adhan_started_at":self.adhan_started_at.isoformat() if getattr(self,"adhan_started_at",None)
                     and 0 <= now.timestamp()-self.adhan_started_at.timestamp() < 300 else None,
                 "local_hijri":{"date":now.date().isoformat(),"value":local_hijri,"source":local_source},

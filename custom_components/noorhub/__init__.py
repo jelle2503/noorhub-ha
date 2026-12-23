@@ -14,7 +14,7 @@ from .runtime import Runtime
 from .sensor import remove_legacy_entities
 from .casting import CastSession
 from .live_tv import CHANNELS, live_video
-from . import profile_access as access
+from . import profile_access as access, listening
 from .wall import ws_wall_access, ws_start_screen
 from .wall_device import WallAccess, register_wall_device
 from .kids import KidsLibrary
@@ -203,7 +203,12 @@ def ws_quran_state(hass,connection,msg):
             return
         connection.send_result(msg["id"], runtime.quran_state("/".join(bound)))
         return
-    connection.send_result(msg["id"],runtime.quran_state())
+    from .household import identity
+    try:
+        user = identity(connection.user.id, access.current(runtime, connection), runtime.families)
+        connection.send_result(msg["id"], runtime.quran_state(user))
+    except ValueError:
+        connection.send_error(msg["id"], "invalid_profile", "Geen toegang")
 
 
 @websocket_api.websocket_command({"type":"noorhub/updates",vol.Optional("action",default="status"):str,vol.Optional("value"):object})
@@ -257,6 +262,53 @@ def ws_adhan_pause(hass,connection,msg):
     connection.subscriptions[msg["id"]]=hass.bus.async_listen("noorhub_adhan_started",started)
     connection.send_result(msg["id"],None)
 
+@websocket_api.websocket_command({"type": "noorhub/listening"})
+@callback
+def ws_listening(hass, connection, msg):
+    """Send only changed, household-scoped public playback summaries."""
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    if not rt or not rt.running or (not connection.user.is_admin and not access.linked_profile(rt, connection.user)):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    key = id(connection)
+    last = None
+
+    @callback
+    def close():
+        if rt.listening_clients.get(key) is update:
+            rt.listening_clients.pop(key, None)
+            rt.local_listening.pop(key, None)
+            getattr(rt, "profile_activity", {}).pop(key, None)
+
+    @callback
+    def update():
+        nonlocal last
+        try:
+            if rt.closed or hass.data.get(DOMAIN, {}).get("runtime") is not rt:
+                close()
+                return
+            bound = ((connection.user.id, access.current(rt, connection)) if connection.user.is_admin
+                     else access.linked_profile(rt, connection.user))
+            if not bound:
+                connection.send_message(websocket_api.event_message(msg["id"], {"items": [], "activities": {}}))
+                close()
+                return
+            account, member = bound
+            items, activities = listening.overview(rt, account, member, access.allowed(rt, connection), connection)
+            view = {"profile": member, "items": items, "activities": activities}
+            if view != last:
+                connection.send_message(websocket_api.event_message(msg["id"], view))
+                last = view
+        except Exception:
+            close()
+            logging.getLogger(__name__).debug("Audiovenster afgesloten", exc_info=True)
+
+    rt.listening_clients[key] = update
+    connection.subscriptions[msg["id"]] = close
+    connection.send_result(msg["id"], None)
+    update()
+
+
 @websocket_api.websocket_command({"type": "noorhub/get",vol.Optional("profile",default="self"):str})
 @callback
 def ws_get(hass,connection,msg):
@@ -267,6 +319,8 @@ def ws_get(hass,connection,msg):
         member=msg.get("profile","self")
         if connection.user.is_admin:
             member=access.session(runtime,connection,member)["member"]
+            if access.first_manager(runtime, connection):
+                runtime.setup_account = connection.user.id
         elif not runtime.running or not access.linked_profile(runtime, connection.user):
             connection.send_error(msg["id"], "unauthorized", "Geen toegang")
             return
@@ -294,6 +348,13 @@ async def _profile_change(hass,connection,msg,runtime):
         account=access.account_for(runtime, connection, member)
         user=identity(account,member,runtime.families)
         access.check(runtime,connection,member,action,value)
+        if action == "private_pin":
+            connection.send_result(msg["id"], await access.private_pin(runtime, connection, member, value))
+            return
+        if action == "erase_profile" and isinstance(value, dict) and member in runtime.families.get(account, {}).get("private_pins", {}):
+            value = True  # The personal PIN and confirmation were verified above.
+        if action in ("family_share_drop", "family_relief"):
+            value = {k:v for k,v in value.items() if k != "token"}
         if action=="billing":
             url = await runtime.license_sync.billing(value)
             access.check(runtime, connection, member, action, value)
@@ -330,6 +391,11 @@ async def _profile_change(hass,connection,msg,runtime):
             audio=await runtime.edit_alarm_voice(account,member,value)
             if value.get("op")=="read":
                 connection.send_result(msg["id"],{"audio":audio}); return
+        elif action == "device_volume_test":
+            async with runtime.lock:
+                await runtime.test_device_volume(value, user)
+            connection.send_result(msg["id"], {})
+            return
         elif action in ("speaker_menu","tv_menu"):
             if not isinstance(value,dict): raise ValueError("Ongeldige speakerkeuze")
             await runtime.configure({},actor=user,menu_change=(action,value))
@@ -347,7 +413,7 @@ async def _profile_change(hass,connection,msg,runtime):
                 await runtime.family_change(account,member,"family_alarm_speaker",change)
             else: await runtime.configure({},actor=user,module_speaker=(route,change))
         elif action=="screen_movie":
-            await runtime.screen_time.movie(connection,value)
+            await runtime.screen_time.movie(connection,value,member=member)
         elif action=="screen_config":
             await runtime.screen_time.configure(connection,value)
         elif action in ("screen_unlock","screen_lock"):
@@ -415,6 +481,30 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action == "hifz_stop":
             async with runtime.lock:
                 await runtime.stop_audio("hifz", user=user)
+        elif action == "profile_activity":
+            if value not in ("", "quran"):
+                raise ValueError("Ongeldige status")
+            listening.note_activity(runtime, connection, account, member, value)
+            connection.send_result(msg["id"], None)
+            return
+        elif action == "audio_presence":
+            listening.presence(runtime, connection, user, value)
+            connection.send_result(msg["id"], None)
+            return
+        elif action in ("audio_control", "audio_level", "radio_play"):
+            async with runtime.lock:
+                access.check(runtime, connection, member, action, value)
+                if action == "radio_play":
+                    await listening.start_radio(runtime, value, user)
+                elif action == "audio_level":
+                    if not isinstance(value, dict) or set(value) != {"speaker", "level"}:
+                        raise ValueError(listening.STALE)
+                    await listening.set_level(runtime, value["speaker"], value["level"], user)
+                else:
+                    await listening.control(runtime, account, member, access.allowed(runtime, connection), value)
+            items = listening.rows(runtime, account, member, access.allowed(runtime, connection), connection)
+            connection.send_result(msg["id"], {"profile": member, "items": items})
+            return
         elif action=="quran_play":
             async with runtime.lock:
                 if isinstance(value,dict) and set(value)=={"url","speaker"} and isinstance(value["speaker"],str):
@@ -423,6 +513,8 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action in ("quran_pause","quran_resume","quran_stop"):
             async with runtime.lock: await runtime.quran_control(action,value,user=user)
         elif action=="adhan_stop":
+            if not access.allowed(runtime, connection):
+                raise ValueError(access.LOCKED)
             async with runtime.lock: await runtime.stop_audio(action.split("_")[0])
         elif action=="adhan_catalog_toggle":
             await runtime.adhan_catalog_toggle(value)
@@ -438,8 +530,20 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action=="stop":
             async with runtime.lock:
                 speakers=[x for x in runtime.settings["speakers"] if hass.states.get(x)]
-                if speakers: await hass.services.async_call("media_player","media_stop",{"entity_id":speakers},blocking=True)
+                if speakers:
+                    if any("adhan_guard" in slot and runtime.friday.overlap([entity], speakers)
+                           for entity, slot in runtime.temporary_audio.items()):
+                        raise ValueError(listening.PROTECTED)
+                    await hass.services.async_call("media_player","media_stop",{"entity_id":speakers},blocking=True)
         else: await runtime.personal_action(user, action, value, owner=connection.user.is_owner and member=="self")
+        if action == "dhikr" and value == 1:
+            listening.note_activity(runtime, connection, account, member, "dhikr")
+        elif action == "adhkar_step" and value.get("action") == "count":
+            listening.note_activity(runtime, connection, account, member, "adhkar")
+        elif action == "hifz_review" or action == "hifz_done" and value > 0:
+            listening.note_activity(runtime, connection, account, member, "hifz")
+        elif action == "erase_profile" or action == "family_status" and value["id"] != "auto":
+            listening.forget_activity(runtime, user)
         connection.send_result(msg["id"],access.snapshot(runtime,connection,member))
     except Exception as exc:
         message = str(exc)[:300] if connection.user.is_admin or isinstance(exc, ValueError) else "Actie mislukt"
@@ -480,6 +584,18 @@ async def ws_kids(hass,connection,msg):
         connection.send_error(msg["id"], "unavailable", "Module uitgeschakeld")
         return
     try:
+        # Keep the existing profile and module checks for every language request.
+        if action == "quiz" and value.get("language", "nl") != "nl":
+            edition = await runtime.kids.edition(value["language"])
+            if access.linked_profile(runtime, user) != bound or not runtime.active(30, actor):
+                connection.send_error(msg["id"], "unauthorized", "Open de quiz opnieuw.")
+                return
+            rows = runtime.kids.quiz if bound else runtime.kids.quiz_for(user)
+            result = {"quiz": [edition["by_id"][q["id"]] for q in rows],
+                      "language": edition["locale"], "ui": edition["ui"],
+                      "quiz_board": runtime.quiz_board(bound[0] if bound else user.id) if rows else None}
+            connection.send_result(msg["id"], result)
+            return
         if bound:
             account, member = bound
             if action == "quiz_result":
@@ -591,6 +707,7 @@ async def async_setup(hass,config):
     websocket_api.async_register_command(hass,ws_live_video)
     websocket_api.async_register_command(hass,ws_cast)
     websocket_api.async_register_command(hass,ws_quran_state)
+    websocket_api.async_register_command(hass,ws_listening)
     websocket_api.async_register_command(hass,ws_dua_state)
     return True
 

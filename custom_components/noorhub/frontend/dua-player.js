@@ -128,8 +128,7 @@ export class DuaPlayer {
    return this.command('dua_play',{entry:w.entry,recording:w.rec.id,speaker:output.value},w);
   }
   if(output.value!=='local')w.status.textContent=this.t('Demo: beluisteren simuleert een afspeelopdracht.');
-  if(!audio.hasAttribute('src'))audio.src=w.rec.url;
-  try{await audio.play();}
+  try{await this.Player.play(audio,w.rec.url);}
   catch(e){if(audio.hasAttribute('src')&&e.name!=='AbortError')this.failed(w);}
  }
  async command(action,value,w){

@@ -74,6 +74,15 @@ export class Tahajjud {
 .tj svg{display:block}
 .tj .tj-room{position:relative;isolation:isolate;overflow:hidden;background:var(--sky);color:var(--star);border-radius:14px;min-height:230px;display:grid;align-items:center}
 .tj .tj-art{position:absolute;inset:auto 0 0 auto;height:100%;aspect-ratio:400/280;max-width:65%;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 29%)}
+.tj-moon,.tj-meteor{opacity:0}
+.tj-moon{animation:var(--nh-card-animation,tj-moonlight calc(4s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
+.tj-meteor{animation:var(--nh-card-animation,tj-shoot calc(7s * var(--nh-fx-pace)) linear -1s infinite var(--nh-fx-state,running))}
+@keyframes tj-moonlight{from{opacity:.24}to{opacity:var(--nh-fx-peak)}}
+@keyframes tj-shoot{
+ 0%,12%{transform:translate(46px,-123px);opacity:0}
+ 18%{opacity:var(--nh-fx-peak)}
+ 30%,100%{transform:translate(-29px,-63px);opacity:0}
+}
 .tj .tj-art svg{height:100%;width:100%}
 .tj .tj-copy{display:grid;justify-items:start;gap:7px;width:50%;padding:20px 0 58px 5%;text-shadow:0 1px 5px var(--shade)}
 .tj .tj-label{font-size:12px;font-weight:650;letter-spacing:.06em;color:var(--glow)}
@@ -341,6 +350,8 @@ function room(w,h,id){
  const outline='<path d="'+bp+'" fill="none" stroke="var(--gold)" stroke-width="1.5"/>'
  let art=gradient(id)+lattice(id,43)+'<rect width="'+w+'" height="'+h+'" fill="url(#'+id+'tile)" opacity=".12"/>'
  const view='<defs><clipPath id="'+id+'niche"><path d="'+bp+'"/></clipPath></defs><g clip-path="url(#'+id+'niche)"><rect x="-84" y="-164" width="168" height="164" fill="var(--sky)"/><rect x="-84" y="-164" width="168" height="164" fill="url(#'+id+'sky)"/>'+group(-82,-146,1,stars(164,136,68))+star(2,-100,4)+star(42,-67,3)+
+ '<g class="tj-moon">'+halo(-29,-106,42,id+'halo')+'</g><path fill="var(--glow)" d="M-27-118a12 12 0 1 0 10 18a11 11 0 0 1-10-18Z"/>'+
+ '<g class="tj-meteor" fill="var(--glow)"><path d="M0-1L28-22 1 1Z"/><circle r="1.7"/></g>'+
  '<path d="M-85-39L-63-51L-28-39L11-45L56-36L88-43V3H-85Z" fill="var(--sky)" opacity=".36"/><g fill="var(--sky)" opacity=".81">'+dome(-49,-7,.6)+tower(48,-6,.68)+dome(35,-7,.41)+tower(-69,-9,.45)+'</g><g fill="var(--shade)">'+dome(0,-7,.94)+tower(-31,-7,.8)+tower(31,-7,.8)+dome(70,-7,.5)+dome(-73,-7,.34)+'<rect x="-81" y="-18" width="162" height="22"/></g>'+each(16,j=>'<path d="M'+(-76+10*j)+' -12v6" stroke="var(--glow)" stroke-opacity="'+(.2+.75*grain(j))+'" stroke-width="1.6"/>')+'</g>'
  const side=each(2,j=>'<g transform="scale('+(j?1:-1)+' 1)"><path d="M102 1V-89Q102-106 127-126Q152-106 152-89V1Z" fill="var(--shade)" stroke="var(--gold)" opacity=".68"/><path d="M108 0V-89Q108-106 127-118Q146-106 146-89V0Z" fill="url(#'+id+'tile)" opacity=".47"/><path d="M92 -101V0M96-89V0M160-150V0M166-150V0M87-80H101M87-74H101M81-4H101" stroke="var(--gold)" fill="none" opacity=".57"/></g>')
  art+=group(x,y,k,side+group(0,0,1.097,outline)+group(0,0,1.04,outline)+view+outline+fanous(-126,-98,.72,id,.84)+fanous(126,-65,.88,id,1)+lamp(-57,-95,.79,id)+lamp(57,-95,.79,id))

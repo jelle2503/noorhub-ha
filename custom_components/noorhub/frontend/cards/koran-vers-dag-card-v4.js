@@ -403,12 +403,12 @@ class KoranVersDagCard extends HTMLElement {
       return;
     }
     const url = verseAudioUrl(chapter,verse,this.reciter);
-    if (audio.src !== url) audio.src = url;
-    if (audio.ended) audio.currentTime = 0;
+    if (audio.src === url && audio.ended) audio.currentTime = 0;
     const generation = ++this.audioGeneration;
     audioStatus.textContent = '';
     try {
-      const playback = audio.play();
+      if(!this.wave && audio.src !== url)audio.src=url;
+      const playback = this.wave ? this.wave.constructor.play(audio,url) : audio.play();
       this.updateListenButton();
       await playback;
     } catch (error) {

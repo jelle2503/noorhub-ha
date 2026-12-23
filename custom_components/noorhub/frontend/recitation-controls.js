@@ -1,4 +1,3 @@
-// The wave is a progress indicator. No audio decoding, sampling or extra requests.
 const icons={
   play:'<path d="M6 4.8Q6 2.6 8 3.8L21 11Q22.5 12 21 13L8 20.2Q6 21.4 6 19.2Z"/>',
   pause:'<rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/>',
@@ -25,39 +24,204 @@ function transport(button,type,text){
   label(button,text);
 }
 
+const levels=[9,14,20,16,8,15,25,29,17,13,22,14,10,7,12,23,19,29,24,17,12,17,9,20,24,14,17,22,11,8,16,12,19,29,23,14,20,10,6];
 const waveStyle=`
-  #recitation-player{--gold:var(--nh-card-accent-ink,#efbe81);--base:var(--nh-card,#1d362c);
-    --surface:color-mix(in srgb,var(--base) 93%,var(--nh-card-text,#fcf7e8));width:100%;min-width:0;flex-basis:100%}
-  #recitation-player .strip{display:flex;align-items:center;gap:6px;border-radius:38px;padding:7px;direction:ltr;
-    border:1px solid var(--nh-card-line,#47695b);background:var(--surface)}
-  #recitation-player .strip button[data-icon]{display:grid;place-items:center;flex:none;width:52px;height:52px;padding:0;
-    border:none;border-radius:50%;color:var(--gold);background:radial-gradient(circle,var(--base) 61%,var(--surface) 62% 64%,transparent 65%),
-    conic-gradient(var(--gold) var(--at,0%),var(--nh-card-line,#536d61) 0)}
-  #recitation-player .strip button[data-icon=stop]{width:44px;height:44px;background:none;color:var(--nh-card-text,#fcf7e8)}
-  #recitation-player .strip button[data-icon]:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--gold)}
-  #recitation-player .strip [hidden]{display:none!important}
-  #recitation-player .signal{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:clamp(1px,.5vw,3px);height:44px}
-  #recitation-player .signal i{flex:1;border-radius:8px;
-    background:linear-gradient(to right,var(--gold) var(--filled),color-mix(in srgb,var(--nh-card-muted,#b5c8bf) 37%,transparent) 0)}
-  #recitation-player .signal :is(input,progress){position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-  #recitation-player .signal:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
-  #recitation-player .times{display:flex;justify-content:space-between;font-size:12px;font-variant-numeric:tabular-nums;
+ .nh-strip{display:flex;align-items:center;gap:6px;border-radius:38px;padding:7px;direction:ltr;box-sizing:border-box;
+   --wave-ink:var(--nh-card-accent-ink,#efbe81);--wave-muted:color-mix(in srgb,var(--nh-card-muted,#b5c8bf) 37%,transparent);
+   width:100%;min-width:0;background:color-mix(in srgb,var(--nh-card,#1d362c) 93%,var(--nh-card-text,#fcf7e8));
+   border:1px solid var(--nh-card-line,#47695b);container-type:inline-size}
+ .nh-strip button[data-icon],.nh-strip button[data-radio-toggle],#recitation-player .nh-strip button[data-icon]{
+   display:grid;place-items:center;flex:none;width:52px;height:52px;min-height:44px;min-width:44px;
+   margin:0;padding:0;box-sizing:border-box;cursor:pointer;line-height:1;
+   border:none;border-radius:50%;background:var(--nh-action,#efbe81);color:var(--nh-on-action,#1e332a)}
+ .nh-strip button:disabled{opacity:.55;cursor:default}
+ #recitation-player .nh-strip button[data-icon=stop]:last-child{width:44px;height:44px;background:transparent;color:var(--nh-card-text,inherit)}
+ #recitation-player .nh-strip #endPractice:disabled{display:none}
+ .nh-strip button:enabled:hover,.nh-strip button:focus-visible{outline:2px solid var(--wave-ink);outline-offset:2px}
+ .nh-strip button svg{width:22px;height:22px;display:block}
+ .nh-strip [hidden]{display:none!important}
+ .nh-strip .signal{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:clamp(1px,.48cqi,3px);height:44px}
+ .nh-strip .signal i{display:block;flex:1;min-width:0;border-radius:10px;height:var(--h);pointer-events:none;
+   background:linear-gradient(to right,var(--wave-ink) var(--filled),var(--wave-muted) 0)}
+ .nh-strip .signal :is(input,progress){position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0}
+ .nh-strip .signal input{cursor:pointer;z-index:1}
+ .nh-strip .signal progress{pointer-events:none}
+ .nh-strip .signal:has(input:focus-visible){outline:2px solid var(--wave-ink);outline-offset:3px;border-radius:4px}
+ @container(max-width:300px){.nh-strip button:is([data-icon],[data-radio-toggle]),#recitation-player .nh-strip button[data-icon]{width:44px;height:44px}}
+ @keyframes nh-audio-pulse{0%,100%{transform:scaleY(.62)}45%{transform:scaleY(1.13)}75%{transform:scaleY(.84)}}
+ .nh-strip[data-meter=pulse] .signal i{animation:var(--nh-card-animation,nh-audio-pulse calc(var(--period) * var(--nh-fx-pace,1)) ease-in-out infinite var(--nh-fx-state,running));animation-delay:var(--delay)}
+ @media(prefers-reduced-motion:reduce){.nh-strip[data-meter=pulse] .signal i{animation:none}}
+ @media(forced-colors:active){.nh-strip .signal i{display:none}.nh-strip .signal :is(input,progress){opacity:1}.nh-strip button{border:1px solid ButtonText}}
+ #recitation-player{width:100%;min-width:0;flex-basis:100%}
+ #recitation-player .times{display:flex;justify-content:space-between;font-size:12px;font-variant-numeric:tabular-nums;
     color:var(--nh-card-muted,#b5c8bf);margin:7px 12px 0;direction:ltr}
-  #recitation-player .times span{font-size:inherit}
-  @media(forced-colors:active){#recitation-player .signal i{display:none}#recitation-player .signal :is(input,progress){opacity:1}}
+ #recitation-player .times span{font-size:inherit}
 `;
+
+function strip(button='',overlay='',attribute=''){
+  return `<div class="strip nh-strip">${button}<div class="signal" ${attribute}>${levels.map((h,i)=>
+    `<i aria-hidden="true" style="--h:${h}px;--period:${850+i*137%730}ms;--delay:-${i*379%1130}ms;--filled:clamp(0%,calc(var(--at,0%) * ${levels.length} - ${100*i}%),100%)"></i>`).join('')}${overlay}</div></div>`;
+}
+
+// Tap a copy of the playing element only. The native output, volume, background
+// playback and device routing never depend on Web Audio or microphone access.
+let context;
+const meters=new WeakMap();
+// Chromium can leave the next capture silent if a track is explicitly stopped
+// on seek. Reuse the element's own stream until it ends or the source changes.
+const taps=new WeakMap();
+function meter(root,audio,active){
+  if(!root)return;
+  const previous=meters.get(root);
+  if(previous&&previous.audio===audio&&previous.active===active)return;
+  previous?.dispose();
+  if(!audio&&!active)return;
+  const abort=new AbortController();
+  const bars=Array.from(root.querySelectorAll('.signal i'));
+  let frame=0,source,analyser,stream,stamp=0;
+  function reset(){
+    cancelAnimationFrame(frame);frame=0;
+    source?.disconnect();source=null;
+    analyser?.disconnect();analyser=null;
+    stream=null;
+    if(root.dataset.meter==='spectrum')for(const b of bars)b.style.removeProperty('height');
+    delete root.dataset.meter;
+  }
+  function dispose(){reset();abort.abort();meters.delete(root);}
+  meters.set(root,{audio,active,dispose});
+  function start(){
+    reset();
+    if(!root.isConnected){dispose();return;}
+    if(!active||audio&&(audio.paused||audio.ended||audio.seeking))return;
+    // A gentle motion indicator for remote speakers, opaque streams or unsupported browsers.
+    root.dataset.meter='pulse';
+    if(!audio||!audio.captureStream||!window.AudioContext||audio.readyState<2||
+       window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    try{
+      const url=new URL(audio.currentSrc||audio.src,location.href);
+      if(!['blob:','data:'].includes(url.protocol)&&url.origin!==location.origin&&!audio.crossOrigin)return;
+      if(getComputedStyle(root).getPropertyValue('--nh-card-animation').trim()==='none')return;
+      stream=taps.get(audio);
+      if(!stream?.active){
+        stream=audio.captureStream();
+        if(!stream.getAudioTracks().length)throw Error('No track');
+        taps.set(audio,stream);
+      }
+      context??=new AudioContext();
+      if(context.state==='suspended')context.resume().catch(()=>{});
+      source=context.createMediaStreamSource(stream);
+      analyser=context.createAnalyser();
+      analyser.fftSize=2048;analyser.smoothingTimeConstant=.66;
+      source.connect(analyser);
+      const data=new Uint8Array(analyser.frequencyBinCount);
+      const edges=Array.from({length:bars.length+1},(_,i)=>Math.min(data.length,
+        Math.round((70*Math.pow(125,i/bars.length))*analyser.fftSize/context.sampleRate)));
+      const heights=new Float32Array(bars.length);
+      const draw=now=>{
+        if(!root.isConnected){dispose();return;}
+        frame=requestAnimationFrame(draw);
+        if(now-stamp<42)return;
+        stamp=now;
+        const style=getComputedStyle(root);
+        if(style.getPropertyValue('--nh-card-animation').trim()==='none'||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          reset();return;
+        }
+        if(context.state!=='running'||style.getPropertyValue('--nh-fx-state').trim()==='paused'||!root.getClientRects().length)return;
+        analyser.getByteFrequencyData(data);
+        if(root.dataset.meter!=='spectrum')root.dataset.meter='spectrum';
+        const amp=style.getPropertyValue('--nh-fx-pace').trim()==='1.8'?23:37;
+        for(let i=0;i<bars.length;i++){
+          let peak=0;
+          for(let j=edges[i];j<Math.max(edges[i]+1,edges[i+1]);j++)peak=Math.max(peak,data[j]||0);
+          const target=amp*Math.pow(peak/255,1.65);
+          heights[i]+=(target-heights[i])*(target>heights[i] ? .68 : .24);
+          bars[i].style.height=(5+Math.round(heights[i]))+'px';
+        }
+      };
+      frame=requestAnimationFrame(draw);
+    }catch{reset();root.dataset.meter='pulse';}
+  }
+  if(audio?.addEventListener){
+    for(const ev of ['pause','ended','waiting','seeking','emptied','error'])audio.addEventListener(ev,reset,{signal:abort.signal});
+    for(const ev of ['playing','seeked'])audio.addEventListener(ev,start,{signal:abort.signal});
+  }
+  start();
+}
 
 const clock=sec=>Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
 export class RecitationPlayer {
+  static style=waveStyle;
+  static strip=strip;
+  static meter=meter;
+  static icon=icon;
+  static transport=transport;
+  static follow(bar,audio){
+    if(!bar)return;
+    const update=()=>{
+      const fraction=Number.isFinite(audio.duration)&&audio.duration>0?audio.currentTime/audio.duration:0;
+      bar.style.setProperty('--at',(100*fraction).toFixed(2)+'%');
+    };
+    update();
+    audio.addEventListener('timeupdate',update);
+    meter(bar,audio,true);
+  }
+  // Try anonymous CORS only for providers supporting it. If that changes,
+  // retry the same file through ordinary native playback, without sampling.
+  static async play(audio,url){
+    const same=audio.src===url;
+    const readable=!same&&audio.captureStream&&/^https:\/\/(everyayah\.com|audio\.opendua\.org)\//i.test(url);
+    if(!readable){
+      if(!same){audio.removeAttribute?.('crossorigin');audio.src=url;}
+      return audio.play();
+    }
+    const guard=e=>{if(audio.src===url)e.stopImmediatePropagation();};
+    audio.addEventListener('error',guard,true);
+    audio.crossOrigin='anonymous';audio.src=url;
+    try{await audio.play();}
+    catch(error){
+      if(audio.src!==url||error.name==='AbortError'||error.name==='NotAllowedError')throw error;
+      audio.removeAttribute('crossorigin');audio.src=url;
+      return audio.play();
+    }finally{audio.removeEventListener('error',guard,true);}
+  }
+  static preview(audio,t){
+    const root=document.createElement('div');
+    root.style.flex='1 1 100%';root.style.minWidth='0';
+    root.innerHTML=`<style>${waveStyle}</style>${strip('<button type="button"></button>','<input type="range" min="0" step="0.1" hidden>')}`;
+    const bar=root.querySelector('.nh-strip'),btn=root.querySelector('button'),seek=root.querySelector('input');
+    const volume=document.createElement('input');
+    volume.type='range';volume.min=0;volume.max=100;volume.value=Math.round(audio.volume*100);
+    volume.setAttribute('aria-label',t('Volume'));
+    volume.style.cssText='max-width:100%;accent-color:var(--nh-action)';
+    volume.oninput=()=>{audio.muted=false;audio.volume=+volume.value/100;};
+    audio.addEventListener('volumechange',()=>{volume.value=audio.muted?0:Math.round(audio.volume*100);});
+    const level=document.createElement('label');
+    level.style.cssText='display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 12px';
+    level.append(t('Volume'),volume);
+    root.append(level);
+    seek.setAttribute('aria-label',t('Spring naar een tijdstip'));
+    seek.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=+seek.value;};
+    btn.onclick=()=>audio.paused?audio.play().catch(()=>audio.onerror?.()):audio.pause();
+    const update=()=>{
+      const active=!audio.paused&&!audio.ended;
+      transport(btn,active?'pause':'play',t(active?'Pauzeren':'Afspelen'));
+      seek.hidden=!(audio.duration>0&&Number.isFinite(audio.duration));
+      if(!seek.hidden){seek.max=audio.duration;seek.value=audio.currentTime;}
+      bar.style.setProperty('--at',(seek.hidden?0:100*audio.currentTime/audio.duration)+'%');
+      meter(bar,audio,active);
+    };
+    for(const ev of ['timeupdate','durationchange','pause','play','playing','ended','emptied'])audio.addEventListener(ev,update);
+    audio.before(root);audio.hidden=true;audio.controls=false;update();
+    return root;
+  }
   constructor(ui,t){
     this.ui=ui;
     this.t=t;
     const player=this.root=document.createElement('div');
     player.id='recitation-player';
-    const levels=[9,14,20,16,8,15,25,29,17,13,22,14,10,7,12,23,19,29,24,17,12,17,9,20,24,14,17,22,11,8,16,12,19,29,23,14,20,10,6];
-    player.innerHTML=`<style>${waveStyle}</style><div class="strip"><div class="signal">${levels.map((h,i)=>
-      `<i aria-hidden="true" style="height:${h}px;--filled:clamp(0%,calc(var(--at,0%) * ${levels.length} - ${100*i}%),100%)"></i>`).join('')}</div></div><div class="times"></div>`;
+    player.innerHTML=`<style>${waveStyle}</style>${RecitationPlayer.strip()}<div class="times"></div>`;
     const strip=player.querySelector('.strip'),signal=player.querySelector('.signal'),times=player.querySelector('.times');
+    this.strip=strip;
     if(ui.playRange){
       ui.playRange.before(player);
       strip.prepend(ui.playRange);
@@ -111,9 +275,12 @@ export class RecitationPlayer {
       (play.hidden?pause:play).focus({preventScroll:true});
     }
     this.progress(seek.hidden?elapsed:+seek.value,duration);
+    const local=this.ui.speaker.value==='local';
+    meter(this.strip,local?this.ui.audio:null,sameTrack&&!paused&&(!local||!this.ui.audio.paused));
   }
   practice(audio){
     this.audio=audio;
+    meter(this.strip,audio,!!audio&&!audio.paused);
     const duration=Number.isFinite(audio?.duration)?audio.duration:0;
     const elapsed=audio?.currentTime||0;
     const playing=audio&&!audio.paused;
@@ -140,6 +307,7 @@ export class RecitationPlayer {
     const at=remote?Math.min(total,(remote.media_position||0)+delay):local?audio.currentTime:0;
     transport(listen,playing?'pause':'play',this.t(playing?'Pauzeren':active&&(at||remote)?'Hervatten':'Afspelen'));
     stop.hidden=!active;
+    meter(this.strip,remote?null:audio,!!playing);
     seek.hidden=!(local&&Number.isFinite(audio.duration)&&audio.duration);
     if(!seek.hidden){
       seek.max=total;

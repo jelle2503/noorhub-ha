@@ -425,13 +425,13 @@ export class QuranJourney{
    `<button type="button" class="btn ${primary?'primary':''}" disabled>${t(label)}</button>`:btn(action,this.fanText(label),'',primary);
   const ramadan=button('ramadan','Plan Ramadan');
   const wrap=body=>`<div class="jq" ${sample?'data-j-sample':''}>${body}${sample?'':this.sharing()}</div>`;
-  if(layout!=='fan')return wrap(`<div class="jq-intro" data-i18n-skip>${artwork}<small>${t('Voor {0}',name)}</small><h3>${t('Jouw leesplan')}</h3><p>${t('Lees in je eigen tempo. Begin vandaag of plan vooruit voor Ramadan.')}</p></div>
+  if(layout!=='fan')return wrap(`<div class="jq-intro" data-i18n-skip>${artwork}<span class="nh-motes" aria-hidden="true"></span><small>${t('Voor {0}',name)}</small><h3>${t('Jouw leesplan')}</h3><p>${t('Lees in je eigen tempo. Begin vandaag of plan vooruit voor Ramadan.')}</p></div>
     <div class="jq-split" data-i18n-skip>${button('new','Leesplan maken',true)}${ramadan}</div>
     <small data-i18n-skip>${t('30, 60, 90 of 365 dagen, of kies zelf. Je kunt ook een paar soera’s lezen.')}</small>`);
   const draft=sample?fanDefault:this.fanDraft;
   const disabled=sample?'disabled':'';
   return wrap(`<div class="jq-fan" data-i18n-skip ${sample?'':'data-j-fan'}>
-   <div class="jq-fan-top"><div class="jq-fan-copy">
+   <div class="jq-fan-top"><span class="nh-motes" aria-hidden="true"></span><div class="jq-fan-copy">
     <small>${name===this.tr('Mijn profiel',this.p.locale)?t('Jouw leesplan'):t('Voor {0}',name)} · ${t('Hele Koran')}</small>
     <h3>${t('Hoeveel tijd heb je?')}</h3>
     <div class="jq-fan-amount"><b>${draft.minutes}</b>${t('min per dag')}</div>
@@ -475,7 +475,7 @@ export class QuranJourney{
   const resume=q.mark&&!s.completed&&!s.done.has(q.mark)&&s.current.includes(q.mark);
   const label=resume?'Verder bij '+this.verse(s.passages[q.mark]).ref:s.done.size?'Verder lezen':'Begin met lezen';
   return `<section class="jq">${intro}
-   <div class="jq-intro">${artwork}<small>${s.completed?'Afgerond':(s.upcoming?'Vooruitblik · ':'')+'Dag '+day+' van '+q.days}</small>
+   <div class="jq-intro">${artwork}<span class="nh-motes" aria-hidden="true"></span><small>${s.completed?'Afgerond':(s.upcoming?'Vooruitblik · ':'')+'Dag '+day+' van '+q.days}</small>
    <h3>${s.completed?'Doel bereikt!':this.juz(s,s.current)||'Rustdag'}</h3>
    <p>${s.completed?'Je hebt je leesplan voltooid.':esc(this.range(s,s.current))}</p></div>
    <b class="jq-done">${this.status(s)}</b>
@@ -704,7 +704,12 @@ export class QuranJourney{
  stop(){
   if(this.audio){this.audio.onended=null;this.audio.onerror=null;this.audio.pause();this.audio.removeAttribute('src');this.audio.load();this.audio=null;}
   const b=this.dialog?.querySelector('[data-journey=audio]');
-  if(b)b.textContent='▶ Luisteren';
+  if(b){
+   this.p.audioPlayer.transport(b,'play',this.tr('Luisteren',this.p.locale));
+   const bar=b.closest('.nh-strip');
+   this.p.audioPlayer.meter(bar,null,false);
+   bar.style.removeProperty('--at');
+  }
   this.dialog?.querySelector('.is-playing')?.classList.remove('is-playing');
  }
  play(index){
@@ -714,7 +719,7 @@ export class QuranJourney{
   if(!Object.hasOwn(this.data.verse_reciters,reciter))return;
   const {chapter,v}=this.verse(state.passages[this.readerIds[index]]);
   const url=`https://everyayah.com/data/${encodeURIComponent(reciter)}/${String(chapter).padStart(3,'0')}${String(v).padStart(3,'0')}.mp3`;
-  const audio=this.audio=new Audio(url);
+  const audio=this.audio=new Audio();
   audio.onplaying=()=>{if(this.audio===audio)this.p.trackListening(audio,'listen');};
   const error=()=>{if(this.audio===audio){this.stop();this.error('De recitatie is niet beschikbaar. Controleer je internetverbinding en probeer opnieuw.');}};
   audio.onerror=error;
@@ -724,19 +729,23 @@ export class QuranJourney{
    if(index+1>=this.offset+5)this.pageReader(index+1);
    this.play(index+1);
   };
-  this.dialog.querySelector('[data-journey=audio]').textContent='■ Stoppen';
+  const button=this.dialog.querySelector('[data-journey=audio]');
+  this.p.audioPlayer.transport(button,'stop',this.tr('Stoppen',this.p.locale));
+  this.p.audioPlayer.follow(button.closest('.nh-strip'),audio);
   this.dialog.querySelector('.jq-error').textContent='';
   const row=this.dialog.querySelector('[data-index="'+index+'"]');
   row?.classList.add('is-playing');row?.scrollIntoView({block:'nearest'});
-  audio.play().catch(error);
+  this.p.audioPlayer.play(audio,url).catch(error);
  }
  openRead(ids,listen=false,start=this.q.mark){
   if(!ids?.length)return;
   this.readerIds=ids;
   const q=this.q;
-  this.mount('Lezen en luisteren',`<div class="jq-row"><div><b>${esc(this.range(this.state,ids))}</b><br><small>${esc(this.data.verse_reciters[q.reciter])} · EveryAyah</small></div>${btn('audio','▶ Luisteren')}</div>
+  this.mount('Lezen en luisteren',`<div class="jq-row"><div><b>${esc(this.range(this.state,ids))}</b><br><small>${esc(this.data.verse_reciters[q.reciter])} · EveryAyah</small></div></div>
+   ${this.p.audioPlayer.strip('<button type="button" data-journey="audio"></button>')}
    <div data-j-text></div>
    <div class="jq-reader-footer"><small data-j-loc></small><div class="jq-actions"></div></div>`);
+  this.stop();
   this.pageReader(Math.max(0,ids.indexOf(start)));
   if(listen)this.play(this.offset);
  }

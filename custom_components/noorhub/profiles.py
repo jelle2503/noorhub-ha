@@ -3,6 +3,7 @@ from datetime import date, timedelta
 import re
 
 from .const import PRAYERS, RECITATION_NUMBERS
+from .kids_course import update as update_kids
 from .learning import LEARNING_GATES, apply, normalize, retained_salah
 
 
@@ -293,8 +294,10 @@ def changed_progress(raw, action, value, today, modules):
     elif action == "fast_plan" and 15 in modules and isinstance(value, dict) and "days" in value:
         # A group selection only adds days. Preserve existing dates and calendar reminders.
         days = value["days"]
-        if (set(value) != {"days", "enabled"} or value["enabled"] is not True
-                or not isinstance(days, list) or not 1 <= len(days) <= 8):
+        with_reminders = "remind" in value
+        if (set(value) not in ({"days", "enabled"}, {"days", "enabled", "remind"})
+                or value.get("enabled") is not True or not isinstance(days, list) or not 1 <= len(days) <= 8
+                or with_reminders and (value["remind"] is not True or len(days) not in (2, 3))):
             raise ValueError("Ongeldige plandatum")
         for key in days:
             if not isinstance(key, str):
@@ -302,7 +305,15 @@ def changed_progress(raw, action, value, today, modules):
             day = date.fromisoformat(key)
             if day.isoformat() != key or not 0 <= (day-today).days <= 365:
                 raise ValueError("Ongeldige plandatum")
-        p["planned_fasts"] = sorted(set(p.get("planned_fasts", [])).union(days))
+        planned = set(p.get("planned_fasts", []))
+        if with_reminders:
+            first = date.fromisoformat(days[0])
+            if any(key != (first + timedelta(days=i)).isoformat() for i, key in enumerate(days)):
+                raise ValueError("Ongeldige plandatum")
+            # A bell only owns dates it added. Removing it must preserve manual plans.
+            p["calendar_fasts"] = sorted(set(p.get("calendar_fasts", [])).union(set(days) - planned))
+            p["fast_reminders"] = sorted(set(p.get("fast_reminders", [])).union(days))
+        p["planned_fasts"] = sorted(planned.union(days))
     elif action == "fast_plan" and 15 in modules and isinstance(value, dict):
         if (set(value) not in ({"day", "enabled"}, {"day", "enabled", "remind"})
                 or type(value.get("remind", False)) is not bool or type(value["enabled"]) is not bool
@@ -350,6 +361,8 @@ def changed_progress(raw, action, value, today, modules):
                 or value["prayer"] not in PRAYERS or value["state"] not in ("prayed", "unrecorded", "exempt")):
             raise ValueError("Ongeldige registratie")
         set_prayer_state(p, value["day"], value["prayer"], value["state"])
+    elif action == "kids_lesson" and 13 in modules:
+        update_kids(p, value, today)
     elif action == "journey" and 29 in modules:
         from .journey import update
         update(p, value, today)

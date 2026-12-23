@@ -2,6 +2,7 @@ import {ProfileUI} from './profiles.js';
 // Only anonymous turn points and selected profile IDs are submitted. Names and typed answers stay here.
 (()=>{
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const quizLanguages={nl:'Nederlands',en:'English',ar:'العربية',fr:'Français',de:'Deutsch',tr:'Türkçe',es:'Español',id:'Bahasa Indonesia',ur:'اردو'};
 const topics={mix:'Van alles',faith:'Koran',stories:'Profeten',worship:'Aanbidding',sunnah:'Hadieth',companions:'Metgezellen',sierah:'Sierah',history:'Geschiedenis',arabic:'Arabisch'};
 const levels={0:'Alle niveaus',1:'Basis',2:'Verdieping',3:'Uitdaging'};
 const types={choice:'Kies één antwoord',truth:'Klopt het?',many:'Kies twee antwoorden',word:'Open vraag',talk:'Praat samen'};
@@ -226,6 +227,7 @@ const style=`
  .quiz-levels{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
  .quiz-levels button[aria-pressed=true]{background:var(--green);color:var(--paper)}
  .proof{font-family:serif;line-height:2;font-size:1.28em;overflow-wrap:anywhere}
+ .quiz-translation{display:block;color:var(--ink);font-size:13px;font-weight:400;line-height:1.45;margin-block:8px;overflow-wrap:anywhere}
  .source{font-size:14px;display:flex;align-items:center;gap:7px;font-weight:650;color:var(--green)}
  details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600;padding:7px 0}
  details p{margin:6px 0}.review{margin-top:17px}
@@ -356,21 +358,51 @@ const style=`
  nav button{padding:7px}.controls span{display:none}.seg button{min-width:45px}
  .topic{font-size:13px}.board .bar{gap:4px}.badge{font-size:13px}.bar small{font-size:13px}
  }
+ :host([dir=rtl]),:host([dir=rtl]) .option,:host([dir=rtl]) .board{text-align:start}
+ :host([dir=rtl]) .label{letter-spacing:normal}
+ .quiz-lang{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block:12px}
+ .quiz-lang select{width:auto;max-width:100%;padding:8px 14px;min-height:44px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;font:inherit}
+ .board h2,.box,.option,[data-content]{overflow-wrap:anywhere;min-width:0}
 `;
 
 const turnIcons=['mix','palm','star','sun','heart','cloud'];
 const colors={mix:'#e2eff7',faith:'#fff1d2',stories:'#e5f4ed',worship:'#f0efd8',sunnah:'#fce7df',companions:'#ffd28d',sierah:'#beeada',history:'#efc8a9',arabic:'#e1cff9'};
-const plain=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(de|het|een) /,'');
+const plain=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\p{M}ـ]/gu,'')
+ .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^(de|het|een) /,'');
 const answer=q=>[].concat(q.answer).join(' · ');
-const source=q=>q.cite|| (q.ref.startsWith('B')?'Sahih al-Bukhari '+q.ref.slice(1):'Koran '+q.ref);
+// The source identifies the verse or report. It does not certify our wording.
+const translationNotes={
+ nl:'De quiztekst is met AI vertaald of samengevat. Controleer bij twijfel de oorspronkelijke bron.',
+ en:'The quiz text was translated with AI. If in doubt, check the original source.',
+ de:'Der Quiztext wurde mit KI übersetzt. Prüfe im Zweifel die Originalquelle.',
+ fr:'Le texte du quiz a été traduit avec l’aide de l’IA. En cas de doute, consulte la source originale.',
+ es:'El texto del cuestionario se tradujo con IA. En caso de duda, consulta la fuente original.',
+ id:'Teks kuis ini diterjemahkan dengan bantuan AI. Jika ragu, periksa sumber aslinya.',
+ tr:'Yarışma metni yapay zekâ yardımıyla çevrildi. Şüphe duyarsanız asıl kaynağa bakın.',
+ ar:'تُرجم نصّ المسابقة بمساعدة الذكاء الاصطناعي. عند الشكّ راجع المصدر الأصلي.',
+ ur:'کوئز کا متن مصنوعی ذہانت کی مدد سے ترجمہ کیا گیا ہے۔ شک ہو تو اصل ماخذ دیکھیں۔'
+};
+const quizEditions={nl:'dutch_center',en:'english_saheeh',de:'german_bubenheim',fr:'french_rashid',
+ es:'spanish_garcia',tr:'turkish_shaban',id:'indonesian_affairs',ur:'urdu_junagarhi'};
+const translationNote=q=>{
+ const language=q.locale||'nl';
+ if(language==='nl'&&q.ref&&!q.ref.startsWith('B')&&!q.aiTranslated)return '';
+ return `<small class="quiz-translation" data-content>${escape(translationNotes[language]||translationNotes.nl)}</small>`;
+};
+const source=q=>q.cite||(!q.ref?'':q.ref.startsWith('B')?'Sahih al-Bukhari '+q.ref.slice(1):q.ref.startsWith('H')?'HadeethEnc '+q.ref.slice(1):({ar:'القرآن',ur:'قرآن',en:'Quran',de:'Koran',fr:'Coran',tr:'Kur’an',id:'Al-Qur’an',es:'Corán'}[q.locale]||'Koran')+' '+q.ref);
 // An explicit tap is the only point where the quiz contacts a source website.
 function readSource(q){
- const ref=q.ref;
- const url=/^H[1-9]\d*$/.test(ref)?'https://hadeethenc.com/nl/browse/hadith/'+ref.slice(1):/^B[1-9]\d*$/.test(ref)?'https://sunnah.com/bukhari:'+ref.slice(1):
-  /^[1-9]\d{0,2}:[1-9]\d{0,2}(-[1-9]\d{0,2})?$/.test(ref)?'https://quran.com/'+ref.replace(':','/'):'';
+ const ref=q.ref||'',language=Object.hasOwn(quizLanguages,q.locale)?q.locale:'nl';
+ const verse=/^[1-9]\d{0,2}:[1-9]\d{0,2}(-[1-9]\d{0,2})?$/.test(ref);
+ const url=/^H[1-9]\d*$/.test(ref)?'https://hadeethenc.com/'+language+'/browse/hadith/'+ref.slice(1):/^B[1-9]\d*$/.test(ref)?'https://sunnah.com/bukhari:'+ref.slice(1):
+  verse?'https://quran.com/'+ref.replace(':','/'):'';
  const proof=q.evidence?`<p lang="ar" dir="rtl" class="proof">${escape(q.evidence)}</p>`:'';
- const dutch=q.evidence&&ref.includes(':')?` · <a class="read-source" target="_blank" rel="noopener noreferrer" href="https://quranenc.com/en/browse/dutch_center/${ref.split(':')[0]}#${ref.split(':')[1].split('-')[0]}">QuranEnc · NL ↗</a>`:'';
- return url?`${proof}<a class="read-source" target="_blank" rel="noopener noreferrer" href="${url}">${icon('book',17)} Lees ${escape(source(q))} ↗</a>${dutch}`:'';
+ const edition=quizEditions[language];
+ const credit=verse&&edition&&(language==='nl'||q.why?.includes('QuranEnc'))?
+  ` · <a class="read-source" target="_blank" rel="noopener noreferrer" href="https://quranenc.com/en/browse/${edition}/${ref.split(':')[0]}#${ref.split(':')[1].split('-')[0]}">QuranEnc · ${language.toUpperCase()} ↗</a>`:'';
+ const original=language!=='nl'&&q.id?`<details data-original="${escape(q.id)}"><summary lang="nl" dir="ltr" data-content>Nederlands</summary><div data-content></div></details>`:'';
+ const link=url?`<a class="read-source" target="_blank" rel="noopener noreferrer" href="${url}">${icon('book',17)} ${language==='nl'?'Lees ':''}${escape(source(q))} ↗</a>`:'';
+ return proof+link+credit+original;
 }
 function journey(pos,total){
  const end=Math.min(Math.ceil(pos/5)*5,total);
@@ -387,21 +419,21 @@ function checkpoint(pos,total,q,discussion){
  if(!q||pos%5!==0&&pos!==total)return '';
  const n=Math.ceil(pos/5);
  return `<aside class="journey-stop"><strong>${icon('star',18)} Lichtpunt ${n} · Vertel het door</strong>
-  <p>${tasks[(n-1)%tasks.length]}</p><b>${escape(q.prompt)}</b>
+  <p>${tasks[(n-1)%tasks.length]}</p><b><span data-content>${escape(q.prompt)}</span></b>${translationNote(q)}
   <details><summary>${q.kind==='talk'?'Vergelijk jullie voorbeelden':'Controleer samen'}</summary>
-  <b>${q.kind==='talk'?'Voorbeeld · ':''}${escape(answer(q))}</b><p>${escape(q.why)}</p>${readSource(q)}</details>
+  <b>${q.kind==='talk'?'Voorbeeld · ':''}<span data-content>${escape(answer(q))}</span></b><p><span data-content>${escape(q.why)}</span></p>${readSource(q)}</details>
   ${discussion?`<div class="conversation"><strong>Praat samen · ${topics[discussion.topic]}</strong>
-   <p>${escape(discussion.prompt)}</p>
-   <details><summary>Een mogelijk antwoord</summary><p>${escape(discussion.answer)}</p>
-   <p>${escape(discussion.why)}</p>${readSource(discussion)}</details></div>`:''}</aside>`;
+   <p><span data-content>${escape(discussion.prompt)}</span></p>${translationNote(discussion)}
+   <details><summary>Een mogelijk antwoord</summary><p><span data-content>${escape(discussion.answer)}</span></p>
+   <p><span data-content>${escape(discussion.why)}</span></p>${readSource(discussion)}</details></div>`:''}</aside>`;
 }
 // Self-assessment only. This never mutates a game, an award or a stored score.
 function practice(rows){
  if(!rows.length)return `<p class="journey-stop">Alle kennisvragen in één keer goed. Welke les wil je aan iemand doorgeven?</p>`;
  return `<div class="journey-stop" data-practice><strong>${icon('book')} Oefen samen · ${rows.length} ${rows.length===1?'vraag':'vragen'}</strong>
  <p>Probeer het zonder antwoordopties. Jullie eindstand blijft gelijk.</p>
- ${rows.map((q,i)=>`<div data-card ${i?'hidden':''}><b>${escape(q.prompt)}</b>
- <details><summary>Bekijk de uitleg</summary><b>${escape(answer(q))}</b><p>${escape(q.why)}</p>${readSource(q)}
+ ${rows.map((q,i)=>`<div data-card ${i?'hidden':''}><b><span data-content>${escape(q.prompt)}</span></b>${translationNote(q)}
+ <details><summary>Bekijk de uitleg</summary><b><span data-content>${escape(answer(q))}</span></b><p><span data-content>${escape(q.why)}</span></p>${readSource(q)}
  <div class="row">${btn('learn-again','Nog eens') }${btn('learn-done','Die weet ik','main')}</div></details></div>`).join('')}
  <p data-learn-count role="status">Nog ${rows.length} te oefenen</p></div>`;
 }
@@ -437,7 +469,7 @@ function draw(pool,n,seen){
 }
 const btn=(a,t,cls='',attrs='')=>`<button type="button" class="${cls}" data-do="${a}" ${attrs}>${t}</button>`;
 const pick=(a,t,v,sel,cls='')=>btn(a,t,cls,`data-value="${v}" aria-pressed="${sel===v}"`);
-const ref=(q,live=false)=>`<div class="source"${live?' id="quiz-source"':''}>${icon('book')}${escape(source(q))}</div>`;
+const ref=(q,live=false)=>`<div class="source"${live?' id="quiz-source"':''}>${icon('book')}${escape(source(q))}</div>${translationNote(q)}`;
 // An open dialog owns one long-poll loop. Never replay a mutation on reconnect.
 class SharedQuiz {
  constructor(game){
@@ -467,7 +499,7 @@ class SharedQuiz {
   if(this.stopped||this.busy)return;
   clearTimeout(this.timer);
   const old=this.room,serial=++this.serial;
-  const message={op,...data};
+  const message={op,...data,language:this.game.lang};
   if(old?.id&&op!=='create'){
    message.id=old.id;message.index=old.index;
    if(wait)message.version=old.version;
@@ -493,12 +525,13 @@ class SharedQuiz {
     this.selected=[];this.word='';this.confirm='';this.message='';
     if(room.phase==='reveal'&&room.points&&old?.phase==='question')this.game.reward();
    }
+   for(const q of [room.question,room.recall,room.discussion])if(q)q.locale=this.game.lang;
    this.room=room;
    if(refresh){
     const sameQuestion=!changed&&room.phase==='question'&&op==='status'&&room.joined&&!this.game.main.querySelector('[data-live-error]')?.textContent;
     const progress=this.game.main.querySelector('[data-live-progress]');
     if(sameQuestion&&progress&&!this.message&&this.game.main.querySelector('[data-live-options]')&&!this.me.answered){
-     progress.innerHTML=this.progress();
+     progress.innerHTML=this.progress();this.game.localize(progress);
     }else this.game.render();
    }
    this.schedule(room.id?80:2200,!!room.id);
@@ -610,11 +643,11 @@ class SharedQuiz {
     ${practice((r.practice||[]).map(id=>this.game.rows.find(q=>q.id===id)).filter(Boolean))}
    <details class="pad"><summary>Nieuwe ronde</summary>${this.setup()}</details>`;
   }
-  const q=r.question;
-  const head=`${journey(r.index+1,r.length)}<div class="board"><div class="badge">${types[q.kind]} · ${levels[q.level||0]}</div><h2 tabindex="-1">${escape(q.prompt)}</h2>${ref(q)}</div>`;
+  const q={...r.question,locale:this.game.lang};
+  const head=`${journey(r.index+1,r.length)}<div class="board"><div class="badge">${types[q.kind]} · ${levels[q.level||0]}</div><h2 tabindex="-1"><span data-content>${escape(q.prompt)}</span></h2>${ref(q)}</div>`;
   if(r.phase==='reveal'){
    const last=r.index+1===r.length;
-   return head+`<div class="box" role="status"><b>${r.points?'Goed! +2 punten':r.points===null?'Geen antwoord':'0 punten'}</b><h3>${escape(answer(q))}</h3><p>${escape(q.why)}</p>${readSource(q)}</div>${checkpoint(r.index+1,r.length,r.recall,r.discussion)}${this.list()}
+   return head+`<div class="box" role="status"><b>${r.points?'Goed! +2 punten':r.points===null?'Geen antwoord':'0 punten'}</b><h3><span data-content>${escape(answer(q))}</span></h3><p><span data-content>${escape(q.why)}</span></p>${readSource(q)}</div>${checkpoint(r.index+1,r.length,r.recall,r.discussion)}${this.list()}
    <div class="end">${r.host?btn(last?'live-finish':'live-next',last?'Ronde afronden':'Volgende vraag','main'):'Wachten op de spelleider…'}</div>`;
   }
   const progress=`<div class="pad" aria-live="polite" data-live-progress>${this.progress()}</div>`;
@@ -718,7 +751,7 @@ class OnlineQuiz extends SharedQuiz {
   if(r.phase==='question'&&old.phase==='question'&&old.index===r.index&&!this.me.answered&&!this.message){
    const progress=this.game.main.querySelector('[data-live-progress]');
    if(progress&&this.game.main.querySelector('[data-live-options]')){
-    progress.innerHTML=this.progress();this.game.main.querySelector('[data-live-error]').textContent='';return;
+    progress.innerHTML=this.progress();this.game.localize(progress);this.game.main.querySelector('[data-live-error]').textContent='';return;
    }
   }
   this.game.render();
@@ -803,7 +836,89 @@ function onlineButton(op,label,key){return btn('live-'+op,label,'',`data-value="
 
 class FamilyQuiz extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});}
- open({rows,standalone=false,speech=false,profiles=[],board=null,saveRound=null,refreshBoard=null,live=null,online=false}){
+ static async offlineEdition(language,rows){
+  if(language==='nl')return {quiz:rows,language};
+  if(!Object.hasOwn(quizLanguages,language))throw Error('Unknown language');
+  const bytes=Uint8Array.from(atob(window.noorhubQuizPacks[language]),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const {cards,ui,locale}=await new Response(stream).json();
+  if(locale!==language||rows.some(q=>!cards[q.id]))throw Error('Incomplete quiz');
+  return {quiz:rows.map(q=>({...q,...cards[q.id]})),ui,language};
+ }
+ setLanguage(language,ui){
+  this.lang=language;
+  this.rows=this.rows.map(q=>language==='nl'?q:{...q,locale:language});
+  this.dir=['ar','ur'].includes(language)?'rtl':'ltr';
+  this.ui=ui||{};
+ }
+ async compareOriginal(details){
+  const box=details.querySelector('div');
+  if(!details.open||box.dataset.ready||!this.loadLanguage)return;
+  box.textContent='…';
+  try{
+   // Only fetch the Dutch edition on explicit request after the answer is shown.
+   this.originals??=this.loadLanguage('nl').then(({quiz})=>new Map(quiz.map(q=>[q.id,q])));
+   const row=(await this.originals).get(details.dataset.original);
+   if(!row)throw Error('Missing quiz card');
+   if(!details.isConnected)return;
+   box.lang='nl';box.dir='ltr';
+   box.innerHTML=`<p>${escape(row.prompt)}</p><b>${escape(answer(row))}</b><p>${escape(row.why)}</p>${translationNote(row)}`;
+   box.dataset.ready='true';
+  }catch{
+   this.originals=null;
+   box.textContent=this.label('Taal niet beschikbaar. Probeer het opnieuw.');
+  }
+ }
+ async changeLanguage(language){
+  if(this.loading||this.state!=='setup'||!this.loadLanguage||!Object.hasOwn(quizLanguages,language))return;
+  this.loading=true;
+  this.main.inert=true;
+  this.main.setAttribute('aria-busy','true');
+  this.languageError=false;
+  try{
+   const next=await this.loadLanguage(language);
+   if(!this.isConnected||this.state!=='setup')return;
+   if(next.language!==language||next.quiz.length!==this.rows.length||
+      next.quiz.some((row,i)=>row.id!==this.rows[i].id))throw Error('Incompatible quiz');
+   this.rows=next.quiz;
+   this.setLanguage(language,next.ui);
+  }catch{this.languageError=true;}
+  finally{
+   this.loading=false;
+   this.main.inert=false;
+   this.main.removeAttribute('aria-busy');
+   if(this.isConnected){this.render();this.main.querySelector('[name=quiz-language]')?.focus({preventScroll:true});}
+  }
+ }
+ label(value){
+  if(this.lang==='nl'||!value)return value;
+  const ui=this.ui;
+  if(Object.hasOwn(ui,value))return ui[value];
+  const numbers=[];
+  const key=value.replace(/\d+/g,n=>'{'+numbers.push(n)+'}');
+  if(Object.hasOwn(ui,key))return ui[key].replace(/\{(\d+)\}/g,(_,n)=>numbers[n-1]);
+  if(value.includes(' · '))return value.split(' · ').map(s=>this.label(s)).join(' · ');
+  return value;
+ }
+ localize(root){
+  if(this.lang==='nl')return;
+  // Only game controls and navigation. Never rewrite questions, answers or player names.
+  const scan=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(scan.nextNode()){
+   const node=scan.currentNode,el=node.parentElement;
+   if(el.closest('bdi,svg,[data-content],.proof,[name=quiz-language],.option,.source,.read-source'))continue;
+   const key=node.data.trim(),text=this.label(key);
+   if(key&&key!==text)node.data=node.data.replace(key,()=>text);
+  }
+  for(const el of root.querySelectorAll('[aria-label],[placeholder],[title]')){
+   for(const name of ['aria-label','placeholder','title']){
+    const value=el.getAttribute(name);
+    if(value)el.setAttribute(name,this.label(value));
+   }
+  }
+ }
+
+ open({rows,language='nl',ui=null,loadLanguage=null,standalone=false,speech=false,profiles=[],board=null,saveRound=null,refreshBoard=null,live=null,online=false}){
   this.live=live;this.online=online&&!!live&&rows.length===2500;this.level=0;
   if(!Array.isArray(rows)||!rows.length){this.remove();return;}
   this.rows=rows;this.speech=speech;this.standalone=standalone;
@@ -811,7 +926,7 @@ class FamilyQuiz extends HTMLElement{
   this.board=board;this.saveRound=saveRound;this.refreshBoard=refreshBoard;this.period="week";
   this.people=profiles.map(({id,name,avatar},i)=>({id,name,avatar:Number.isInteger(avatar)?avatar:i}));
   this.icons=new ProfileUI();this.chosenPeople=[];this.guestName='';this.turns=null;this.restoreRotation();
-  this.state='setup';this.lang='nl';this.dir='ltr';
+  this.originals=null;this.state='setup';this.loadLanguage=loadLanguage;this.setLanguage(language,ui);
   this.shadowRoot.innerHTML=`<style>${style}</style><${standalone?'section':'dialog'} aria-label="Gezinsquiz"><main></main></${standalone?'section':'dialog'}>`;
   this.main=this.shadowRoot.querySelector('main');
   this.main.addEventListener('fullscreenchange',()=>this.syncFullscreen());
@@ -850,7 +965,7 @@ class FamilyQuiz extends HTMLElement{
   if(this.audio){this.audio.close().catch(()=>{});this.audio=null;}
  }
  quiet(){if(this.reading){window.speechSynthesis?.cancel();this.reading=false;}}
- voice(){return this.speech&&window.speechSynthesis?.getVoices().find(v=>v.localService&&/^nl(?:-|$)/i.test(v.lang));}
+ voice(){return this.speech&&window.speechSynthesis?.getVoices().find(v=>v.localService&&v.lang.toLowerCase().split(/[-_]/)[0]===this.lang);}
  read(){
   const voice=this.voice();if(!voice)return;
   this.quiet();
@@ -1163,7 +1278,7 @@ class FamilyQuiz extends HTMLElement{
  }
  prepare(){
   const q=this.q;this.remember(q.id);
-  this.options=q.kind==='truth'?['Klopt','Klopt niet']:q.others?shuffled([].concat(q.answer,q.others)):[];
+  this.options=q.kind==='truth'?[this.label('Klopt'),this.label('Klopt niet')]:q.others?shuffled([].concat(q.answer,q.others)):[];
   this.reveal='';this.missed=false;this.hint=false;this.retry=false;this.chosen=[];this.typed='';
  }
  show(result){
@@ -1259,7 +1374,7 @@ class FamilyQuiz extends HTMLElement{
   const hint=root.querySelector('.hint');
   hint.hidden=!this.hint;
   const retry=this.q.kind==='word'?'Misschien gebruik je een ander woord. Probeer het nog eens of bekijk het antwoord.':'Probeer het nog eens. Kijk samen naar de hint.';
-  hint.innerHTML=(this.retry?`<strong>${retry}</strong><br>`:'')+escape(this.q.hint);
+  hint.innerHTML=(this.retry?`<strong>${escape(this.label(retry))}</strong><br>`:'')+escape(this.q.hint);
   const help=root.querySelector('[data-do="hint"]');help.hidden=this.hint;
  }
  intro(){
@@ -1268,6 +1383,9 @@ class FamilyQuiz extends HTMLElement{
   if(topicsHtml.length===1)this.topic=topicsHtml[0][0];
   const sizes=this.roundSizes();
   return `<header class="hero">${skyline(3,8)}<span class="label">${this.pool('mix').length} vragen · ${this.pass?'Om de beurt':'Samen'}</span><h1 tabindex="-1">De Kennisreis</h1><p>Steek samen de lichtjes aan. Na elke vijf vragen vertel je elkaar wat je hebt geleerd. Oefen aan het einde nog eens wat lastig was.</p></header>
+   ${this.loadLanguage?`<label class="quiz-lang"><strong>Quiztaal</strong><select dir="auto" name="quiz-language">${Object.entries(quizLanguages).map(([id,name])=>`<option lang="${id}" value="${id}" ${id===this.lang?'selected':''}>${name}</option>`).join('')}</select></label>`:''}
+   ${this.languageError?'<p role="alert">Taal niet beschikbaar. Probeer het opnieuw.</p>':''}
+   ${this.lang!=='nl'?translationNote({locale:this.lang}):''}
    ${this.rankingDetails()}
    <div class="bar pad"><h3>Kies een thema</h3><small>${n} vragen${unseen!==n?' · '+unseen+' nieuw':''}</small></div>
    <div class="quiz-levels" role="group" aria-label="Niveau">${Object.entries(levels).filter(([id])=>id==='0'||this.rows.some(q=>q.level===+id)).map(([id,name])=>pick('level',name,id,String(this.level))).join('')}</div>
@@ -1292,8 +1410,8 @@ class FamilyQuiz extends HTMLElement{
   if(this.reveal){
    const last=this.done===this.length;
    return `<div class="lit${this.reveal==='correct'?' win':''}">${skyline(this.done,this.length)}<b>${this.reveal==='correct'?icon('star',23):icon('light')} Lichtje ${this.done} van ${this.length}</b></div><div class="box" role="status"><div class="bar"><div class="badge">${talk?'Jullie voorbeeld mag anders zijn':this.reveal==='correct'?'Goed gevonden!':'Samen ontdekt'}</div>${this.pass?this.awards[this.at]?`<span class="earned">${picture('star')}+${points(this.awards[this.at])}</span>`:'<span class="score-note">0 punten</span>':''}</div>
-    <h3>${talk?'Bijvoorbeeld: ':''}${escape(answer(q))}</h3>
-    <p>${escape(q.why)}</p>${readSource(q)}</div>
+    <h3>${talk?'Bijvoorbeeld: ':''}<span data-content>${escape(answer(q))}</span></h3>
+    <p><span data-content>${escape(q.why)}</span></p>${readSource(q)}</div>
     ${checkpoint(this.done,this.length,this.deck[Math.max(0,Math.min(this.at-1,Math.floor(this.at/5)*5))],this.discussions[Math.floor(this.at/5)])}
     <div class="end">${last?'<strong>Alle lichtjes branden!</strong>':!this.pass?'<b>De volgende is weer voor jullie samen.</b>':`<div class="row">Geef door aan ${this.player((this.at+1)%this.players)}</div>`}
      ${btn('next',(last?(this.pass?'Bekijk het podium':'Bekijk jullie ronde'):'Volgende vraag')+icon('next'),'main')}</div>`;
@@ -1316,7 +1434,7 @@ class FamilyQuiz extends HTMLElement{
     <div class="bar"><span class="badge">${picture(q.topic)}${topics[q.topic]} · ${types[q.kind]} · ${levels[q.level||0]}</span>
     ${!this.reveal&&this.voice()?btn('read',icon('sound')+'Voorlezen'):''}</div>
     ${ref(q,true)}
-    <h2 tabindex="-1" aria-describedby="quiz-source">${escape(q.prompt)}</h2>
+    <h2 tabindex="-1" aria-describedby="quiz-source"><span data-content>${escape(q.prompt)}</span></h2>
    </div>${this.exercise()}
    ${this.pass?`<details><summary>Tussenstand</summary>${this.standingsList(this.standings())}</details>`:''}`;
  }
@@ -1326,7 +1444,7 @@ class FamilyQuiz extends HTMLElement{
    ${this.pass?`<div data-save-status role="status">${this.resultStatus()}</div><div data-family-ranking>${this.rankingDetails(true)}</div>`:''}
    <div class="end"><b>Jullie ronde is klaar.</b>${btn('home','Terug naar start','main')}</div>
    ${practice(this.study)}
-   <div class="review"><h3>Nog eens bekijken</h3>${this.deck.map((q,i)=>`<details><summary>${escape(q.prompt)}</summary>${this.pass?`<div class="row">${this.player(i%this.players)}<small>${points(this.awards[i])}</small></div>`:''}<b>${q.kind==='talk'?'Bijvoorbeeld: ':''}${escape(answer(q))}</b><p>${escape(q.why)}</p>${readSource(q)}</details>`).join('')}</div>`;
+   <div class="review"><h3>Nog eens bekijken</h3>${this.deck.map((q,i)=>`<details><summary><span data-content>${escape(q.prompt)}</span></summary>${translationNote(q)}${this.pass?`<div class="row">${this.player(i%this.players)}<small>${points(this.awards[i])}</small></div>`:''}<b>${q.kind==='talk'?'Bijvoorbeeld: ':''}<span data-content>${escape(answer(q))}</span></b><p><span data-content>${escape(q.why)}</span></p>${readSource(q)}</details>`).join('')}</div>`;
  }
  render(keep){
   const active=this.state==='play',paused=this.state==='pause';
@@ -1341,7 +1459,14 @@ class FamilyQuiz extends HTMLElement{
    if(field)field.oninput=()=>{this.typed=field.value;this.refresh();};
    this.refresh();
   }
+  const language=this.main.querySelector('[name=quiz-language]');
+  if(language)language.onchange=()=>this.changeLanguage(language.value);
   if(this.shared)this.shared.bind();else this.configureCount();
+  this.container.setAttribute('aria-label',this.label('Gezinsquiz'));
+  this.localize(this.main);
+  for(const details of this.main.querySelectorAll('details[data-original]')){
+   details.ontoggle=()=>this.compareOriginal(details);
+  }
   const guest=this.main.querySelector('[name="guest"]');
   if(guest)guest.oninput=()=>{guest.setCustomValidity('');this.guestName=guest.value;};
   if(keep?.action==='guest'&&guest){guest.focus();return;}

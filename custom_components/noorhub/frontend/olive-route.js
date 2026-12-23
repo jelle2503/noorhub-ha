@@ -29,7 +29,7 @@ function stars(n,w,h){
   return i%7===0?sparkle(x,y,.37+i%4*.11):`<circle cx="${x}" cy="${y}" r="${.35+(i%5)*.136}" fill="${sun}" opacity="${.22+i%6*.09}"/>`;
  });
 }
-const crossing=30, rest=18;
+const crossing=30, rest=2;
 const flock=[{lag:0,dy:0,size:.94,seed:.18},{lag:.084,dy:-16,size:.76,seed:1.9}];
 function birds(){
  return svg('0 0 730 350',flock.map(({lag,dy,size})=>group(T((.37-lag)*730,78+dy,size),`
@@ -81,7 +81,7 @@ class OliveFlight{
    const bank=4*Math.cos(6.6*u+.67)+1.9*Math.cos(13*u+seed*.15);
    const phase=2*Math.PI*t/((this.mode==='lively'?5:8)+i*.8);
    const a=t*2*Math.PI*(1.15+i*.08)+seed;
-   const beat=Math.pow(Math.max(0,Math.cos(phase+seed*.42)),3);
+   const beat=.18+.82*Math.pow(Math.max(0,Math.cos(phase+seed*.42)),3);
    const arm=-3.3-beat*5.7*Math.cos(a),tip=arm-.8-beat*5.8*Math.cos(a-.67);
    const reach=17-3.8*beat*Math.abs(Math.cos(a-.4));
    g.setAttribute('transform',T(u*w,y+beat*.9*Math.cos(a)-1.6*Math.sin(phase+seed),size*scale)+' rotate('+bank+')');
@@ -105,6 +105,8 @@ class OliveFlight{
   clearTimeout(this.timer);
   cancelAnimationFrame(this.frame);
   this.last=performance.now();
+  // Returning to the card should never start in the gap between flights.
+  if(this.mode==='off'||this.elapsed>=.63*crossing)this.elapsed=0;
   this.draw();
   this.tick();
  };
@@ -224,9 +226,8 @@ const styles=`
 @keyframes jo-beacon{from{opacity:.68;transform:scale(.88)}to{opacity:0;transform:scale(1.58)}}
 :host(:not([data-nh-motion=lively])) .jo-route *,.jo-route:not([data-olive-live]) *{animation:none!important}
 :host(:not([data-nh-motion=lively])) .jo-spark{opacity:.52}
-@media(prefers-reduced-motion:reduce){
- .jo-route *,.jo-route *::after{animation:none!important;transition:none!important}
-}
+/* JS flight and CSS scenery both follow the panel's effective motion mode. */
+:host([data-nh-motion=off]) .jo-route *::after{animation:none!important;transition:none!important}
 
 .jo-date-label{position:absolute;top:6%;left:var(--pad);color:var(--sun)}
 .jo-route .jo-way{position:absolute;transform:translate(-50%,50%);width:32%;display:flex;flex-direction:column;align-items:center;justify-content:end;transition:transform .35s}
@@ -395,8 +396,10 @@ export class OliveRoute{
  }
  update(button){
   const panel=this.panel,view=panel.shadowRoot.querySelector('[data-olive-live]');
+  const sky=view?.querySelector('.jo-flock');
+  if(this.flight&&this.flight.sky!==sky)this.destroy();
   if(!view||button&&!view.contains(button))return;
-  if(!this.flight)this.flight=new OliveFlight(view.querySelector('.jo-flock'),panel.dataset.nhMotion);
+  if(sky&&!this.flight)this.flight=new OliveFlight(sky,panel.dataset.nhMotion);
   // Do not restart the landscape or steal keyboard focus on clock ticks.
   const minute=Math.floor(panel.now().getTime()/60000);
   const {settings,friday,events}=panel.data;

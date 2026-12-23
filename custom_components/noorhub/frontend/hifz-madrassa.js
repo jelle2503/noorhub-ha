@@ -104,6 +104,7 @@ function court(step,w=660,h=240){
  ${grad('c-open',[sky,wood,'var(--peach)'])}${grad('c-sun',[glow,paper,'var(--peach)'])}
  ${grad('c-chamber',[wood,copper,glow])}${grad('c-door',[dark,wood,sky])}
  ${grad('c-light',[[glow,.95],[glow,.3],[glow,0]],'r')}
+ ${grad('c-rays',[[glow,.08],[glow,.65],[paper,.18]])}
  ${grad('c-floor',[wall,paper,'var(--terracotta)'])}${grad('c-walk',[[glow,.28],[glow,.94]])}
  ${lace('c-mosaic',turq,paper,10)}${lace('c-filigree',sky,goldInk,9)}
  </defs>`+rect(0,0,w,h,fill('c-sky'))
@@ -118,6 +119,12 @@ function court(step,w=660,h=240){
  path(`M${litX-u*.28} ${base}H${litX+u*.28}L${w*.59} ${h}H${w*.41}Z`,fill('c-walk'))+
  rect(0,base-3,w,4,copper)+rect(0,base,w,1.4,paper)
  out+=each(4,j=>group(start+u*j,0,1,destination(j,u,base,eave+12-(j===0||j===3?0:11),step)))
+ // The active arch casts light onto its path, including in the mirrored layout.
+ const offset=w*.5-litX
+ out+=group(litX,eave+44,1,`<g class="hf-rays" fill="url(#c-rays)">
+  <path d="M-16 0L-5 0L${offset+9} ${h-eave}L${offset-54} ${h-eave}Z"/>
+  <path d="M3 0L10 0L${offset+57} ${h-eave}L${offset+29} ${h-eave}Z" opacity=".74"/>
+ </g>`)
  out+=each(5,j=>{let x=w*.05+j*u;return group(x,eave,1,rose(0,31,Math.min(10,w*.022),blue)+path('M0 45V62','none',wood,1.2)+path('M0 55L-5 60V72L0 77 5 72V60Z',glow,wood,1)+dot(0,66,2,paper))})
  out+=each(2,i=>transform(i?w:0,0,i?-1:1,1,rect(0,eave,w*.034,base-eave,fill('c-filigree'))+rect(w*.023,eave,w*.015,base-eave,fill('c-column'))+
  pot(w*.045,base+19,.82*k)+pot(w*.226,base+7,.48*k)))
@@ -190,6 +197,8 @@ const style = `
 .hf #practiceForm :is(input,select){background-color:var(--nh-card);color:var(--nh-card-text)}
 .hf #prompt{font-size:14px;color:var(--nh-card-muted);margin-block:10px;text-align:center}
 .hf .hf-gates{background:var(--nh-card-soft);border-radius:15px;overflow:hidden}
+.hf-rays{opacity:0;transform-origin:0 0;animation:var(--nh-card-animation,hf-shaft calc(5.5s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
+@keyframes hf-shaft{from{opacity:.2;transform:skewX(-4deg)}to{opacity:var(--nh-fx-peak);transform:skewX(5deg)}}
 .hf .hf-picture{position:relative;height:clamp(135px,36cqw,253px);background:var(--sky)}
 .hf .hf-picture>svg,.hf .hf-cord>svg{display:block;width:100%;height:100%;pointer-events:none}
 .hf .hf-picture button,.hf .hf-cord button{

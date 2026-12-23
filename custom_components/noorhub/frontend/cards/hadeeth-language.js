@@ -52,13 +52,14 @@
     @container(max-width:570px){.dh-mosque{transform:scale(.76)}}
     @container(max-width:444px){.dh-mosque{transform:scale(.61)}}
     @container(max-width:349px){.dh-mosque{transform:scale(.5)}}
-    @media(prefers-reduced-motion:no-preference){
-      .dh-ripples{animation:var(--nh-card-animation,dh-ripples var(--nh-water-duration,3.9s) ease-in-out infinite alternate)}
-      .dh-glints{animation:var(--nh-extra-animation,dh-glints 2.8s -.9s ease-in-out infinite alternate)}
-      .dh-boat{animation:var(--nh-extra-animation,dh-boat 4.8s ease-in-out infinite alternate)}
-      @keyframes dh-ripples{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
-      @keyframes dh-glints{from{opacity:.59;transform:translateX(5px)}to{opacity:1;transform:translateX(-6px)}}
-      @keyframes dh-boat{from{transform:translate(-9px,1.4px) rotate(-3deg)}to{transform:translate(9px,-1.4px) rotate(3deg)}}
+    .dh-ripples{animation:var(--nh-card-animation,dh-ripples var(--nh-water-duration,3.9s) ease-in-out infinite alternate)}
+    .dh-glints{animation:var(--nh-extra-animation,dh-glints 2.8s -.9s ease-in-out infinite alternate)}
+    .dh-boat{animation:var(--nh-extra-animation,dh-boat 4.8s ease-in-out infinite alternate)}
+    @keyframes dh-ripples{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+    @keyframes dh-glints{from{opacity:.59;transform:translateX(5px)}to{opacity:1;transform:translateX(-6px)}}
+    @keyframes dh-boat{from{transform:translate(-9px,1.4px) rotate(-3deg)}to{transform:translate(9px,-1.4px) rotate(3deg)}}
+    @media(prefers-reduced-motion:reduce){
+      .dh-ripples,.dh-glints,.dh-boat{animation-play-state:var(--nh-device-motion,paused)}
     }
     .dh-brand{display:flex;align-items:center;gap:10px;padding:14px var(--dh-pad) 0}
     .dh-brand>svg{color:var(--dh-gold);flex:none}

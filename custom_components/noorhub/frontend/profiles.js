@@ -186,6 +186,52 @@ function enableOverviewDrag(list,scroll,announce){
 }
 
 export class ProfileUI {
+ static statusGroups=[["Geloof",["praying","quran","hifz","dhikr","dua","dua_request","fasting","masjid","jumua","adhkar","lesson","iftar","umrah","hajj"]],
+  ["Gevoel",["attention","grateful","happy","celebrate","quiet","resting","help","hug"]],
+  ["Samen",["available","together","tea","dinner","helping","cooking","walk","game"]],
+  ["Mijn dag",["busy","work","study","school","away","reading","listening","sleep","vacation"]]];
+ static statuses={
+  vacation:["Op vakantie","M3 8Q3 6 6 6H18Q21 6 21 9V18Q21 20 18 20H6Q3 20 3 18ZM9 6V3H15V6M7 6V20M17 6V20M7 20V22M17 20V22"],
+  umrah:["Op Umrah","M8 10L13 8L18 10V16L13 18L8 16ZM8 12L13 10L18 12M13 11V18M20 6A10 10 0 1 0 22 17M20 2V6H16"],
+  hajj:["Op Hadj","M3 6L12 3L21 6V18L12 21L3 18ZM3 10L12 7L21 10M12 7V21M6 19V13L9 12V20"],
+  radio:["Radio luisteren","M3 8H21V21H3ZM3 8L18 2M8 12A2.5 2.5 0 1 0 8.1 12M14 13H18M14 16H18"],
+  praying:["Aan het bidden","M5 4H19V20H5ZM5 2v2m5-2v2m4-2v2m5-2v2M5 20v2m5-2v2m4-2v2m5-2v2M9 16v-4q0-2 3-4q3 2 3 4v4Z"],
+  quran:["Koran lezen","M12 7Q8 4 2 5V17Q8 16 12 19Q16 16 22 17V5Q16 4 12 7V19M16 5V12L18 10L20 12V5M7 21l5-2 5 2"],
+  hifz:["Koran memoriseren","M5 3H20V21H5Q2 19 5 17H20M12 6l3.5 4-3.5 4-3.5-4ZM6 3V17"],
+  dhikr:["Bezig met dhikr","M4 10A8 8 0 1 1 20 10A8 8 0 0 1 4 10M12 15v7M9 22l3-4 3 4M5 7l2 1M17 7l2-1M12 2v3M5 13l2-1M17 12l2 1"],
+  dua:["Bezig met dua","M8 21Q3 18 2 9Q2 6 5 10L7 13L5 6Q5 3 8 6L12 13L16 6Q19 3 19 6L17 13L19 10Q22 6 22 9Q21 18 16 21M12 13V18"],
+  dua_request:["Doe je dua voor mij?","M4 17Q2 15 2 10Q2 3 12 3T22 10T12 18H9L4 22ZM12 15L8 11C5 7 10 6 12 9C14 6 19 7 16 11Z"],
+  fasting:["Ik vast vandaag","M21 15A10 10 0 0 1 9 2a10 10 0 1 0 12 13ZM17 3L18 6L21 7L18 8L17 11L16 8L13 7L16 6Z"],
+  masjid:["In de moskee","M2 21H22M4 21V13H18V21M5 13Q2 9 11 4Q20 9 17 13M11 2V4M9 21V17Q11 14 13 17V21M21 21V6L20 8H22"],
+  jumua:["Naar Jumu’ah","M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M9 18Q6 15 12 12Q18 15 15 18Z"],
+  adhkar:["Ochtend- of avondadhkar","M3 11H6M18 11H21M12 2V5M5 4L7 6M19 4L17 6M8 11a4 4 0 0 1 8 0M2 15Q7 13 12 16Q17 13 22 15V21Q17 19 12 22Q7 19 2 21ZM12 16V22"],
+  lesson:["Islamitische les","M5 4H19V17H5ZM2 17H22M12 17V22M8 9H16M8 13H13"],
+  iftar:["Samen iftar?","M2 15H22Q21 20 17 20H7Q3 20 2 15ZM7 12a5 5 0 0 1 10 0M12 2V4M4 5L6 7M20 5L18 7M2 11H4M20 11H22"],
+  attention:["Extra aandacht welkom","M8.6 6.7a3.5 3.5 0 1 1 6.8 0a3.5 3.5 0 1 1 2.1 6.5a3.5 3.5 0 1 1-5.5 4a3.5 3.5 0 1 1-5.5-4a3.5 3.5 0 1 1 2.1-6.5ZM14.5 11.6a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0"],
+  grateful:["Dankbaar","M12 21V10M12 17Q2 17 2 7Q12 7 12 17M12 17Q22 17 22 7Q12 7 12 17M9 8Q9 5 12 2Q15 5 15 8"],
+  happy:["Vrolijk","M12 2a10 10 0 1 0 .1 0M8 9v1M16 9v1M7 14Q12 20 17 14"],
+  celebrate:["Iets te vieren","M3 21L7 8L16 17ZM11 7l1-4M15 10l5-6M17 13l5-1M4 3l2 2M20 18l1 2"],
+  quiet:["Even rust","M4 17H20L18 14V9Q18 3 12 3T6 9V14ZM10 21h4M2 2l20 20"],
+  resting:["Aan het uitrusten","M17 3A10 10 0 1 0 21 16Q9 17 12 4ZM16 8h6l-6 5h6"],
+  help:["Hulp welkom","M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12M9 9Q9 5 13 6Q18 8 13 11L12 13M12 17h.1"],
+  hug:["Knuffel welkom","M12 10a4 4 0 1 0-.1 0ZM3 12Q4 19 12 20Q20 19 21 12M6 17L10 14M18 17L14 14"],
+  available:["Tijd voor een praatje","M5 17Q2 16 2 11Q2 3 12 3T22 11T10 19L5 22Z M7 11h.3M12 11h.3M17 11h.3"],
+  together:["Graag samen","M12 21L3 12C-2 4 7 0 12 7C17 0 26 4 21 12Z"],
+  tea:["Samen thee?","M3 9H18V14Q18 20 11 20H10Q3 20 3 14ZM18 10Q25 10 21 15L18 16M8 6Q6 5 8 2M13 6Q11 5 13 2"],
+  dinner:["Samen eten?","M3 3V8Q3 12 7 12Q11 12 11 8V3M7 3V21M19 21V3Q15 6 15 13H19"],
+  helping:["Ik kan helpen","M4 21V14H9L13 16H17Q21 11 22 15L15 21ZM17 16L14 18M12 11L7 6Q6 1 12 4Q18 1 17 6Z"],
+  cooking:["Aan het koken","M3 10H21L19 20H5ZM1 13H4M20 13H23M6 7H18M12 4V7"],
+  walk:["Aan het wandelen","M14 4a2 2 0 1 0 .1 0M5 12l5-4 4 1 4 4h3M12 9l-2 6 5 2 2 5M10 15l-5 7"],
+  game:["Zin in een spelletje","M6 6H18Q21 6 22 18Q22 22 16 16H8Q2 22 2 18Q3 6 6 6ZM6 11h5M8.5 8.5v5M16 11h.2M19 9h.2"],
+  busy:["Niet storen","M12 2a10 10 0 1 0 .1 0M7 12h10"],
+  work:["Aan het werk","M3 7H21V20H3ZM8 7V3H16V7M3 12Q12 16 21 12M12 12v4"],
+  study:["Aan het leren","M1 9L12 4L23 9L12 14ZM5 11V17Q12 22 19 17V11M22 10v7"],
+  school:["Op school","M2 10L12 3L22 10M5 9V21H19V9M10 21V15H14V21M12 9v2"],
+  away:["Onderweg","M3 14L6 6H18L21 14V19H3ZM4 13H20M7 16h1M16 16h1M5 19v2M19 19v2"],
+  reading:["Aan het lezen","M12 6Q8 3 2 4V19Q7 17 12 20Q17 17 22 19V4Q16 3 12 6V20"],
+  listening:["Aan het luisteren","M3 17V12A9 9 0 0 1 21 12V17M3 13H7V20H4L3 17M21 13H17V20H20L21 17"],
+  sleep:["Ik slaap","M2 20V8M2 17H22V20M2 12H8V17M8 11H19Q22 11 22 14V17M13 3H19L13 8H19"]
+ };
  static get avatarCount(){return symbols.length;}
  static styles=`
  .nh-person-icon{display:inline-grid;place-items:center;flex:none;color:#fff;width:38px;height:38px;border-radius:50%;background:var(--avatar-bg);box-shadow:inset 0 0 0 1px #ffffff42}
@@ -326,6 +372,44 @@ export class ProfileUI {
   .overview-editor label{font-size:13px;gap:7px;padding-inline:3px}
   .overview-editor [data-grip],.overview-editor [data-step]{width:34px}
  }
+ .status-wrap{display:inline-grid;position:relative;flex:none;vertical-align:middle}
+ .status-badge{display:grid;place-items:center;position:absolute;inset-inline-end:-5px;bottom:-4px;width:21px;height:21px;background:var(--nh-card);color:var(--nh-card-accent-ink);border:1.5px solid currentColor;border-radius:50%;box-shadow:0 1px 5px #0003}
+ .status-badge svg,.status-mark svg{width:75%;height:75%;display:block}
+ .profile-choice{position:relative;display:grid;align-items:center}
+ .profile-list .profile-choice>[data-pick]{width:100%;padding-inline-start:67px;min-height:64px}
+ .profile-list .profile-choice>[data-status-read]{position:absolute;inset-inline-start:5px;width:55px;height:54px;padding:4px;justify-content:center;border:none;background:none}
+ .status-mark{min-width:36px;width:36px;height:36px;padding:3px;display:inline-grid;place-items:center;border:1px solid var(--nh-card-line);border-radius:50%;color:var(--nh-card-accent-ink);background:var(--nh-card-soft)}
+ .status-mark svg,.status-badge svg{pointer-events:none}
+ .profile-dialog [data-status-group],.profile-dialog [data-set-status=""],.profile-dialog [data-own-status],.profile-dialog [data-return-picker],.profile-dialog .status-private button:not(.primary),.profile-dialog [data-action=profile_relief],.status-row .btn.small{color:var(--nh-card-text);min-height:42px}
+ .status-categories{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+ .status-categories button{flex:auto;min-height:42px}
+ .profile-dialog .status-categories button[aria-pressed=true]{color:var(--nh-card-accent-ink);background:var(--nh-card-soft);border-color:currentColor}
+ .status-grid[hidden]{display:none}
+ .status-wrap .status-drop{inset-inline-start:-5px;inset-inline-end:auto;border-color:var(--nh-card-line)}
+ .status-badge .nh-drop,.status-mark .nh-drop,.status-result .nh-drop{color:#e44c5d;pointer-events:none}
+ .status-private .status-wrap .nh-person-icon{width:50px;height:50px}
+ .status-private [data-share-drop] .nh-drop{width:20px;height:20px;vertical-align:middle;margin-inline-end:7px;color:#e44c5d}
+ .status-private header{display:flex;align-items:center;gap:16px;margin-block:8px 18px}
+ .profile-dialog [data-share-drop],.profile-dialog [data-auto-status]{min-height:44px;color:var(--nh-card-text)}
+ .profile-dialog [data-auto-status][aria-pressed=true],.profile-dialog [data-set-status=""][aria-pressed=true]{color:var(--nh-card-accent-ink);border-color:currentColor}
+ .profile-dialog .status-family{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+ .profile-dialog .status-family button{display:flex;flex-direction:column;align-items:center;color:var(--nh-card-text);gap:10px;padding:12px;max-width:100%;overflow-wrap:anywhere}
+ .status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:7px;margin:12px 0}
+ .status-grid button{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:6px;min-height:75px;border:1px solid var(--nh-card-line);padding:8px 4px;font:inherit;font-size:13px;border-radius:14px;color:var(--nh-card-text);background:var(--nh-card);overflow-wrap:anywhere;line-height:1.2}
+ .status-grid svg{width:24px;height:24px;color:var(--nh-card-accent-ink)}
+ .status-grid button[aria-pressed=true]{border-color:var(--nh-card-accent-ink);background:var(--nh-card-soft);box-shadow:inset 0 0 0 1px var(--nh-card-accent-ink)}
+ @media(hover:hover){.status-grid button:hover{background:var(--nh-card-soft)}}
+ .status-result{display:flex;align-items:center;justify-content:center;gap:14px;padding:24px 12px;font-size:18px;text-align:center}
+ .status-result svg{width:34px;height:34px;flex-shrink:0;color:var(--nh-card-accent-ink)}
+ .status-private{margin-block:12px;background:var(--nh-card-soft);border-radius:12px;padding:14px}
+ .status-private summary{font-weight:600;cursor:pointer}
+ .status-private p{margin:8px 0;line-height:1.5}
+ .status-private button,.family-settings .profile-woman{min-height:40px}
+ .profile-woman{display:flex;align-items:center;gap:8px;cursor:pointer}
+ .profile-woman input{width:19px;height:19px;accent-color:var(--nh-card-primary-ink)}
+ .status-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:8px}
+ .status-row [data-action=profile_status]{margin-inline-end:auto}
+ .status-faint{color:var(--nh-card-muted);font-size:13px}
  .overview-title{display:flex;align-items:center;gap:12px}
  .overview-title .overview-gear{margin:0;padding:0;color:var(--nh-text)}
  `;
@@ -360,13 +444,285 @@ export class ProfileUI {
  addValue(form,name){
   return form.dataset.newIcon===undefined?name:{name,icon:Number(form.dataset.newIcon)};
  }
+ statusIcon(code){
+  const row=ProfileUI.statuses[code];
+  return row?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+row[1]+'"/></svg>':'';
+ }
+ verseOpened(id){
+  const f=this.family;
+  if(f?.status_auto&&!f.statuses?.[f.active])this.reading={id,member:f.active,at:Date.now()};
+ }
+ readingVisible(){
+  const p=this.panel,f=this.family;
+  if(document.hidden||!document.hasFocus())return false;
+  const dialog=p.journey?.dialog;
+  if(dialog?.open&&dialog.querySelector('[data-j-text] .jq-verse .arabic')?.textContent?.trim()){
+   return !!dialog.getClientRects().length;
+  }
+  const r=this.reading;
+  if(!r||r.member!==f.active||Date.now()-r.at>=90000)return false;
+  const card=p.cards.get(r.id),el=card?.shadowRoot?.querySelector('#text');
+  if(!el?.isConnected||!el.textContent.trim())return false;
+  const rect=el.getBoundingClientRect();
+  const top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom);
+  return bottom>top&&p.shadowRoot.elementFromPoint(rect.left+rect.width/2,(top+bottom)/2)===card;
+ }
+ activityTick(){
+  const p=this.panel,f=this.family;
+  if(!f?.status_auto||f.statuses?.[f.active]){
+   this.reading=null;this.lastReading=null;
+   return;
+  }
+  const active=this.readingVisible(),now=Date.now();
+  if(p.demo){
+   const a=f.automatic_statuses??={},r=p.radio;
+   const code=active?'quran':this.demoLast?.member===f.active&&now-this.demoLast.at<90000?this.demoLast.code:
+    r?.playing&&!r.adhanStation&&r.audio?.readyState>=2&&!r.audio.paused&&!r.audio.ended&&!r.audio.muted&&r.audio.volume>0?'radio':'';
+   if(code)a[f.active]=code;else delete a[f.active];
+   return;
+  }
+  const connection=p.listening.connection,old=this.lastReading;
+  if(!connection||!p.listening.off||this.reporting||p._hass?.connected===false||now<(this.retryReading||0))return;
+  // Renew only an open, visible reading. Inactivity and lost devices expire server-side.
+  if(!active&&(!old||old.member!==f.active)||active&&old?.member===f.active&&old.connection===connection&&now-old.at<45000)return;
+  this.reporting=true;
+  p.request('profile_activity',active?'quran':'').then(()=>{
+   if(this.family?.active===f.active)this.lastReading=active?{member:f.active,connection,at:now}:null;
+  }).catch(()=>{this.retryReading=Date.now()+5000}).finally(()=>{this.reporting=false});
+ }
+ statusCode(id){
+  const key=this.family.statuses?.[id]||this.family.automatic_statuses?.[id];
+  return key&&Object.hasOwn(ProfileUI.statuses,key)?key:'';
+ }
+ sharedDrop(id){
+  return this.family.shared_drops?.includes(id)===true;
+ }
+ dropIcon(){
+  return '<svg class="nh-drop" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1C10 6 4 11 4 15a8 8 0 0 0 16 0c0-4-6-9-8-14Z"/><path d="M8 15q0 3 3 4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>';
+ }
+ statusAvatar(id,privateView=false){
+  const code=this.statusCode(id),drop=this.sharedDrop(id)||(privateView&&id===this.family.active);
+  return `<span class="status-wrap" data-status-avatar="${this.esc(id)}"${privateView?' data-private-face':''}>${this.avatar(id)}${code?'<span class="status-badge">'+this.statusIcon(code)+'</span>':''}${drop?'<span class="status-badge status-drop">'+this.dropIcon()+'</span>':''}</span>`;
+ }
+ statusLabel(id){
+  const code=this.statusCode(id),labels=[];
+  if(code)labels.push(this.t(ProfileUI.statuses[code][0]));
+  if(this.sharedDrop(id))labels.push(this.t('Vrijstelling'));
+  return labels.join(' · ')||this.t('Geen status');
+ }
+ statusButton(id){
+  const status=this.statusCode(id),drop=this.sharedDrop(id);
+  const mark=(icon,text)=>`<button type="button" class="status-mark" data-action="profile_status_read" data-value="${this.esc(id)}" aria-label="${this.esc(this.name(id)+' · '+text)}" title="${this.esc(text)}" aria-haspopup="dialog">${icon}</button>`;
+  return (status?mark(this.statusIcon(status),this.t(ProfileUI.statuses[status][0])):'')+
+   (drop?mark(this.dropIcon(),this.t('Vrijstelling')):'');
+ }
+ statusResult(id){
+  const code=this.statusCode(id),drop=this.sharedDrop(id);
+  const line=(icon,label)=>`<div class="status-result">${icon}<strong>${this.esc(this.t(label))}</strong></div>`;
+  return (code?line(this.statusIcon(code),ProfileUI.statuses[code][0]):'')+
+   (drop?line(this.dropIcon(),'Vrijstelling'):'')+(!code&&!drop?line('','Geen status'):'');
+ }
+ syncStatuses(){
+  // Patch only the little indicators. Do not interrupt a reader, player or open menu.
+  this.privateCheck?.();
+  const f=this.family,root=this.panel.shadowRoot;
+  if(!f)return;
+  const stamp=JSON.stringify([f.active,f.statuses,f.automatic_statuses,f.shared_drops,f.relief_day,f.woman,f.competition]);
+  if(this.statusStamp===stamp)return;
+  this.statusStamp=stamp;
+  for(const face of root.querySelectorAll('[data-status-avatar]')){
+   const id=face.dataset.statusAvatar,button=face.closest('[data-status-read]');
+   if(button){
+    button.title=this.statusLabel(id);
+    button.setAttribute('aria-label',this.name(id)+' · '+button.title);
+   }
+   face.outerHTML=this.statusAvatar(id,face.hasAttribute('data-private-face'));
+  }
+  for(const summary of root.querySelectorAll('[data-status-rank]')){
+   summary.querySelectorAll('.status-mark').forEach(el=>el.remove());
+   summary.lastElementChild.insertAdjacentHTML('beforebegin',this.statusButton(summary.dataset.statusRank));
+  }
+  for(const item of root.querySelectorAll('[data-status-result]'))item.innerHTML=this.statusResult(item.dataset.statusResult);
+  for(const b of root.querySelectorAll('[data-my-status]'))b.textContent=this.statusCaption();
+ }
+ statusCaption(){
+  const code=this.statusCode(this.family.active);
+  return this.t('Mijn status')+(code?' · '+this.t(ProfileUI.statuses[code][0]):'');
+ }
+ statusControl(){
+  return `<div class="status-row"><button type="button" class="btn small" data-my-status data-action="profile_status" aria-haspopup="dialog">${this.esc(this.statusCaption())}</button>${this.reliefButton()}</div>`;
+ }
+ reliefButton(){
+  const {woman,competition}=this.family;
+  if(!woman||!competition)return '';
+  return `<button type="button" class="btn small" data-action="profile_relief" aria-haspopup="dialog">${this.esc(this.t('Privé'))}</button>`;
+ }
+ pinSettings(offer=false){
+  const f=this.family,p=this.panel;
+  if(!f?.pin_set||!Object.hasOwn(f,'private_pin_set')||!!f.pin_offer!==offer)return '';
+  if(!f.private_pin_set&&!f.start_pin_ready){
+   return `<div class="vstack" data-personal-pin><strong>${this.esc(this.t('Persoonlijke pincode'))}</strong>
+    ${this.admin&&f.pin_states?.[f.active]==='missing'?this.startButton(f.active):`<small>${this.esc(this.t('Vraag de beheerder om een startcode'))}</small>`}</div>`;
+  }
+  const button=p.button(this.t(f.private_pin_set?'Persoonlijke pincode wijzigen':'Persoonlijke pincode instellen'),'personal_pin','',offer?'primary':'small');
+  if(!offer)return `<div class="row" data-personal-pin>${button}</div>`;
+  return `<section class="card full" data-pin-offer>
+   <div class="row">${this.avatar(f.active)}<h3><bdi data-i18n-skip>${this.esc(this.name(f.active))}</bdi> · ${this.esc(this.t('Persoonlijke pincode'))}</h3></div>
+   <p>${this.esc(this.t('Vul je startcode in en kies je eigen pincode voor Privé en je tv-tijd.'))}</p>
+   <div class="row">${button}${p.button(this.t('Later'),'pin_later','','small')}</div>
+  </section>`;
+ }
+ async deferPin(){
+  const p=this.panel,owner=this.family.active;
+  try{
+   await p.request('private_pin',{op:'later',settings:true});
+   if(this.family.active===owner){this.family.pin_offer=false;p.render()}
+  }catch(e){p.toast(e?.message||String(e),true)}
+ }
+ privateDialog(dialog,add,text,settings=false,erase=false){
+  const p=this.panel,f=this.family,owner=f.active,day=p.localDay(p.now()),round=f.competition_round||0;
+  if(!settings&&(!f.woman||!f.competition))return this.close();
+  const demo=p.demo&&!Object.hasOwn(f,'private_pin_set');
+  let token='',timer,pending=false;
+  const valid=()=>dialog===this.dialog&&this.family?.active===owner&&(settings?
+   p.page==='settings'&&this.family.pin_set:
+   this.family.woman&&this.family.competition&&(this.family.competition_round||0)===round&&p.localDay(p.now())===day);
+  const lock=()=>{if(dialog===this.dialog)this.close()};
+  const hidden=()=>{if(document.hidden)lock()};
+  const expire=()=>{clearTimeout(timer);timer=setTimeout(lock,120000)};
+  this.privateCheck=()=>{if(!valid()||p._hass?.connected===false)lock()};
+  document.addEventListener('visibilitychange',hidden);
+  window.addEventListener('pagehide',lock);
+  this.endPrivate=()=>{
+   clearTimeout(timer);
+   document.removeEventListener('visibilitychange',hidden);
+   window.removeEventListener('pagehide',lock);
+   if(token&&this.family?.active===owner)p.request('private_pin',{op:'close',token}).catch(()=>{});
+   token='';dialog.querySelector('form')?.reset();this.privateCheck=null;
+  };
+  const clear=()=>{while(dialog.children.length>1)dialog.lastElementChild.remove()};
+  const form=op=>{
+   clear();
+   const create=op==='setup'||op==='change',approval=op==='start';
+   const title=approval?'Startcode':op==='setup'?'Persoonlijke pincode instellen':op==='change'?'Persoonlijke pincode wijzigen':'Persoonlijke pincode';
+   add(`<form data-private-pin="${op}">
+    <p><bdi>${this.esc(this.name(owner))}</bdi> · ${text(approval?'Vul je startcode in en kies je eigen pincode voor Privé en je tv-tijd.':create?'Gebruik 4 tot 12 cijfers':erase?'Mijn profiel wissen':settings?'Persoonlijke pincode wijzigen':'Privé')}</p>
+    ${create?'<p class="status-faint">'+text('Kies een andere pincode dan je startcode en de beheercode. Deze pincode vervangt je oude tv-code.')+'</p>':''}
+    <label class="field">${text(settings&&op==='open'?'Huidige pincode':title)}<input type="password" inputmode="numeric" name="pin" autocomplete="off" required pattern="[0-9]{4,12}" maxlength="12"></label>
+    ${create?`<label class="field">${text('Herhaal je pincode')}<input type="password" name="repeat" inputmode="numeric" autocomplete="off" required pattern="[0-9]{4,12}" maxlength="12"></label>`:''}
+    <p role="alert"></p><footer><button type="button" class="btn" data-cancel>${text('Annuleren')}</button><button type="submit" class="btn primary">${text(create?'Opslaan':erase?'Mijn profiel wissen':approval?'Bevestigen':'Openen')}</button></footer></form>`);
+   const el=dialog.querySelector('form'),error=el.querySelector('[role=alert]');
+   el.querySelector('[data-cancel]').onclick=lock;
+   el.onsubmit=async e=>{
+    e.preventDefault();
+    if(pending||!valid())return;
+    const code=el.elements.pin.value;
+    if(create&&code!==el.elements.repeat.value){error.textContent=this.t('De codes verschillen');return;}
+    pending=true;el.reset();error.textContent='';
+    try{
+     const view=await p.request('private_pin',{op,code,token,settings});
+     if(!valid()){
+      if(view?.token&&this.family?.active===owner)p.request('private_pin',{op:'close',token:view.token}).catch(()=>{});
+      return;
+     }
+     token=view.token;expire();
+     if(approval){form('setup');return;}
+     if(erase&&op==='open'){
+      await p.change('erase_profile',{confirm:true,token});lock();return;
+     }
+     if(settings&&op==='open'){form('change');return;}
+     this.family.private_pin_set=true;this.family.start_pin_ready=false;this.family.pin_offer=false;
+     if(settings){
+      lock();p.render();p.toast(this.t('Persoonlijke pincode opgeslagen'));
+      if(!p.demo)p.load(true);
+      return;
+     }
+     show(view);
+    }catch(err){
+     if(!valid())return;
+     error.textContent=this.t(err?.message||String(err));
+    }finally{pending=false}
+   };
+  };
+  const show=view=>{
+   clear();
+   const n=view.relief_day||0,sharing=demo?this.sharedDrop(owner):view.sharing;
+   add(`<div class="status-private">
+    <header>${this.statusAvatar(owner,!!n)}<strong>${text(n?'Vrijstelling actief':'Vrijstelling')}${n?' · '+text('Dag')+' '+n+' / 7':''}</strong></header>
+    ${n>=6?'<p role="status">'+text(n===6?'Je vrijstelling stopt morgen aan het einde van de dag.':'Je vrijstelling stopt aan het einde van vandaag.')+'</p>':''}
+    <p>${text(sharing?'Je gezin ziet de druppel tot je stopt met delen of de vrijstelling eindigt.':'De druppel is alleen hier zichtbaar. Bij elke nieuwe vrijstelling staat delen uit.')}</p>
+    ${n?`<button class="btn" type="button" data-share-drop aria-pressed="${sharing}">${this.dropIcon()}${text(sharing?'Delen stoppen':'Druppel delen met gezin')}</button>`:''}
+    <p>${text('Maximaal 7 dagen, inclusief de startdag. Een volledige dag telt voor 10 punten. Andere activiteiten tellen apart mee.')}</p>
+    <p>${text('Je kunt ook dhikr doen, een dua leren of een les volgen.')}</p>
+    <button class="btn primary" type="button" data-relief-confirm>${text(n?'Nu stoppen':'Vrijstelling starten')}</button>
+    <button class="btn" type="button" data-cancel>${text('Sluiten')}</button></div>
+    ${demo?'':`<button type="button" class="btn small" data-private-change>${text('Persoonlijke pincode wijzigen')}</button>`}`);
+   const change=async(action,args)=>{
+    if(!valid()||pending||p.busy||p.loading)return;
+    pending=true;
+    try{
+     const ok=await p.change(action,{...args,day,round,...(demo?{}:{token})});
+     if(!valid()||!ok||action==='family_relief'&&n){lock();return;}
+     const fresh=demo?this.family:await p.request('private_pin',{op:'view',token});
+     if(valid())show(fresh);
+    }catch{lock()}finally{pending=false}
+   };
+   dialog.querySelector('[data-cancel]').onclick=lock;
+   dialog.querySelector('[data-relief-confirm]').onclick=()=>change('family_relief',{enabled:!n});
+   const share=dialog.querySelector('[data-share-drop]');
+   if(share)share.onclick=()=>change('family_share_drop',{enabled:!sharing,period_day:n});
+   const pin=dialog.querySelector('[data-private-change]');
+   if(pin)pin.onclick=()=>{if(!pending)form('change')};
+  };
+  expire();
+  if(demo)show(f);
+  else if(f.private_pin_set)form('open');
+  else if(f.start_pin_ready)form('start');
+  else add(`<p>${text('Vraag de beheerder om een startcode')}</p>`);
+ }
+ statusDialog(dialog,kind,id,add,text){
+  const family=this.family,p=this.panel,owner=family.active,day=p.localDay(p.now());
+  const valid=()=>!p.loading&&!p.busy&&dialog===this.dialog&&this.family?.active===owner&&day===p.localDay(p.now());
+  if(kind==='profile_status_read'){
+   if(!Object.hasOwn(family.members,id))return;
+   add(`<div data-status-result="${this.esc(id)}">${this.statusResult(id)}</div>`);
+   if(!family.linked)add(`<button type="button" class="btn small" data-return-picker>${text('Gezinsprofielen')}</button>`);
+   const back=dialog.querySelector('[data-return-picker]');
+   if(back)back.onclick=()=>this.show('profile_switch');
+   return;
+  }
+  if(kind==='profile_relief')return this.privateDialog(dialog,add,text);
+  const code=family.statuses?.[owner]||'',groups=ProfileUI.statusGroups;
+  const chosen=Math.max(0,groups.findIndex(([,keys])=>keys.includes(code)));
+  const others=Object.keys(family.members).filter(k=>k!==owner);
+  if(family.linked&&others.length){
+   add(`<div class="status-family">${others.map(k=>`<button type="button" class="btn" data-status-read="${this.esc(k)}" aria-label="${this.esc(this.name(k)+' · '+this.statusLabel(k))}">${this.statusAvatar(k)}<bdi>${this.esc(this.name(k))}</bdi></button>`).join('')}</div>`);
+   for(const b of dialog.querySelectorAll('[data-status-read]'))b.onclick=()=>this.show('profile_status_read',b.dataset.statusRead);
+  }
+  add(`<p>${text('Automatisch deelt je activiteit met je gezin. Een handmatige keuze gaat voor tot middernacht.')}</p>
+   <p class="status-faint">${text('Koran lezen, dhikr, adhkar, Hifz en radio. Kies Geen status om automatisch delen uit te zetten.')}</p>
+   <div class="status-row"><button class="btn small" type="button" data-auto-status aria-pressed="${!!family.status_auto&&!code}">${text('Automatisch')}</button><button class="btn small" type="button" data-set-status="" aria-pressed="${!code&&!family.status_auto}">${text('Geen status')}</button>${this.reliefButton()}</div>
+   <div class="status-categories">${groups.map(([group],i)=>`<button class="btn small" type="button" data-status-group="${i}" aria-pressed="${chosen===i}">${text(group)}</button>`).join('')}</div>
+   ${groups.map(([group,keys],i)=>`<div class="status-grid" role="group" aria-label="${text(group)}" ${i===chosen?'':'hidden'}>${keys.map(key=>`<button type="button" data-set-status="${key}" aria-pressed="${key===code}">${this.statusIcon(key)}${text(ProfileUI.statuses[key][0])}</button>`).join('')}</div>`).join('')}`);
+  const buttons=dialog.querySelectorAll('[data-status-group]'),grids=dialog.querySelectorAll('.status-grid');
+  buttons.forEach((button,index)=>button.onclick=()=>{
+   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+   grids.forEach((grid,i)=>grid.hidden=i!==index);
+  });
+  for(const button of dialog.querySelectorAll('[data-set-status],[data-auto-status]'))button.onclick=async()=>{
+   if(!valid())return;
+   if(await p.change('family_status',{day,id:button.dataset.setStatus??'auto'}))this.close();
+  };
+  const relief=dialog.querySelector('[data-action=profile_relief]');
+  if(relief)relief.onclick=e=>{e.stopPropagation();this.show('profile_relief')};
+ }
  trigger(){
   const family=this.family;
   if(!family)return '';
-  if(family.linked)return `<span class="profile-switch" data-i18n-skip>${this.avatar(family.active)}
-    <span class="identity"><strong dir="auto">${this.esc(this.name(family.active))}</strong></span></span>`;
+  if(family.linked)return `<button type="button" data-action="profile_status" aria-haspopup="dialog" class="profile-switch" data-i18n-skip>${this.statusAvatar(family.active)}
+    <span class="identity"><strong dir="auto">${this.esc(this.name(family.active))}</strong></span></button>`;
   const name=this.esc(this.name(family.active)),caption=this.esc(this.t(family.house_active===false?'Profiel activeren':'Profiel wisselen'));
-  return `<button type="button" data-i18n-skip class="profile-switch${family.house_active===false?' inactive':''}" data-action="profile_switch" aria-haspopup="dialog" title="${caption} · ${name}" aria-label="${caption} · ${name}">${this.avatar(family.active)}
+  return `<button type="button" data-i18n-skip class="profile-switch${family.house_active===false?' inactive':''}" data-action="profile_switch" aria-haspopup="dialog" title="${caption} · ${name}" aria-label="${caption} · ${name}">${this.statusAvatar(family.active)}
    <span class="identity"><strong dir="auto">${name}</strong><small>${caption}</small></span>
    <svg class="arrow" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 8 8 4l4 4m-8 4 4 4 4-4"/></svg></button>`;
  }
@@ -473,17 +829,46 @@ export class ProfileUI {
    row?.querySelector('details.profile-manage')?.setAttribute('open','');
   };
  }
+ managers(){
+  const family=this.family,h=this.esc,t=k=>h(this.t(k));
+  if(!this.admin||!family.pin_set)return '';
+  const eligible=Object.keys(family.members).filter(id=>id!=='self'&&!family.ha_users?.[id]);
+  const admins=family.admins||['self'];
+  const pin=(name,title)=>`<label class="field">${t(title)}<input type="password" name="${name}" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,12}" required maxlength="12"></label>`;
+  return `<fieldset class="vstack" data-managers><legend>${t('Beheerders')}</legend>
+   ${admins.map(id=>`<div class="row">${this.avatar(id)}<strong data-i18n-skip dir="auto">${h(this.name(id))}</strong>
+    ${id==='self'?`<small>${t('Hoofdprofiel')}</small>`:`
+    ${family.pin_admins?.includes(id)?'':`<small>${t('Beheercode instellen')}</small>`}
+    <button class="btn small" type="button" data-revoke-admin="${h(id)}">${t('Beheer intrekken')}</button>`}</div>`).join('')}
+   <small>${t('Alleen lokale NoorHub-profielen kunnen beheerder worden.')}</small>
+   ${eligible.length?`<details data-editor="managers"><summary>${t('Beheerder aanwijzen of pincode wijzigen')}</summary>
+    <form class="vstack" data-admin-assign>
+     <label class="field">${t('Gezinsprofiel')}<select name="member" required><option value="">${t('Kies een profiel')}</option>
+      ${eligible.map(id=>`<option value="${h(id)}" data-i18n-skip>${h(this.name(id))}${admins.includes(id)?' · '+t('Beheerder'):''}</option>`).join('')}</select></label>
+     <small>${t('Deze beheerder kan gezinsinstellingen wijzigen en andere beheerders aanwijzen.')}</small>
+     ${this.panel.demo?t('Gebruik in de demo alleen verzonnen codes.'):`
+       <small>${t('Gebruik 4 tot 12 cijfers')}</small>
+       ${pin('pin','Beheercode')}${pin('repeat','Herhaal beheercode')}`}
+     <p role="alert"></p><button class="btn primary" type="submit">${t('Opslaan')}</button>
+    </form></details>`:''}
+   </fieldset>`;
+ }
+ startButton(id){
+  const state=this.family.pin_states?.[id];
+  if(!this.admin||!state)return '';
+  if(state==='ready')return `<small data-pin-ready>${this.esc(this.t('Persoonlijke pincode ingesteld'))}</small>`;
+  return this.panel.button(this.t(state==='pending'?'Startcode vervangen':'Startcode toewijzen'),'assign_start',id,'small');
+ }
  manage(id){
   if(!this.admin)return '';
   const family=this.family,assigned=family.wake_speakers?.[id]||'',h=this.esc;
   const name=h(this.name(id));
   const options=this.speakers.map(row=>`<option value="${h(row.id)}" ${row.id===assigned?'selected':''}>${h(row.name)} · ${h(row.id)}</option>`).join('');
   return `<details class="profile-manage"><summary>Profiel beheren</summary>
-   <div class="vstack"><label class="field">Persoonlijke wekspeaker<select aria-label="${h(this.t('Persoonlijke wekspeaker'))} · ${name}" data-wake-for="${h(id)}">
+   <div class="vstack">${this.startButton(id)}<label class="field">Persoonlijke wekspeaker<select aria-label="${h(this.t('Persoonlijke wekspeaker'))} · ${name}" data-wake-for="${h(id)}">
    <option value="">Niet toegewezen</option>${options}</select></label>
    ${assigned&&!this.speakers.some(r=>r.id===assigned)?'<small>'+h(assigned)+' · '+h(this.t('Niet beschikbaar'))+'</small>':''}
    ${this.accountField(id)}
-   ${id!=='self'?`<label class="row"><input type="checkbox" data-admin-for="${h(id)}" ${family.admins?.includes(id)?'checked':''} ${family.ha_users?.[id]?'disabled':''}> Beheerder</label>`:''}
     ${family.plus_member ? (id===family.plus_member?'<span class="tag">NoorHub Plus</span>':'<button type="button" class="btn small" data-plus-for="'+h(id)+'">'+h(this.t('Kies dit profiel voor Plus'))+'</button>'):''}
     ${this.moduleRights(id)}
    ${id!==family.active?this.panel.button('Automatiseringen inrichten','profile_edit',id,'small'):''}</div></details>`;
@@ -542,9 +927,9 @@ export class ProfileUI {
   dialog.innerHTML=`<header><h2 id="recovery-title">${h(ready?'Nieuwe beheercode instellen':'Beheercode vergeten?')}</h2>
     <button type="button" class="close" aria-label="${h('Sluiten')}">×</button></header>
    <form autocomplete="off">
-    ${ready?`<p>${h('Gebruik 6 tot 12 cijfers')} · ${h('Na het opslaan wordt het beheer op alle apparaten vergrendeld.')}</p>
-      <label class="field">${h('Nieuwe beheercode')}<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" required autocomplete="new-password"></label>
-      <label class="field">${h('Herhaal beheercode')}<input type="password" name="repeat" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" required autocomplete="new-password"></label>`
+    ${ready?`<p>${h('Gebruik 4 tot 12 cijfers')} · ${h('Na het opslaan wordt het beheer op alle apparaten vergrendeld.')}</p>
+      <label class="field">${h('Nieuwe beheercode')}<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" required autocomplete="new-password"></label>
+      <label class="field">${h('Herhaal beheercode')}<input type="password" name="repeat" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" required autocomplete="new-password"></label>`
      :waiting?`<p>${h('Open dit adres in een nieuw privévenster en meld je binnen 10 minuten aan met de gebruikersnaam en het wachtwoord van de Home Assistant-eigenaar.')}</p>
       <code class="recovery-url" dir="ltr">${this.esc(url)}</code>
       <p>${h('Kies in dat venster het hoofdprofiel en ga naar Instellingen → Gezinsprofielen → Nieuwe beheercode instellen.')}</p>`
@@ -583,28 +968,40 @@ export class ProfileUI {
   p.shadowRoot.append(dialog);dialog.showModal();
   form.elements.pin?.focus();
  }
- unlock(){
-  const p=this.panel;
+ unlock(target=null){
+  const p=this.panel,family=this.family;
   if(p.demo)return p.change('profile_unlock',null);
-  const create=!this.family.pin_set;
+  const assign=target!==null,required=!!family.initial_pin_required,create=assign||!family.pin_set;
+  if(assign&&(!this.admin||!['pending','missing'].includes(family.pin_states?.[target])))return;
+  if(required&&this.dialog?.hasAttribute('data-initial-pin'))return;
   this.close();
   const dialog=this.dialog=document.createElement('dialog'),h=k=>this.esc(this.t(k));
   dialog.className='profile-dialog';
-  dialog.innerHTML=`<form><h2>${h(create?'Beheercode instellen':'Beheer ontgrendelen')}</h2>
-   <p>${h('Gebruik 6 tot 12 cijfers')} · ${h('Beheer vergrendelt na 10 minuten of bij een profielwissel.')}</p>
-   <label class="field">${h('Beheercode')}<input type="password" inputmode="numeric" name="pin" autocomplete="off" required pattern="[0-9]{6,12}" maxlength="12"></label>
-   ${create?`<label class="field">${h('Herhaal beheercode')}<input type="password" name="repeat" inputmode="numeric" autocomplete="off" required maxlength="12"></label>`:''}
-   <p role="alert"></p><footer><button type="button" class="btn">${h('Annuleren')}</button><button type="submit" class="btn primary">${h(create?'Opslaan':'Beheer ontgrendelen')}</button></footer></form>
+  if(required)dialog.setAttribute('data-initial-pin','');
+  dialog.setAttribute('aria-labelledby','pin-title');
+  const title=assign?(family.pin_states[target]==='pending'?'Startcode vervangen':'Startcode toewijzen'):create?'Beheercode instellen':'Beheer ontgrendelen';
+  const field=(name,label)=>`<label class="field">${h(label)}<input type="password" inputmode="numeric" name="${name}" autocomplete="off" required pattern="[0-9]{4,12}" maxlength="12"></label>`;
+  dialog.innerHTML=`<form><h2 id="pin-title">${h(title)}</h2>
+   ${required?`<p><bdi>${this.esc(this.name('self'))}</bdi> · ${h('Je bent de eerste beheerder van NoorHub. Stel een beheercode in om verder te gaan.')}</p>`:''}
+   ${assign?`<p><bdi>${this.esc(this.name(target))}</bdi> · ${h('Geef de startcode alleen aan dit gezinslid. Na het kiezen van een eigen pincode vervalt de startcode.')}</p>`:''}
+   <p>${h('Gebruik 4 tot 12 cijfers')}${assign?'':' · '+h('Beheer vergrendelt na 10 minuten of bij een profielwissel.')}</p>
+   ${field('pin',assign?'Startcode':'Beheercode')}
+   ${create?field('repeat',assign?'Herhaal startcode':'Herhaal beheercode'):''}
+   <p role="alert"></p><footer>${required?'':`<button type="button" class="btn">${h('Annuleren')}</button>`}<button type="submit" class="btn primary">${h(create?'Opslaan':'Beheer ontgrendelen')}</button></footer></form>
    ${create?'':this.recoveryButton()}`;
-  dialog.querySelector('footer button').onclick=()=>this.close();
-  dialog.oncancel=event=>{event.preventDefault();this.close();};
+  if(!required)dialog.querySelector('footer button').onclick=()=>this.close();
+  dialog.oncancel=event=>{event.preventDefault();if(!required)this.close();};
   dialog.querySelector('form').onsubmit=async e=>{
    e.preventDefault();if(p.busy)return;
    const f=e.target.elements,code=f.pin.value;
    if(create&&code!==f.repeat.value){dialog.querySelector('[role=alert]').textContent=this.t('De codes verschillen');return;}
    e.target.reset();
-   if(await p.change('profile_unlock',code))this.close();
-   else dialog.querySelector('[role=alert]').textContent=p.shadowRoot.querySelector('#toast').textContent;
+   const ok=assign?await p.change('profile_manage',{member:target,start_pin:code}):await p.change('profile_unlock',code);
+   if(this.dialog!==dialog)return;
+   if(ok){
+    this.close();
+    if(assign)p.toast(this.t('Startcode opgeslagen'));
+   }else dialog.querySelector('[role=alert]').textContent=p.shadowRoot.querySelector('#toast').textContent;
   };
   p.shadowRoot.append(dialog);dialog.showModal();
  }
@@ -690,8 +1087,8 @@ export class ProfileUI {
    <label data-wake-mode="verse" class="field">${t('Reciteur')}<select name="reciter">${Object.entries(d.verse_reciters).map(([id,name])=>option(id,name,row.reciter)).join('')}</select></label>
    <div class="grid">${number('seconds','Speelduur (seconden)',5,3600)}${number('volume','Beginvolume (%)',1,100)}</div>
    <div data-preview-controls>
-    <button type="button" class="btn" data-wake-listen data-transport="play">${t('Beluisteren')}</button>
-    <progress value="0" max="1" aria-label="${t('Wekgeluid')}"></progress>
+    ${this.panel.audioPlayer.strip('<button type="button" data-wake-listen data-transport="play"></button>',
+      `<progress value="0" max="1" aria-label="${t('Wekgeluid')}"></progress>`)}
     <span role="status" data-demo-alarm-status></span>
    </div>
    <small data-wake-mode="verse">${t(special?'Het vers wordt herhaald tot de speelduur voorbij is.':'Het versbereik wordt op volgorde herhaald tot de speelduur voorbij is.')}</small>
@@ -727,12 +1124,32 @@ export class ProfileUI {
     await p.change('profile_manage',{member:button.dataset.plusFor,plus:true});
    };
   }
-  for(const field of root.querySelectorAll('[data-wake-for],[data-admin-for]')){
+  for(const form of root.querySelectorAll('[data-admin-assign]')){
+   form.closest('details').ontoggle=event=>{if(!event.target.open)form.reset();};
+   form.onsubmit=async event=>{
+    event.preventDefault();
+    if(p.busy)return;
+    const fields=form.elements,member=fields.member.value,pin=fields.pin?.value;
+    if(!p.demo&&pin!==fields.repeat.value){
+     form.querySelector('[role=alert]').textContent=this.t('De codes verschillen');return;
+    }
+    form.reset();
+    form.querySelector('[role=alert]').textContent='';
+    await p.change('profile_manage',{member,admin:true,pin});
+   };
+  }
+  for(const button of root.querySelectorAll('[data-revoke-admin]')){
+   button.onclick=async()=>{
+    const member=button.dataset.revokeAdmin;
+    if(!p.busy&&window.confirm(this.t('Beheer intrekken')+' · '+this.name(member)+'?'))
+     await p.change('profile_manage',{member,admin:false});
+   };
+  }
+  for(const field of root.querySelectorAll('[data-wake-for]')){
    field.onchange=async e=>{
     e.stopPropagation();
-    const target=field.dataset.wakeFor||field.dataset.adminFor;
-    const change=field.dataset.wakeFor?{speaker:field.value}:{admin:field.checked};
-    if(!await p.change('profile_manage',{member:target,...change}))p.render();
+    const target=field.dataset.wakeFor;
+    if(!await p.change('profile_manage',{member:target,speaker:field.value}))p.render();
     Array.from(root.querySelectorAll('[data-family-row]')).find(row=>row.dataset.familyRow===target)?.querySelector('details.profile-manage')?.setAttribute('open','');
    };
   }
@@ -752,9 +1169,12 @@ export class ProfileUI {
   const f=form.elements,kind=form.dataset.wakeKind;
   const relative=()=>f.timing?.value==='relative';
   const listen=form.querySelector('[data-wake-listen]'),progress=form.querySelector('progress'),status=form.querySelector('[data-demo-alarm-status]');
+  const bar=listen.closest('.nh-strip');
+  p.audioPlayer.transport(listen,'play',this.t('Beluisteren'));
   const stop=()=>{
    p.stopDemoAlarm();
-   listen.dataset.transport='play';listen.textContent=this.t('Beluisteren');progress.value=0;
+   listen.dataset.transport='play';p.audioPlayer.transport(listen,'play',this.t('Beluisteren'));progress.value=0;
+   p.audioPlayer.meter(bar,null,false);bar.style.setProperty('--at','0%');
   };
   const verseURL=(num=f.verse.value)=> 'https://everyayah.com/data/'+f.reciter.value+'/'+f.chapter.value.padStart(3,'0')+String(num).padStart(3,'0')+'.mp3';
   const validURL=()=>{
@@ -778,7 +1198,8 @@ export class ProfileUI {
    p.stopDemoAlarm();
    const player=new Audio();
    p.demoAlarmPlayer=player;
-   listen.dataset.transport='stop';listen.textContent=this.t('Stop');status.textContent='';
+   listen.dataset.transport='stop';p.audioPlayer.transport(listen,'stop',this.t('Stop'));status.textContent='';
+   p.audioPlayer.follow(bar,player);
    const failed=()=>{
     if(p.demoAlarmPlayer!==player)return;
     stop();status.textContent=this.t('Dit wekgeluid kan niet worden afgespeeld.');
@@ -789,9 +1210,8 @@ export class ProfileUI {
      if(p.demoAlarmPlayer!==player)return;
      if(!res.audio){stop();status.textContent=this.t('Sla eerst een eigen wekgeluid op');return;}
      player.src='data:audio/wav;base64,'+res.audio;
-    }else if(source==='verse')player.src=verseURL();
-    else if(source==='url')player.src=f.audioUrl.value;
-    else player.src=p.demo?window.NOORHUB_DEMO_ALARMS[tone]:'/noorhub-ui-'+p.data.version+'/alarms/'+tone.slice(6)+'.mp3';
+    }else if(source==='url')player.src=f.audioUrl.value;
+    else if(source!=='verse')player.src=p.demo?window.NOORHUB_DEMO_ALARMS[tone]:'/noorhub-ui-'+p.data.version+'/alarms/'+tone.slice(6)+'.mp3';
     const speaker=kind!=='verse_alarm'&&p.data.catalog.speakers.find(r=>p.speakerIds(kind).includes(r.id));
     const level=speaker?p.speakerLevel(kind,speaker).value:null;
     player.volume=Math.max(0,Math.min(1,(level??Number(f.volume.value))/100));
@@ -799,10 +1219,11 @@ export class ProfileUI {
     player.onended=()=>{
      if(p.demoAlarmPlayer!==player)return;
      if(source==='verse'&&f.endVerse&&current<Number(f.endVerse.value)){
-      player.src=verseURL(++current);player.play().catch(failed);
+      p.audioPlayer.play(player,verseURL(++current)).catch(failed);
      }else stop();
     };player.onerror=failed;
-    await player.play();
+    if(source==='verse')await p.audioPlayer.play(player,verseURL());
+    else await player.play();
    }catch{failed();}
   };
   showSource();
@@ -965,6 +1386,7 @@ export class ProfileUI {
   return `<button type="button" class="module-gear overview-gear" data-action="profile_overview" aria-label="${label}" title="${label}" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 2.6 2 .9 2.4-1.1 2.6 3.8-2 2v3.6l2 2-2.6 3.8-2.4-1.1-2 .9L14 22h-4l-.7-2.6-2-.9-2.4 1.1-2.6-3.8 2-2v-3.6l-2-2 2.6-3.8 2.4 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>`;
  }
  close(){
+  this.endPrivate?.();this.endPrivate=null;
   this.cancelSort?.();this.cancelSort=null;
   this.dialog?.close();this.dialog?.remove();this.dialog=null;
  }
@@ -979,17 +1401,31 @@ export class ProfileUI {
   const dialog=this.dialog=document.createElement('dialog');
   dialog.className='profile-dialog';
   dialog.setAttribute('aria-labelledby','profile-dialog-title');
-  const title={profile_avatar:'Profielicoon kiezen',profile_new_avatar:'Profielicoon kiezen',profile_switch:'Profiel wisselen',profile_overview:'Overzicht aanpassen'}[kind];
+  const title={personal_pin:'Persoonlijke pincode',profile_status:'Mijn status',profile_relief:'Privé',profile_status_read:'Status',profile_avatar:'Profielicoon kiezen',profile_new_avatar:'Profielicoon kiezen',profile_switch:'Profiel wisselen',profile_overview:'Overzicht aanpassen'}[kind];
   const text=key=>this.esc(this.t(key));
   dialog.innerHTML=`<header><h2 id="profile-dialog-title">${text(title)}</h2><button class="close" type="button" aria-label="${text('Sluiten')}">×</button></header>`;
   dialog.querySelector('.close').onclick=()=>this.close();
   dialog.oncancel=event=>{event.preventDefault();this.close();};
   const add=html=>dialog.insertAdjacentHTML('beforeend',html);
-  if(kind==='profile_switch'){
-   add(`<p>${text('Je kiest een profiel op dit apparaat. Alle wekkers en weekplanningen blijven actief.')}</p>
-   <div class="profile-list">${Object.keys(family.members).map(key=>`<button type="button" data-pick="${this.esc(key)}" aria-pressed="${key===family.active&&family.house_active!==false}">${this.avatar(key)}<bdi>${this.esc(this.name(key))}</bdi>${key===family.active&&family.house_active!==false?'✓':''}</button>`).join('')}</div>
+  if(kind==='personal_pin'){
+   if(!family.pin_set||!Object.hasOwn(family,'private_pin_set')||panel.page!=='settings')return this.close();
+   this.privateDialog(dialog,add,text,true,id==='erase'&&family.private_pin_set);
+  }else if(['profile_status','profile_status_read','profile_relief'].includes(kind)){
+   if(kind==='profile_status_read'&&Object.hasOwn(family.members,id))dialog.querySelector('h2').textContent=this.name(id);
+   this.statusDialog(dialog,kind,id,add,text);
+  }else if(kind==='profile_switch'){
+   add(`<p>${text('Tik op de foto voor de status en op de naam om van profiel te wisselen.')}</p>
+   <button class="btn small" type="button" data-own-status>${text('Mijn status')}</button>
+   <div class="profile-list">${Object.keys(family.members).map(key=>{
+    const active=key===family.active&&family.house_active!==false;
+    const label=this.esc(this.statusLabel(key));
+    const pick=`<button type="button" data-pick="${this.esc(key)}" aria-pressed="${active}"><bdi>${this.esc(this.name(key))}</bdi>${active?'✓':''}</button>`;
+    return `<div class="profile-choice">${pick}<button type="button" data-status-read="${this.esc(key)}" aria-label="${this.esc(this.name(key))} · ${label}" title="${label}">${this.statusAvatar(key)}</button></div>`;
+   }).join('')}</div>
    <footer><button class="btn" type="button" data-manage>${text('Gezinsprofielen')}</button>
    <button class="btn small" type="button" data-edit-avatar>${text('Profielicoon kiezen')}</button></footer>`);
+   dialog.querySelector('[data-own-status]').onclick=()=>this.show('profile_status');
+   for(const button of dialog.querySelectorAll('[data-status-read]'))button.onclick=()=>this.show('profile_status_read',button.dataset.statusRead);
    for(const btn of dialog.querySelectorAll('[data-pick]'))btn.onclick=async()=>{
     if(btn.getAttribute('aria-pressed')==='true'){this.close();return;}
     if(panel.busy||panel.loading)return;

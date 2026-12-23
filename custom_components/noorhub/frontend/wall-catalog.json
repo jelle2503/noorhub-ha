@@ -1,4 +1,12 @@
 {
+  "panorama": [
+    {"kind":"brand", "x":37, "y":44, "w":185, "h":59, "look":"clear"},
+    {"kind":"date", "x":41, "y":149, "w":552, "h":74, "look":"clear"},
+    {"kind":"clock", "x":29, "y":209, "w":461, "h":221, "look":"clear"},
+    {"kind":"next", "x":40, "y":470, "w":618, "h":144, "look":"clear"},
+    {"kind":"prayers", "x":28, "y":710, "w":944, "h":136, "look":"clear"},
+    {"kind":"status", "x":39, "y":893, "w":922, "h":98, "look":"clear"}
+  ],
   "blocks": {
     "clock": {
       "module": 17,

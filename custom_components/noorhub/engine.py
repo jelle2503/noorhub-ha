@@ -385,12 +385,48 @@ def validate_theme(value):
     """Strict, full theme object; only known enums and six-digit hex colors."""
     if not isinstance(value, dict) or set(value) != set(THEME_DEFAULT):
         raise ValueError("Ongeldig themapalet")
-    if value["preset"] not in THEME_PRESETS or value["mode"] not in ("light", "dark", "auto"):
+    if value["preset"] not in THEME_PRESETS or value["mode"] not in ("light", "dark", "auto", "sun"):
         raise ValueError("Onbekend thema of weergavemodus")
     for key in set(THEME_DEFAULT) - {"preset", "mode"}:
         if not isinstance(value[key], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value[key]):
             raise ValueError(f"Ongeldige themakleur: {key}")
     return {k: v.lower() if k not in ("preset", "mode") else v for k,v in value.items()}
+
+
+WIDGET_MODULES = {
+    **WALL_MODULES, "brand": 17, "status": 1, "profiles": 17, "mode": 17,
+    "live_makkah": 17, "live_madinah": 17, "radio": 26, "studio": 3,
+    "fast_wake": 15, "verse_wake": 27, "calendar": 6, "leaderboard": 25, "arch": 1,
+}
+
+
+def validate_wall_display(value):
+    """Empty means use the previously saved v1 grid. Units are thousandths of the viewport."""
+    from .const import PREMIUM_THEMES
+    if value == {}:
+        return {}
+    if (not isinstance(value, dict) or set(value) - {"dynamic"} != {"layout", "theme", "mode", "widgets"}
+            or type(value.get("dynamic", False)) is not bool
+            or value["layout"] not in ("panorama", "focus", "listening", "family", "free")
+            or value["theme"] not in ("inherit", *PREMIUM_THEMES)
+            or value["mode"] not in ("inherit", "light", "dark", "auto", "sun")):
+        raise ValueError("Ongeldige weergave voor het wanddisplay")
+    widgets = value["widgets"]
+    if not isinstance(widgets, list) or not 1 <= len(widgets) <= len(WIDGET_MODULES):
+        raise ValueError("Kies ten minste één widget")
+    seen = set()
+    for w in widgets:
+        if not isinstance(w, dict) or set(w) != {"kind", "x", "y", "w", "h", "look"}:
+            raise ValueError("Ongeldige widget")
+        kind = w["kind"]
+        if not isinstance(kind, str) or kind not in WIDGET_MODULES or kind in seen:
+            raise ValueError("Onbekende of dubbele widget")
+        if (w["look"] not in ("clear", "glass", "solid", "compact", "wide")
+                or any(type(w[k]) is not int or w[k] < 0 for k in ("x", "y", "w", "h"))
+                or w["w"] < 45 or w["h"] < 45 or w["x"] + w["w"] > 1000 or w["y"] + w["h"] > 1000):
+            raise ValueError("Widget past niet op het scherm")
+        seen.add(kind)
+    return copy.deepcopy(value)
 
 
 def validate_wall_layout(value):
@@ -426,6 +462,8 @@ def validate_settings(current, patch, catalog):
             value = validate_program(value)
             if key == "suhoor_program" and value:
                 value["days"] = list(range(7))
+        elif key == "wall_display":
+            value = validate_wall_display(value)
         elif key == "wall_layout":
             value = validate_wall_layout(value)
         elif key in ("jumua_time", "kahf_time"):

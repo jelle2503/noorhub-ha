@@ -1,4 +1,4 @@
-"""Validate and embed the local Dutch Kids edition in a standalone demo."""
+"""Validate and embed the local quiz and Kids editions in a standalone demo."""
 import json
 import re
 from pathlib import Path
@@ -52,16 +52,70 @@ def load_quiz():
     return validate_quiz(json.loads(path.read_text(encoding="utf-8")))
 
 
+
+QUIZ_LANGUAGES = ("en", "ar", "de", "fr", "es", "tr", "id", "ur")
+
+
+def load_edition(language, rows):
+    """Overlay only text. Keep IDs, evidence, scores and answer slots canonical."""
+    if language not in QUIZ_LANGUAGES:
+        raise ValueError("Onbekende quiztaal.")
+    data = json.loads((COMPONENT / f"gezinsquiz.{language}.json").read_bytes())
+    cards, labels = data["cards"], data["ui"]
+    if (data["locale"] != language or cards.keys() != {q["id"] for q in rows}
+            or not all(isinstance(s, str) and s.strip() for s in labels.values())):
+        raise ValueError("Onvolledige quizvertaling.")
+    truth = [labels["Klopt"], labels["Klopt niet"]]
+    translated = {}
+    seen = set()
+    for original in rows:
+        key, kind = original["id"], original["kind"]
+        fields = cards[key]
+        required = {"prompt", "hint", "why", "answer"}
+        if "others" in original:
+            required.add("others")
+        if kind == "word":
+            required.add("accept")
+        row = {**original, **fields}
+        if (fields.keys() != required or not isinstance(row.get("others", []), list)
+                or len(row.get("others", [])) != len(original.get("others", []))
+                or not isinstance(row.get("accept", []), list)
+                or (kind == "many" and (not isinstance(row["answer"], list) or len(row["answer"]) != 2))
+                or (kind == "truth" and row["answer"] != truth[int(original["answer"] == "Klopt niet")])):
+            raise ValueError(f"Ongeldige antwoordindeling: {language}/{key}")
+        answers = row["answer"] if kind == "many" else [row["answer"]]
+        choices = answers + row.get("others", [])
+        strings = [row["prompt"], row["hint"], row["why"], *choices, *row.get("accept", [])]
+        if (not all(isinstance(x, str) and x.strip() for x in strings)
+                or len({x.strip().casefold() for x in choices}) != len(choices)
+                or row["prompt"].strip().casefold() in seen):
+            raise ValueError(f"Ongeldige kaart: {language}/{key}")
+        seen.add(row["prompt"].strip().casefold())
+        translated[key] = row
+    return {"by_id": translated, "ui": labels, "locale": language}
+
+
 def profiles_script():
     code = (COMPONENT / "frontend/profiles.js").read_text(encoding="utf-8")
     return "const ProfileUI=(()=>{" + code.replace("export class ProfileUI", "class ProfileUI") + "\nreturn ProfileUI;})();"
 
 
 def quiz_script():
-    data = json.dumps(load_quiz(), ensure_ascii=False).replace("<", "\\u003c")
+    import base64
+    import gzip
+
+    rows = load_quiz()
+    # The standalone demo has no HA connection. Inflate just the chosen language.
+    packs = {}
+    for language in QUIZ_LANGUAGES:
+        load_edition(language, rows)
+        payload = (COMPONENT / f"gezinsquiz.{language}.json").read_bytes()
+        packs[language] = base64.b64encode(gzip.compress(payload, mtime=0)).decode("ascii")
+    data = json.dumps(rows, ensure_ascii=False).replace("<", "\\u003c")
     return "\n".join([(COMPONENT / "frontend/family-quiz.js").read_text(encoding="utf-8").replace(
                             "import {ProfileUI} from './profiles.js';", ""),
-                      "window.noorhubFamilyQuiz=" + data + ";"])
+                      "window.noorhubFamilyQuiz=" + data + ";",
+                      "window.noorhubQuizPacks=" + json.dumps(packs) + ";"])
 
 
 def kids_script(review=False):

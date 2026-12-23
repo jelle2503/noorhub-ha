@@ -349,6 +349,18 @@ class SpeakerPause:
             await rt.finish_audio(entity)
         if self.observe(item, time.monotonic() - self.start) != action:
             return
+        if item.temporary and (radio := item.temporary.get("radio")):
+            # Radio returns to the current programme, never the saved file position.
+            if not item.session or not rt.active(26, item.session[2]):
+                return
+            item.position = None
+            radio["seek"] = True
+            if action != "resume":
+                from .listening import current_track
+                track, now = current_track(rt, radio["key"])
+                item.url = track["url"]
+                radio.update(title=track["title"], start=track["start"],
+                             end=time.monotonic() + (track["end"] - now) / 1000)
         if action == "resume":
             if not _features(state) & PLAY:
                 return
@@ -379,6 +391,10 @@ class SpeakerPause:
         allowed = None
         for entity, item in list(self.items.items()):
             try:
+                if item.temporary and "radio" in item.temporary and elapsed >= self.delay - 20:
+                    key = item.temporary["radio"]["key"]
+                    if not self.rt.radio.cached(key):
+                        self.rt.radio.prefetch(self.rt.hass, key)
                 action = self.observe(item, elapsed)
                 if self.rt.closed:
                     return

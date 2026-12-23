@@ -53,7 +53,8 @@ class NoorHubSuhoorVoice extends HTMLElement {
     this.objectURL=URL.createObjectURL(blob);
     const audio=this.root.querySelector('audio');
     audio.src=this.objectURL;
-    audio.hidden=false;
+    if(this.options.Player)audio._player??=this.options.Player.preview(audio,this.options.translate);
+    else audio.hidden=false;
   }
 
   async prepare(file){

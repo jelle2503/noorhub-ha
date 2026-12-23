@@ -19,16 +19,17 @@ HOME_MODULES = {1, 2, 3, 5, 10, 11, 13, 14, 15, 17, 20, 25, 28}
 # The wall, Control Center, competition and screen-time policy are household-wide.
 SWITCHABLE = {row[0] for row in MODULES} - household.SHARED_MODULES
 WAKE = {"suhoor", "tahajjud", "fast_alarm"}
-PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "card_motion", "wall_layout", "iqama_visible", "modules"}
+PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "card_motion", "wall_layout", "wall_display", "wall_share", "iqama_visible", "modules"}
 ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
           "tahajjud_enabled", "tahajjud_offset", "tahajjud_url", "tahajjud_volume"}
 PERSONAL = set(LEARNING_GATES) | set("""
-    family_learning family_score family_dhikr family_overview sierah_mark sierah_bookmark
+    family_learning family_score family_dhikr family_overview family_status private_pin profile_activity sierah_mark sierah_bookmark
     guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
+    audio_control audio_presence audio_level radio_play
     dua_play dua_pause dua_resume dua_stop claim_news verse_schedule
     suhoor_stop tahajjud_stop quran_pause quran_resume quran_stop beginner phonetic
     zakat_reminder recitation_library ayah_library ayah_reciter tafsir_source ayah_favorite fast_plan deed_settings
-    dhikr_goal salah salah_period prayer_state journey hifz_stop hifz_clear_position hifz_forget hifz_range hifz_review hifz_goal hifz_done
+    dhikr_goal salah salah_period prayer_state journey kids_lesson hifz_stop hifz_clear_position hifz_forget hifz_range hifz_review hifz_goal hifz_done
     fasting ramadan_day erase_profile dhikr dua_daily_mode
 """.split())
 
@@ -226,9 +227,26 @@ def current(rt, connection):
 
 def select(rt, connection, member, *, editing=False):
     state = session(rt, connection)
+    state.pop("private", None)
+    if state["member"] != member:
+        getattr(rt, "local_listening", {}).pop(id(connection), None)
+        getattr(rt, "profile_activity", {}).pop(id(connection), None)
     if not editing:
         state["grant"] = None
     state.update(member=member, bound=True)
+
+
+def first_manager(rt, connection):
+    """Offer initial setup only to the first interactive HA administrator."""
+    user = connection.user
+    if (not user.is_admin or getattr(user, "system_generated", False)
+            or not getattr(user, "is_active", True) or rt.families.get(user.id, {}).get("pin")):
+        return False
+    anchor = (getattr(rt, "house_profile", None) or "").partition("/")[0]
+    if not anchor:
+        # Preserve older installations that already have a PIN but no other profiles.
+        anchor = next((uid for uid, f in rt.families.items() if f.get("pin")), None)
+    return (anchor or getattr(rt, "setup_account", None) or user.id) == user.id
 
 
 def allowed(rt, connection):
@@ -239,8 +257,8 @@ def allowed(rt, connection):
     state = session(rt, connection)
     if getattr(rt, "house_profile", None) and not household.selected_member(account, rt.house_profile):
         return False
-    if not family.get("pin") and not family.get("members"):
-        return state["member"] == "self"
+    if not family.get("pin"):
+        return False
     grant = state["grant"]
     return bool(grant and role(family, grant[0]) and grant[1] > monotonic())
 
@@ -316,6 +334,10 @@ def snapshot(rt, connection, member):
     user = household.identity(account, member, rt.families)
     admin = allowed(rt, connection) and member == current(rt, connection)
     result = rt.family_snapshot(account, member, connection.user.is_owner and admin)
+    from . import listening
+    result["listening"], activities = listening.overview(rt, account, member, admin, connection)
+    if activities:
+        result["household"]["automatic_statuses"] = activities
     kids = getattr(rt, "kids", None)
     if kids and getattr(kids, "quiz", None) and rt.active(30,user) and (linked or kids.quiz_for(connection.user)):
         result["has_family_quiz"] = True
@@ -333,8 +355,10 @@ def snapshot(rt, connection, member):
             if row:
                 info["journeys"][profile] = row
     speaker = assignment(rt, user)
-    info.update(admin=admin, can_unlock=not linked and role(family, member), pin_set=bool(family.get("pin")),
+    info.update(admin=admin, can_unlock=not linked and (member == "self" or bool(admin_pin(family, member))), pin_set=bool(family.get("pin")),
                 wake_speaker=speaker, home_modules=sorted(locked_modules(family, member)))
+    if not info["pin_set"] and not linked:
+        info["can_unlock"] = info["initial_pin_required"] = member == "self" and first_manager(rt, connection)
     if recovery := recovery_state(rt, connection, member):
         info["pin_recovery"] = recovery
     if getattr(rt, "screen_time", None):
@@ -359,7 +383,13 @@ def snapshot(rt, connection, member):
             info["alarm_overview"] = alarm_overview(rt,account,dt_util.now(),result["catalog"])
         if result.get("license", {}).get("installation_plan") == "plus":
             info["plus_member"] = household.selected_member(account, rt.premium_user()) or "self"
-        info.update(admins=["self", *family.get("admins", [])], wake_speakers=family.get("wake_speakers", {}),
+        info.update(pin_states={key: ("ready" if key in family.get("private_pins", {}) else
+                                     "pending" if key in family.get("start_pins", {}) else "missing")
+                                for key in info["members"]},
+                    women=dict(family.get("women", {})),
+                    admins=["self", *family.get("admins", [])],
+                    pin_admins=[key for key in ("self", *family.get("admins", [])) if admin_pin(family, key)],
+                    wake_speakers=family.get("wake_speakers", {}),
                     ha_users=dict(family.get("ha_users", {})),
                     module_permissions=family.get("module_permissions", {}),
                     switchable_modules=sorted(SWITCHABLE), default_switches=sorted(SWITCHABLE - HOME_MODULES))
@@ -381,6 +411,11 @@ def snapshot(rt, connection, member):
             if not info["competition"]:
                 info["members"] = {member: info["members"][member]}
                 info["avatars"] = {member: info["avatars"][member]}
+                info["statuses"] = {k:v for k,v in info.get("statuses", {}).items() if k == member}
+                if member in info.get("shared_drops", ()):
+                    info["shared_drops"] = [member]
+                else:
+                    info.pop("shared_drops", None)
             result["license"] = {k:v for k,v in result["license"].items()
                                  if k not in ("installation_id", "automatic", "billing_owner")}
             # Share the configured listening choices, never the full HA inventory.
@@ -399,6 +434,69 @@ def snapshot(rt, connection, member):
 
 def digest(pin, salt):
     return hashlib.pbkdf2_hmac("sha256", pin.encode(), bytes.fromhex(salt), 600_000).hex()
+
+
+def admin_pin(family, member):
+    """Only active, explicitly assigned managers can authorise a protected action."""
+    if member == "self":
+        return family.get("pin")
+    if member in family.get("members", {}) and role(family, member):
+        return family.get("admin_pins", {}).get(member)
+    return None
+
+
+def check_pin_format(code):
+    if not isinstance(code, str) or not re.fullmatch(r"[0-9]{4,12}", code):
+        raise ValueError("Gebruik 4 tot 12 cijfers")
+
+
+async def matches_pin(stored, code):
+    if not stored:
+        return False
+    candidate = await asyncio.to_thread(digest, code, stored["salt"])
+    return hmac.compare_digest(stored["hash"], candidate)
+
+
+async def check_distinct_pin(rt, account, family, code, *, tv=False, personal=None):
+    """A number must identify one viewer and can never double as a manager PIN."""
+    check_pin_format(code)
+    for member in ("self", *family.get("admins", [])):
+        stored = admin_pin(family, member)
+        if await matches_pin(stored, code):
+            raise ValueError("Kies een andere code voor elke beheerder en voor de tv")
+    for stored in family.get("start_pins", {}).values():
+        if await matches_pin(stored, code):
+            raise ValueError("Kies een andere code voor elke beheerder en voor de tv")
+    for key, stored in family.get("private_pins", {}).items():
+        if key != personal and await matches_pin(stored, code):
+            raise ValueError("Kies een andere code voor elke beheerder en voor de tv")
+    if not tv:
+        await check_tv_collision(rt, account, code, personal=personal)
+
+
+async def check_tv_collision(rt, account, code, *, personal=None):
+    screen = getattr(rt, "screen_time", None)
+    if len(code) <= 8 and screen and screen.data.get("account") == account and screen.data.get("salt"):
+        hashed = await asyncio.to_thread(digest, code, screen.data["salt"])
+        enrolled = rt.families.get(account, {}).get("private_pins", {})
+        if any(key != personal and key not in enrolled and hmac.compare_digest(row.get("hash") or "", hashed)
+               for key, row in screen.data["people"].items()):
+            raise ValueError("Kies een andere code voor elke beheerder en voor de tv")
+
+
+async def verify_pin(rt, stored, code):
+    """Check under rt.lock, sharing the attempt limit without granting a session."""
+    if not stored:
+        raise ValueError(LOCKED)
+    check_pin_format(code)
+    if getattr(rt, "pin_retry", 0) > monotonic():
+        raise ValueError("Wacht even voor je opnieuw probeert")
+    check = await asyncio.to_thread(digest, code, stored["salt"])
+    if not hmac.compare_digest(stored["hash"], check):
+        rt.pin_failures = min(9, getattr(rt, "pin_failures", 0) + 1)
+        rt.pin_retry = monotonic() + min(300, 2 ** rt.pin_failures)
+        raise ValueError("Onjuiste beheercode")
+    rt.pin_failures = rt.pin_retry = 0
 
 
 def recovery_state(rt, connection, member):
@@ -448,8 +546,7 @@ async def recover_pin(rt, connection, member, value):
         if state != "ready" or set(value) != {"op", "code"} or value["op"] != "replace":
             raise ValueError("Herstel niet beschikbaar. Start opnieuw via Beheercode vergeten.")
         code = value["code"]
-        if not isinstance(code, str) or not re.fullmatch(r"[0-9]{6,12}", code):
-            raise ValueError("Gebruik 6 tot 12 cijfers")
+        await check_distinct_pin(rt, account, family, code)
         salt = secrets.token_hex(16)
         hashed = await asyncio.to_thread(digest, code, salt)
         if recovery_state(rt, connection, member) != "ready":
@@ -458,11 +555,130 @@ async def recover_pin(rt, connection, member, value):
         await rt.save(families=families)
         rt.families = families
         rt.pin_recovery = None
+        revoke_private(rt, account)
         rt.pin_failures = rt.pin_retry = 0
         for state in rt.profile_sessions.values():
             if state["connection"].user.id == account:
                 state["grant"] = None
         rt.hass.bus.async_fire("noorhub_family_changed")
+
+
+PRIVATE_LOCKED = "Open Privé opnieuw met je persoonlijke pincode"
+PRIVATE_SECONDS = 120
+
+
+def revoke_private(rt, account, member=None):
+    """Invalidate grants after a PIN, account, eligibility or competition change."""
+    for state in getattr(rt, "profile_sessions", {}).values():
+        if grant := state.get("private"):
+            owner, key = grant["scope"][:2]
+            if owner == account and (member is None or member == key):
+                state.pop("private", None)
+
+
+def private_token(rt, connection, member, token, *, setup=False, settings=False):
+    """Short-lived capability bound to one profile and one live HA connection."""
+    account = account_for(rt, connection, member)
+    family = rt.families.get(account, {})
+    grant = session(rt, connection).get("private")
+    stored = family.get("start_pins" if setup else "private_pins", {}).get(member)
+    if (not grant or not stored or not isinstance(token, str) or not token.isascii()
+            or not hmac.compare_digest(token, grant["token"]) or grant["until"] <= monotonic()
+            or (account, member, stored.get("salt"), setup, settings) != grant["scope"]
+            or not settings and not (family.get("competition") and family.get("women", {}).get(member) and rt.active(25))
+            or (connection.user.is_admin and current(rt, connection) != member)):
+        raise ValueError(PRIVATE_LOCKED)
+    return grant
+
+
+async def private_pin(rt, connection, member, value):
+    """Do not put private details in the dashboard, even for an administrator."""
+    from homeassistant.util import dt as dt_util
+    async with rt.lock:
+        check(rt, connection, member, "private_pin", value)
+        account = account_for(rt, connection, member)
+        family = rt.families.get(account, {})
+        state = session(rt, connection)
+        if not isinstance(value, dict):
+            raise ValueError(PRIVATE_LOCKED)
+        op, token = value.get("op"), value.get("token")
+        if op == "close":
+            if state.get("private", {}).get("token") == token:
+                state.pop("private", None)
+            return {}
+        record = family.get("private_pins", {}).get(member)
+        settings = value.get("settings") is True
+        if not record and not family.get("pin"):
+            raise ValueError("Stel eerst een beheercode in")
+        if not settings and not (family.get("competition") and family.get("women", {}).get(member) and rt.active(25)):
+            raise ValueError(PRIVATE_LOCKED)
+        start = family.get("start_pins", {}).get(member)
+        if not record and not start:
+            raise ValueError("Vraag de beheerder om een startcode")
+        if settings and op == "later" and not record:
+            if not family.get("pin_deferred", {}).get(member):
+                deferred = {**family.get("pin_deferred", {}), member: True}
+                families = {**rt.families, account: {**family, "pin_deferred": deferred}}
+                await rt.save(families=families)
+                rt.families = families
+            return {}
+        code = value.get("code")
+        if (op == "start" and not record and start) or (op == "open" and record):
+            check_pin_format(code)
+            retries = rt.private_retries
+            key = (account, member)
+            failures, retry = retries.get(key, (0, 0))
+            if retry > monotonic():
+                raise ValueError("Wacht even voor je opnieuw probeert")
+            if not await matches_pin(record or start, code):
+                failures = min(failures + 1, 9)
+                retries[key] = (failures, monotonic() + min(300, 2 ** failures))
+                raise ValueError("Onjuiste startcode" if op == "start" else "Onjuiste persoonlijke pincode")
+            retries.pop(key, None)
+        elif (op == "setup" and not record) or (op == "change" and record):
+            private_token(rt, connection, member, token, setup=op == "setup", settings=settings)
+            check_pin_format(code)
+            key = (account, member)
+            failures, retry = rt.private_retries.get(key, (0, 0))
+            if retry > monotonic():
+                raise ValueError("Wacht even voor je opnieuw probeert")
+            try:
+                await check_distinct_pin(rt, account, family, code, personal=member)
+            except ValueError:
+                failures = min(failures + 1, 9)
+                rt.private_retries[key] = (failures, monotonic() + min(300, 2 ** failures))
+                raise ValueError("Kies een andere persoonlijke pincode") from None
+            salt = secrets.token_hex(16)
+            record = {"salt": salt, "hash": await asyncio.to_thread(digest, code, salt)}
+            check(rt, connection, member, "private_pin", value)
+            private_token(rt, connection, member, token, setup=op == "setup", settings=settings)
+            pins = {**family.get("private_pins", {}), member: record}
+            # Store the new PIN and consume the start code in the same write.
+            starts = dict(family.get("start_pins", {}))
+            starts.pop(member, None)
+            deferred = dict(family.get("pin_deferred", {}))
+            deferred.pop(member, None)
+            families = {**rt.families, account: {**family, "private_pins": pins,
+                                                          "start_pins": starts, "pin_deferred": deferred}}
+            await rt.save(families=families)
+            rt.families = families
+            rt.private_retries.pop((account, member), None)
+            revoke_private(rt, account, member)
+            rt.hass.bus.async_fire("noorhub_family_changed")
+        elif op == "view" and not settings:
+            private_token(rt, connection, member, token)
+        else:
+            raise ValueError(PRIVATE_LOCKED)
+        check(rt, connection, member, "private_pin", value)
+        if op != "view":
+            token = secrets.token_urlsafe(24)
+            state["private"] = {"scope": (account, member, (record or start)["salt"], op == "start", settings),
+                                "token": token, "until": monotonic() + PRIVATE_SECONDS}
+        if op == "start" or settings:
+            return {"token": token}
+        details = household.status_view(family, member, dt_util.now().date())
+        return {"token": token, "relief_day": details.get("relief_day", 0),
+                "sharing": member in details.get("shared_drops", [])}
 
 
 async def unlock(rt, connection, member, code):
@@ -471,24 +687,29 @@ async def unlock(rt, connection, member, code):
         family = rt.families.get(account, {})
         if not connection.user.is_admin or member != current(rt, connection) or not role(family, member):
             raise ValueError(LOCKED)
-        if not isinstance(code, str) or not re.fullmatch(r"[0-9]{6,12}", code):
-            raise ValueError("Gebruik 6 tot 12 cijfers")
-        if getattr(rt, "pin_retry", 0) > monotonic():
-            raise ValueError("Wacht even voor je opnieuw probeert")
-        stored = family.get("pin")
-        if not stored and member != "self":
-            raise ValueError(LOCKED)
-        salt = stored["salt"] if stored else secrets.token_hex(16)
-        check = await asyncio.to_thread(digest, code, salt)
-        if stored and not hmac.compare_digest(stored["hash"], check):
-            rt.pin_failures = min(9, getattr(rt, "pin_failures", 0) + 1)
-            rt.pin_retry = monotonic() + min(300, 2 ** rt.pin_failures)
-            raise ValueError("Onjuiste beheercode")
-        if not stored:
+        stored = admin_pin(family, member)
+        if member != "self" or stored:
+            await verify_pin(rt, stored, code)
+        else:
+            if not first_manager(rt, connection):
+                raise ValueError(LOCKED)
+            await check_distinct_pin(rt, account, family, code)
+            salt = secrets.token_hex(16)
+            check = await asyncio.to_thread(digest, code, salt)
             families = {**rt.families, account: {**family, "pin": {"hash": check, "salt": salt}}}
-            await rt.save(families=families)
+            if not first_manager(rt, connection):
+                raise ValueError(LOCKED)
+            previous = getattr(rt, "house_profile", None)
+            rt.house_profile = previous or account
+            try:
+                await rt.save(families=families)
+            except BaseException:
+                rt.house_profile = previous
+                raise
             rt.families = families
-        rt.pin_failures = 0
+            rt.primary_account = account
+            rt.hass.bus.async_fire("noorhub_family_changed")
+        rt.pin_failures = rt.pin_retry = 0
         session(rt, connection).update(grant=(member, monotonic() + 600), bound=True)
 
 
@@ -496,7 +717,7 @@ async def manage(rt, connection, value):
     async with rt.lock:
         if not allowed(rt, connection) or not isinstance(value, dict) or set(value) not in (
                 {"member", "speaker"}, {"member", "admin"}, {"member", "modules"}, {"member", "plus"},
-                {"member", "ha_user"}):
+                {"member", "ha_user"}, {"member", "admin", "pin"}, {"member", "start_pin"}):
             raise ValueError(LOCKED)
         account, target = connection.user.id, value["member"]
         if not isinstance(target, str):
@@ -506,7 +727,19 @@ async def manage(rt, connection, value):
         family = families.setdefault(account, {})
         household.initialise(family, rt.settings)
         settings = copy.deepcopy(rt.settings)
-        if "ha_user" in value:
+        if "start_pin" in value:
+            # A manager can issue or replace an unused start code, never overwrite a private PIN.
+            if not family.get("pin") or target in family.get("private_pins", {}):
+                raise ValueError(LOCKED)
+            code = value["start_pin"]
+            await check_distinct_pin(rt, account, family, code)
+            salt = secrets.token_hex(16)
+            family.setdefault("start_pins", {})[target] = {
+                "salt": salt, "hash": await asyncio.to_thread(digest, code, salt)}
+            family.get("pin_deferred", {}).pop(target, None)
+            if not allowed(rt, connection):
+                raise ValueError(LOCKED)
+        elif "ha_user" in value:
             uid = value["ha_user"]
             if role(family, target) or not family.get("pin") or not isinstance(uid, str):
                 raise ValueError(LOCKED)
@@ -540,7 +773,20 @@ async def manage(rt, connection, value):
             if value["admin"] and target in family.get("ha_users", {}):
                 raise ValueError("Ontkoppel eerst het Home Assistant-account.")
             admins = set(family.get("admins", []))
-            (admins.add if value["admin"] else admins.discard)(target)
+            pins = family.setdefault("admin_pins", {})
+            if value["admin"]:
+                code = value.get("pin")
+                await check_distinct_pin(rt, account, family, code)
+                salt = secrets.token_hex(16)
+                pins[target] = {"salt": salt, "hash": await asyncio.to_thread(digest, code, salt)}
+                admins.add(target)
+            else:
+                if "pin" in value:
+                    raise ValueError(LOCKED)
+                pins.pop(target, None)
+                admins.discard(target)
+            if not allowed(rt, connection):
+                raise ValueError(LOCKED)
             family["admins"] = sorted(admins)
         else:
             speaker = value["speaker"]
@@ -566,7 +812,11 @@ async def manage(rt, connection, value):
             rt.house_profile = previous
             raise
         rt.settings, rt.families = settings, families
-        if value.get("admin") is False:
+        if "start_pin" in value:
+            rt.private_retries.pop((account, target), None)
+        if "ha_user" in value or "start_pin" in value:
+            revoke_private(rt, account, target)
+        if "admin" in value:
             for state in rt.profile_sessions.values():
                 if state["connection"].user.id == account and state["grant"] and state["grant"][0] == target:
                     state["grant"] = None
@@ -580,12 +830,22 @@ def check(rt, connection, member, action, value):
     if not connection.user.is_admin:
         if action in {"select_profile", "profile_unlock", "profile_lock", "adhan_stop", "kahf_stop", "refresh"}:
             raise ValueError(LOCKED)
+    if action != "profile_unlock" and first_manager(rt, connection):
+        raise ValueError("Stel eerst een beheercode in")
     if action == "select_profile":
         if family.get("members") and not family.get("pin") and member != "self":
             raise ValueError("Stel eerst een beheercode in")
         return
     if connection.user.is_admin and member != current(rt, connection):
         raise ValueError("Kies eerst je profiel in de zijbalk")
+    if action == "erase_profile" and member in family.get("private_pins", {}):
+        if not isinstance(value, dict) or set(value) != {"token", "confirm"} or value["confirm"] is not True:
+            raise ValueError(PRIVATE_LOCKED)
+        private_token(rt, connection, member, value["token"], settings=True)
+        return
+    if action in ("family_relief", "family_share_drop"):
+        private_token(rt, connection, member, value.get("token") if isinstance(value, dict) else None)
+        return
     if action == "profile_recovery":
         if not recovery_state(rt, connection, member):
             raise ValueError(LOCKED)
@@ -627,6 +887,9 @@ def check(rt, connection, member, action, value):
     if action in ("family_name", "family_avatar") and isinstance(value, dict) and value.get("member") == member:
         return
     if action in ("quran_play", "hifz_play") and isinstance(value, dict) and value.get("speaker") in rt.verse_speakers():
+        return
+    if action == "screen_movie" and isinstance(value, dict) and set(value) == {"minutes", "pin"}:
+        # This command performs a separate, one-use PIN check inside ScreenTime.movie.
         return
     if action in ("verse_alarm", "verse_alarm_stop", "screen_unlock", "screen_lock"):
         return

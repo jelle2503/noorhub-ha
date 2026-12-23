@@ -31,14 +31,44 @@ def wall_snapshot(hass, runtime):
     """Only materialize display blocks selected for this household."""
     now = dt_util.now()
     settings = runtime.effective_settings()
+    from .wall_public import public_people, visible_display
+    display = visible_display(settings, runtime.active)
     layout = [block for block in settings["wall_layout"] if runtime.active(WALL_MODULES[block["kind"]])]
+    if display:
+        layout = [{"kind": w["kind"], "width": 1, "height": 1} for w in display["widgets"]
+                  if w["kind"] in WALL_MODULES]
     if any(WALL_MODULES[block["kind"]] == 2 for block in layout):
         _, in_ramadan = runtime.calendar_policy(now, None)
         if not (in_ramadan(now.date()) or in_ramadan(now.date() + timedelta(days=7))):
             layout = [block for block in layout if WALL_MODULES[block["kind"]] != 2]
     kinds = {block["kind"] for block in layout}
+    if display:
+        display["widgets"] = [w for w in display["widgets"]
+                              if w["kind"] not in WALL_MODULES or w["kind"] in kinds]
+        kinds.update(w["kind"] for w in display["widgets"])
+        if runtime.active(1) and kinds.intersection({"next", "prayers", "status", "arch", "countdown"}):
+            kinds.update(("prayers", "sunrise", "next"))
+        if "status" in kinds:
+            kinds.add("iqama")
+        if runtime.active(6) and kinds.intersection({"date", "calendar"}):
+            kinds.add("hijri")
     events = runtime.events if runtime.fresh() else []
     values = {}
+    if display:
+        if display.get("dynamic", "arch" in kinds):
+            from .wall_sky import sky_window
+            values["sky"] = sky_window(hass.config, now)
+        if "status" in kinds:
+            values["adhan"] = bool(settings.get("adhan_enabled"))
+        values["people"] = public_people(runtime, now, kinds, events)
+        if "friday" in kinds:
+            values["kahf"] = runtime.friday.describe(now)["next"].get("play")
+    if display or settings["theme"].get("mode") == "sun":
+        today = {e["name"]: e["start"] for e in events_today(events, now)}
+        values["sun"] = [today.get("shuruq"), today.get("maghrib")]
+        sun = hass.states.get("sun.sun") if hasattr(hass, "states") else None
+        if sun and sun.state in ("above_horizon", "below_horizon"):
+            values["sunDark"] = sun.state == "below_horizon"
     if "prayers" in kinds:
         values["prayers"] = [{"name": event["name"], "start": event["start"]}
                              for event in events_today(events, now) if event["name"] in PRAYERS]
@@ -62,7 +92,7 @@ def wall_snapshot(hass, runtime):
         if "suhoor_wake" in kinds:
             wake = runtime.suhoor_wake(now, ramadan_on)
             values["suhoor_wake"] = wake.isoformat() if wake else None
-    if "tahajjud_wake" in kinds:
+    if "tahajjud_wake" in kinds and not display:
         window = next_tahajjud_window(events, now, settings["tahajjud_offset"], settings.get("tahajjud_program"),
                                       settings.get("tahajjud_plan")) if settings["tahajjud_enabled"] else None
         values["tahajjud_wake"] = window["wake"].isoformat() if window else None
@@ -95,7 +125,8 @@ def wall_snapshot(hass, runtime):
         if runtime.profiles.get(profile, {}).get("phonetic"):
             values["dua"]["transliteration"] = dua["transliteration"]
     screen=getattr(runtime,"screen_time",None)
-    return {"timezone":hass.config.time_zone, "date":now.date().isoformat(),
+    return {**({"display": display, "paired": True} if display else {}),
+        "timezone":hass.config.time_zone, "date":now.date().isoformat(),
         "screen_time":screen.view(now) if screen and screen.enabled else None,
         "language":settings["language"], "theme":settings["theme"], "layout":layout, "values":values}
 
