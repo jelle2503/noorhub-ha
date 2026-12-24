@@ -216,6 +216,13 @@ def rows(rt, account, member, admin, connection=None, *, radio=None):
             if (own or admin) and not (pause and entity in pause.items):
                 row["token"] = str(token)
                 row["features"] = (state.attributes.get("supported_features") or 0) if matched else 0
+                if own and route == "radio" and matched and "radio" in slot:
+                    info = slot["radio"]
+                    row["start"] = info["start"]
+                    row["direct"] = info.get("direct", False)
+                    for attr in ("media_position", "media_position_updated_at"):
+                        if attr in matched.attributes:
+                            row[attr] = matched.attributes[attr]
                 levels = [rt.hass.states.get(t).attributes.get("volume_level") for t in volume_targets(rt, entity)]
                 if matched and levels and all(level_ok(v) for v in levels):
                     row["volume"] = round(sum(levels) / len(levels), 3)
@@ -324,8 +331,8 @@ async def start_radio(rt, value, user, *, previous=None):
     if not isinstance(entity, str) or entity not in rt.verse_speakers():
         raise ValueError("Speaker niet beschikbaar")
     state = rt.hass.states.get(entity)
-    if not online(state) or not (state.attributes.get("supported_features") or 0) & 2:
-        raise ValueError("Deze speaker kan niet live instappen. Kies een andere uitgang.")
+    if not online(state):
+        raise ValueError("Speaker niet beschikbaar")
     track, now = current_track(rt, key)
     if previous is not None and rt.temporary_audio.get(entity) is not previous:
         return
@@ -335,7 +342,7 @@ async def start_radio(rt, value, user, *, previous=None):
     plan.volumes.clear()
     if plan.targets != [entity]:
         raise ValueError("Speaker niet beschikbaar")
-    await rt.play_audio(plan, track["url"], "music", "radio", user)
+    await rt.play_audio(plan, track["url"], "audio/mpeg", "radio", user)
     slot = rt.temporary_audio[entity]
     slot["radio"] = {"key": key, "title": track["title"], "start": track["start"], "seek": True,
                      "end": time.monotonic() + (track["end"] - now) / 1000}
@@ -345,11 +352,20 @@ async def start_radio(rt, value, user, *, previous=None):
 async def seek_live(rt, entity, slot, now):
     radio = slot["radio"]
     state = rt.hass.states.get(entity)
-    if radio["seek"] and state and state.state == "playing" and slot["request"].group_state(state, rt.hass.states):
+    if radio["seek"] and online(state) and (player := slot["request"].group_state(state, rt.hass.states)) and player.state == "playing":
         radio["seek"] = False
         slot["confirmed"] = True
-        await rt.hass.services.async_call("media_player", "media_seek",
-            {"entity_id": entity, "seek_position": max(0, now - radio["start"]) / 1000}, blocking=True)
+        # A receiver may only support play_media, or advertise seek and reject
+        # it for this stream. Keep playing and rejoin at the next guide boundary.
+        if radio.get("direct") or not (state.attributes.get("supported_features") or 0) & 2:
+            radio["direct"] = True
+            return
+        try:
+            await rt.hass.services.async_call("media_player", "media_seek",
+                {"entity_id": entity, "seek_position": max(0, now - radio["start"]) / 1000}, blocking=True)
+        except Exception:
+            radio["direct"] = True
+            rt.record("Live Quran Radio · deze speaker speelt de opname vanaf het begin")
 
 
 async def advance_radio(rt, entity, slot):

@@ -147,6 +147,7 @@ export class FastingPlanner {
  --apricot:color-mix(in srgb,var(--gold) 52%,#ffa56f);
  --star:#fff8e9;container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
 }
+:host([data-nh-colors=theme]) .sf-planner{--glow:var(--nh-scene-glow);--apricot:var(--nh-scene-accent)}
 .sf-planner nh-fasting-art{display:block;position:absolute;inset:0;pointer-events:none;direction:ltr;overflow:hidden}
 .sf-sway{transform-origin:0 0;animation:var(--nh-card-animation,sf-breeze calc(3.5s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
 .sf-ripples{animation:var(--nh-card-animation,sf-ripple calc(2.8s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}

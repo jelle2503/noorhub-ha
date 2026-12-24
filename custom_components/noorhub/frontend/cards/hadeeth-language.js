@@ -169,7 +169,7 @@
       // controls and the shared source nodes so their handlers stay intact.
       main.innerHTML=`
         <div class="dh-dusk">
-          <header class="dh-brand">
+          <header class="dh-brand" part="module-header">
             ${icon('M12 5Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 1v15',22)}
             <div></div>
             <button type="button" id="favorite" aria-pressed="false">${icon('M12 2l3 6.4 7 1-5 5 .9 7-5.9-3.3-6 3.3 1-7-5-5 7-1Z')}</button>

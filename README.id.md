@@ -1,12 +1,15 @@
 # NoorHub · Bahasa Indonesia
 
-## Yang baru di 1.0.2
+## Yang baru di 1.0.3
 
-- **Instalasi** — Cadangkan Home Assistant dan mulai ulang setelah pembaruan. Pada instalasi lama, periksa apakah dasbor atau otomatisasi masih memakai sensor yang sudah dihapus atau entitas pembaruan NoorHub Core yang lama.
-- **Wall Display 2.0** — Pilih satu dari lima tata letak, lalu pindahkan atau ubah ukuran widget. Hijaz Sands, Madinah Serenity, Makkah Gold dan Ramadan Nights memiliki tampilan siang dan malam. Atur busur waktu salat dan langit dinamis secara terpisah.
-- **Profil** — Pilih dari 39 status atau bagikan aktivitas secara otomatis. Berbagi bersifat opsional. Gunakan kode awal untuk membuat satu PIN pribadi untuk ruang privat dan waktu menonton TV. Malam film memerlukan PIN admin.
-- **Audio dan salat** — Lihat siapa yang mendengarkan dan di mana, uji speaker dan atur volumenya. Setiap 15 menit penuh mendapat seperempat poin. Prayer Journey menampilkan waktu saat ini dan salat Jumat pada hari Jumat.
-- **Kuis keluarga dengan 2.500 pertanyaan dalam sembilan bahasa** — Pilih bahasa di setiap perangkat. NoorHub Kids menyediakan 155 pelajaran dan sepuluh ujian akhir. Terjemahan dan materi masih menunggu tinjauan independen.
+- **Pembaruan** — Buat cadangan dan mulai ulang Home Assistant setelah pemasangan. Jika pembaruan awal aktif, NoorHub memeriksa versi baru setiap 30 menit meskipun dasbor ditutup. Versi baru muncul di kotak masuk. Administrator mengonfirmasi pemasangan dan mulai ulang secara terpisah.
+- **Wall Display 2.0** — Tata letak lama Anda tampil sebagai widget. Pilih dari 14 widget tambahan atau gunakan layar dinding sebagai penghemat layar. Audio tetap diputar. Ketuk untuk kembali.
+- **Tampilan** — Pilih tajuk modul terang atau gelap per profil, ikuti tema atau beralih secara otomatis atau sesuai posisi matahari. Pratinjau warna dan latar baru di Tampilan.
+- **Penyiapan dan profil** — Panduan mengingat langkah Anda saat menghubungkan kalender MAWAQIT yang wajib digunakan. Pilih profil tetap di perangkat Anda untuk ringkasan harian pribadi. Administrator utama dapat memakai PIN pengelolaan untuk fitur pribadi dan waktu TV sendiri.
+- **Audio** — Quran Studio memutar surah berikutnya dari qari yang sama. Live Quran Radio dan NoorHub Live tetap diputar saat Anda berpindah halaman. Beri nama speaker sesuai ruangan dan kendalikan radio dari profil Anda.
+- **Azan** — Tersedia dua rekaman Ezzedine Amarna, satu untuk Subuh dan satu untuk salat lainnya. Daftar putar Anda tetap tersimpan.
+- **Keluarga** — Semua orang dapat melihat sisa waktu TV dan malam film. Hanya waktu penonton yang berkurang. Anggota keluarga yang ditunjuk dapat mengatur speaker alarm dan akses modul. Pembayaran tetap menjadi wewenang pemilik.
+- **Langganan** — Buka Langganan di NoorHub setelah penyiapan. Kode diskon 50% yang valid hanya berlaku untuk tahun pertama paket tahunan Plus atau Family dan tidak dapat digabung dengan bulan uji coba.
 
 ## Instalasi
 
@@ -14,7 +17,7 @@ Sebagai administrator, buat cadangan terlebih dahulu. Instal NoorHub dari Market
 
 ### Bagaimana cara memperbarui NoorHub?
 
-Pembaruan yang tersedia muncul di kotak masuk pribadi Anda. Buat cadangan terlebih dahulu. Sebagai administrator, buka kunci pengelolaan NoorHub dan pasang pembaruan melalui Pesan atau Pengaturan. Konfirmasikan secara terpisah untuk memulai ulang Home Assistant.
+Buat cadangan dan mulai ulang Home Assistant setelah pemasangan. Jika pembaruan awal aktif, NoorHub memeriksa versi baru setiap 30 menit meskipun dasbor ditutup. Versi baru muncul di kotak masuk. Administrator mengonfirmasi pemasangan dan mulai ulang secara terpisah.
 
 ## Paket langganan
 
@@ -52,7 +55,7 @@ NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, te
 
 - **Perjalanan Salat** — Waktu salat, ikamah, hitung mundur, dan azan. Pilih favorit terpisah untuk Subuh dan salat lainnya.
 - **Radio Al-Qur'an Langsung** — Dengarkan tiga stasiun langsung dan lihat tilawah yang sedang dan akan diputar.
-- **Studio Al-Qur'an** — Tilawah Al-Qur'an dengan pilihan qari dan speaker.
+- **Studio Al-Qur'an** — Quran Studio memutar surah berikutnya dari qari yang sama.
 - **Hadis Harian** — Baca hadis harian dengan penjelasan dan rujukan sumber.
 - **Kalender Islam** — Tanggal Hijriah dari MAWAQIT dan indikasi kalender; tanggal mendatang dapat berbeda menurut sumber dan wilayah.
 - **Tasbih & Zikir** — Penghitung lokal dengan target pribadi dan riwayat opsional.
@@ -60,9 +63,9 @@ NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, te
 - **Perpustakaan Doa** — Cari di antara 245 doa, periksa sumbernya, dan simpan favorit Anda.
 - **Pengalaman Jumat** — Lihat waktu salat Jumat dan buka Al-Kahfi. Dengan Plus atau Family, Anda dapat menjadwalkan pemutaran tilawah otomatis.
 - **Pusat Zakat** — Perhitungan indikatif berdasarkan nisab Anda sendiri; bukan panduan zakat yang menyeluruh.
-- **Layar Dinding** — Tampilan tablet yang tenang dengan jam dan waktu salat.
+- **Wall Display 2.0** — Tata letak lama Anda tampil sebagai widget. Pilih dari 14 widget tambahan atau gunakan layar dinding sebagai penghemat layar. Audio tetap diputar. Ketuk untuk kembali.
 - **Ayat Hari Ini** — Kartu ayat Al-Qur'an dengan terjemahan dan tilawah.
-- **Pusat Kontrol** — Kelola modul dan pengaturan. Administrator dapat membuka kunci pengelolaan dan memasang pembaruan melalui Pesan atau Pengaturan.
+- **Pusat Kontrol** — Buat cadangan dan mulai ulang Home Assistant setelah pemasangan. Jika pembaruan awal aktif, NoorHub memeriksa versi baru setiap 30 menit meskipun dasbor ditutup. Versi baru muncul di kotak masuk. Administrator mengonfirmasi pemasangan dan mulai ulang secara terpisah.
 - **Perpustakaan Hadis** — Cari berdasarkan topik, periksa sumber, dan simpan favorit.
 - **Sedekah** — Tautan donasi resmi IHH Belanda dan QR tersedia di Basic; tidak ada pembayaran donasi di dalam NoorHub.
 

@@ -37,17 +37,17 @@ class NoorHubWall extends HTMLElement {
       button{font:inherit;max-width:100%;margin:.3rem;padding:.65rem 1rem;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;cursor:pointer}label{display:block}
       :host([panorama]) main{max-width:none;padding:0}
       :host([panorama]) h1,:host([panorama]) p:empty{display:none}
-      :host([panorama]) section,:host([panorama]) [data-tv]{margin-inline:1rem}
+      :host([panorama]) section,:host([panorama]) div[data-tv]{margin-inline:1rem}
       [data-manage]{max-width:38rem;border:1px solid var(--divider-color,#9996);padding:clamp(16px,4vw,32px);border-radius:20px;background:var(--card-background-color,transparent);overflow-wrap:anywhere}
       [data-manage] code{display:block;padding:.8rem;border-radius:10px;background:var(--secondary-background-color,#8882);user-select:all;direction:ltr}
       [data-manage] output{display:block;font:600 clamp(24px,6vw,42px)/1.8 monospace;letter-spacing:.13em;direction:ltr}
       [data-manage] button:first-of-type{background:var(--primary-color,#155444);color:var(--text-primary-color,white);border-color:transparent}
       [hidden]{display:none!important}
-      [data-tv]:not([hidden]),[data-tv] form:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-      [data-tv]{margin:12px 0;border-radius:16px;padding:12px;border:1px solid currentColor}
-      [data-tv] input{width:8em;font:inherit;letter-spacing:.25em;padding:8px;border-radius:10px}
-      [data-tv] button{border-radius:10px;background:var(--wall-brand,var(--primary-color,#155444));color:var(--wall-onbrand,var(--text-primary-color,white))}
-      [data-tv] input{background:var(--wall-card);color:var(--wall-cardink);border:1px solid var(--wall-line)}
+      div[data-tv]:not([hidden]),div[data-tv] form:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+      div[data-tv]{margin:12px 0;border-radius:16px;padding:12px;border:1px solid currentColor}
+      div[data-tv] input{width:8em;font:inherit;letter-spacing:.25em;padding:8px;border-radius:10px}
+      div[data-tv] button{border-radius:10px;background:var(--wall-brand,var(--primary-color,#155444));color:var(--wall-onbrand,var(--text-primary-color,white))}
+      div[data-tv] input{background:var(--wall-card);color:var(--wall-cardink);border:1px solid var(--wall-line)}
     </style><main><h1></h1><p role="status"></p><noorhub-wall-board hidden></noorhub-wall-board><div data-manage hidden></div><div data-tv hidden></div><section hidden><label><input id="awake" type="checkbox"> <span></span></label><small role="status"></small></section></main>`;
     this.el = selector => this.shadowRoot.querySelector(selector);
     this.restart = () => this.start();
@@ -114,7 +114,7 @@ class NoorHubWall extends HTMLElement {
     this.pairTimer=setTimeout(()=>this.checkPair(current,deadline),3000);
   }
   showTV(info){
-    const box=this.el('[data-tv]');
+    const box=this.el('div[data-tv]');
     box.hidden=!info?.enabled;
     if(box.hidden){box.replaceChildren();return;}
     const nl=this.lang==='nl';
@@ -126,7 +126,7 @@ class NoorHubWall extends HTMLElement {
       const form=box.querySelector('form'),code=form.querySelector('input'),button=form.querySelector('button');
       form.hidden=mode==='off';
       code.hidden=code.disabled=mode!=='unlock';
-      code.setAttribute('aria-label',nl?'Persoonlijke pincode':'Personal PIN');
+      code.setAttribute('aria-label',nl?'Persoonlijke pincode of beheercode':'Personal or manager PIN');
       button.textContent=info.unlocked?(nl?'Kijken beëindigen':'End session'):(nl?'Tv vrijgeven':'Unlock TV');
       form.onsubmit=async event=>{
         event.preventDefault();

@@ -26,7 +26,7 @@ export function screenCard(panel, edit, esc, t){
     return `<fieldset class="screen-person" data-tv-member="${esc(key)}"><legend><span class="row">${panel.profilesUI.avatar(key)}<bdi data-i18n-skip>${esc(panel.profilesUI.name(key))}</bdi></span></legend>
     <div class="grid"><label class="field">${t('Minuten per dag')}<input type="number" name="minutes" min="0" max="1440" step="1" value="${row?.minutes||0}" required></label>
     ${panel.demo?`<label class="field">${t('Persoonlijke tv-code')}<input type="password" inputmode="numeric" name="code" maxlength="8" autocomplete="new-password" pattern="[0-9]{4,8}" placeholder="${t(row?.has_code?'Leeg laten om te behouden':'4–8')}"></label>`:
-     `<small data-pin-state>${t(info.personal?.includes(key)?'Persoonlijke pincode ingesteld':row?.has_code?'Bestaande tv-code actief':'Nog geen persoonlijke pincode')}</small>`}</div>
+     `<small data-pin-state>${t(key==='self'&&family.pin_set?'Beheercode':info.personal?.includes(key)?'Persoonlijke pincode ingesteld':row?.has_code?'Bestaande tv-code actief':'Nog geen persoonlijke pincode')}</small>`}</div>
     ${row?.minutes?`<small>${t('Vandaag over')} · ${Math.ceil(row.remaining/60)} min</small>`:''}</fieldset>`;
    }).join('')}
    <p role="alert"></p><button class="btn primary" type="submit">${t('Opslaan')}</button></form>`;
@@ -36,33 +36,34 @@ export function screenCard(panel, edit, esc, t){
  const status=info.problem?'Uitschakelen mislukt':!info.available?'Televisie niet bereikbaar':info.blocked?'Family Focus is actief':movie?'Filmavond actief':info.watching?'Kijktijd loopt':info.unlocked?'Zet de tv binnen twee minuten aan':'Televisie vergrendeld';
  const remaining=info.unlocked?info.seconds:info.mine;
  const duration=seconds=>[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
- const people=admin?Object.keys(family.members||{}).filter(id=>info.limits?.[id]?.minutes>0):[];
- const activeId=info.watching&&!movie?people.find(id=>info.limits[id].counting):null;
+ const budgets=admin?info.limits:info.balances;
+ const people=Object.keys(budgets||{}).filter(id=>budgets[id].minutes>0&&
+   (Object.hasOwn(family.members,id)||budgets[id].name!=null));
+ const activeId=info.watching&&!movie?people.find(id=>budgets[id].counting):null;
  const overview=people.length?`<section class="tv-budgets" aria-label="${t('Vandaag over')}">
-   <div class="tv-title"><strong>${t('Vandaag over')}</strong>
-    <button class="tv-style" type="button" data-action="page" data-value="appearance">
-     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3a9 9 0 0 0 0 18c4 0 0-5 4-5 3 0 5-1 5-5 0-5-5-8-9-8Z"/><path stroke-width="2.8" d="M7 12h.01M10 8h.01M15 8.5h.01"/></svg>
-     ${t('Uiterlijk')}</button></div>
-   ${people.map(id=>{
-    const row=info.limits[id],active=id===activeId;
-    const name=esc(panel.profilesUI.name(id)),seconds=active?info.seconds:row.remaining;
+   <div class="tv-title"><strong>${t('Vandaag over')}</strong></div>
+   <div class="tv-people">${people.map(id=>{
+    const row=budgets[id],active=id===activeId;
+    const name=esc(panel.profilesUI.name(id)??row.name),seconds=active?info.seconds:row.remaining;
+    const avatar=row.avatar==null?panel.profilesUI.avatar(id):panel.profilesUI.icon(row.avatar);
     return `<div class="tv-person" style="--tv-pct:${Math.min(100,Math.max(0,seconds/(row.minutes*60)*100))}%" ${active?'data-tv-counting':''}>
-     <div class="tv-portrait">${panel.profilesUI.avatar(id)}</div>
-     <div><div class="tv-who"><bdi data-i18n-skip>${name}</bdi>
-       ${active?`<small role="status"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2v12l11-6Z"/></svg>${t('Kijktijd loopt')}</small>`:''}</div>
-      <progress aria-label="${name}" value="${seconds}" max="${row.minutes*60}"></progress></div>
-     <div class="tv-time"><b dir="ltr" data-tv-balance ${active?'data-tv-left':''}>${duration(seconds)}</b><small>${row.minutes} min</small></div>
+     <bdi data-i18n-skip>${name}</bdi>
+      <div class="tv-portrait">${avatar}
+       <progress aria-label="${name} · ${t('Vandaag over')}" value="${seconds}" max="${row.minutes*60}"></progress>
+     </div>
+     <b class="tv-time" dir="ltr" data-tv-balance ${active||!info.unlocked&&id===family.active?'data-tv-left':''}>${duration(seconds)}</b>
+     ${active?`<small role="status">${t('Kijktijd loopt')}</small>`:''}
     </div>`;
-   }).join('')}
+   }).join('')}</div>
   </section>`:'';
  return `<div data-tv-watch class="vstack">${activeId?'':`<div class="screen-state">
    <div><small>${t('TV-schermtijd')}</small><strong role="status">${t(status)}</strong></div>
-   ${remaining!=null?`<div><small>${t(movie?'Filmavond':'Vandaag over')}</small><b data-tv-left dir="ltr">${duration(remaining)}</b></div>`:''}</div>`}
+   ${remaining!=null&&(movie||!people.length)?`<div><small>${t(movie?'Filmavond':'Vandaag over')}</small><b data-tv-left dir="ltr">${duration(remaining)}</b></div>`:''}</div>`}
    ${overview}
    <small class="muted">${t('Nieuw dagtegoed om 06:00')}</small>
    ${family?.linked&&!info.own_control?'':info.unlocked?panel.button(movie?'Filmavond beëindigen':'Kijken beëindigen','screen_lock','','primary'):
     info.available&&!info.blocked?`<form data-screen-code class="row">
-     <label class="field">${t(panel.demo?'Persoonlijke tv-code':'Persoonlijke pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>
+     <label class="field">${t(panel.demo?'Persoonlijke tv-code':family?.active==='self'&&family.pin_set?'Beheercode':'Persoonlijke pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>
      <button type="submit" class="btn primary">${t('Tv vrijgeven')}</button></form>`:''}
    ${!movie?`<details class="tv-movie" data-editor="tv-movie"><summary>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 4v16M17 4v16M2 9h5m-5 6h5M17 9h5m-5 6h5M10 9l4 3-4 3z"/></svg>

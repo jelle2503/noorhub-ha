@@ -30,7 +30,7 @@ MAX_NAME = 45
 
 
 def personal_key(key):
-    return key in VISUAL_OPTIONS or key in {"modules", "theme", "wall_share", "card_motion", "language", "currency",
+    return key in VISUAL_OPTIONS or key in {"modules", "theme", "header_mode", "wall_share", "card_motion", "card_colors", "language", "currency",
                    "iqama_visible", "verse_schedule"} or key.startswith(("suhoor_", "tahajjud_", "fast_alarm_"))
 
 
@@ -41,6 +41,8 @@ def personal_setup(settings, saved):
     # An older profile may have no preference yet. Do not copy the owner's choices.
     for key in VISUAL_OPTIONS:
         result[key] = saved.get(key, DEFAULTS[key])
+    result["card_colors"] = saved.get("card_colors", DEFAULTS["card_colors"])
+    result["header_mode"] = saved.get("header_mode", DEFAULTS["header_mode"])
     result["card_motion"] = saved.get("card_motion", DEFAULTS["card_motion"])
     result["verse_schedule"] = saved.get("verse_schedule", [])
     result["tahajjud_plan"] = saved.get("tahajjud_plan", {})
@@ -67,6 +69,9 @@ def initialise(family, settings):
             saved[key] = setup(settings)
             saved[key]["wall_share"] = False
             saved[key]["card_motion"] = DEFAULTS["card_motion"]
+            if key != BASE:
+                saved[key]["card_colors"] = DEFAULTS["card_colors"]
+                saved[key]["header_mode"] = DEFAULTS["header_mode"]
             saved[key]["verse_schedule"] = []
             if key != BASE:
                 for kind, sound in (("suhoor","alarm:01"),("tahajjud","alarm:02"),("fast_alarm","alarm:03")):

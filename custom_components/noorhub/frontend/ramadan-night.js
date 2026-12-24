@@ -112,10 +112,11 @@ function illustrate(canvas,colors){
    const left=sign<0;
    const n=narrow?6:11;
    const anchor=left?0:w;
-   let px=anchor,py=56;
+   const offset=w<=520?4:26;
+   let px=anchor,py=56-offset;
    for(let i=1;i<=n;i++){
     const k=i/n;
-    const x=anchor-sign*w*.407*k,y=58+Math.sin(k*2.79)*52-k*24;
+    const x=anchor-sign*w*.407*k,y=58+Math.sin(k*2.79)*52-k*24-offset;
     line(px,py,x,y,'#ecc77794',.88);
     const intensity=.59+.39*Math.sin(1.8*t-i*.81+sign);
     glow(x,y+3,10,colors.gold,intensity*.84);
@@ -123,7 +124,7 @@ function illustrate(canvas,colors){
     px=x;py=y;
    }
   }
-  crescent(w*.5,w<=520?100:78,narrow?18:22);
+  crescent(w*.5,w<=520?75:38,narrow?18:20);
   for(let i=0;i<64;i++){
    const [a,b,c]=city[i],x=i*w/62,dy=(.03+.048*b+.14*Math.abs(i/62-.5))*h;
    const top=horizon-dy;
@@ -150,7 +151,7 @@ function illustrate(canvas,colors){
   }
   const f=narrow ? .54 : Math.min(.94,sc+.12);
   fanous(.093*w,56,f,58,swing,0);fanous(.91*w,58,f,53,swing,1.6);
-  if(!narrow){fanous(.211*w,55,f*.6,54,swing,3);fanous(.796*w,51,f*.68,53,swing,4)}
+  if(!narrow){fanous(.189*w,39,f*.6,38,swing,3);fanous(.811*w,38,f*.68,37,swing,4)}
  }
  return (seconds,calm)=>{
    const width=canvas.clientWidth,height=canvas.clientHeight,scale=Math.min(2,devicePixelRatio||1);
@@ -176,33 +177,28 @@ export class RamadanNight {
 :host([data-nh-decoration=ramadan]) .module-card.rc[data-night-mode=dark]{
  --rc-rule:#39435c;--rc-foil:#facd7a;--rc-soft:#c5cee1;background:#182541;color:#fff7e6
 }
-.rc .module-head.rc-art::before,.rc .module-head.rc-art::after{display:none}
 :host([data-nh-decoration]) .card.module-card.rc[data-module="2"]{border-top:2px solid var(--rc-glint)}
 .rc .rc-art+footer{padding-top:16px}
 .rc .rc-toggle b{white-space:nowrap;unicode-bidi:isolate}
+.rc .rc-art .rc-clock small{color:inherit}
 .rc .rc-clock time:empty{display:none}
 .rc .rc-switch{direction:ltr}
-.rc .rc-heading svg,.rc .module-gear svg,.rc .rc-toggle svg{pointer-events:none}
-.rc .rc-heading button:focus-visible,.rc .rc-toggle:focus-visible{outline:3px solid var(--rc-foil);outline-offset:3px}
+.rc .rc-toggle svg{pointer-events:none}
+.rc .rc-toggle:focus-visible{outline:3px solid var(--rc-foil);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.rc .rc-toggle .rc-switch:after{transition:none}}
 .rc svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:host .module-card.rc>.module-head:not([data-art]){margin:0;padding:14px var(--module-pad);border-bottom:1px solid var(--nh-card-line)}
 :host .module-card.rc>.module-head[data-art]{margin:0;border-radius:0}
-:host .module-card.rc>.module-head[data-art]+.rc-art{height:270px}
-:host .module-card.rc>.module-head[data-art]+.rc-art .rc-center{inset:0}
+:host .module-card.rc>.module-head+.rc-art{height:270px}
+:host .module-card.rc>.module-head+.rc-art .rc-center{inset:0}
 :host .module-card.rc>.rc-art{display:block;margin:0;padding:0;border-bottom:0;height:334px;position:relative;isolation:isolate;background:var(--rc-shade);color:#fff7e6;overflow:hidden}
 .rc .rc-art canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.rc .rc-heading{display:flex;align-items:center;gap:10px;padding:12px clamp(13px,3cqw,26px);height:64px;position:relative;z-index:2}
-.rc .rc-heading>svg{color:var(--rc-glint);stroke:none;width:24px;height:24px}
-.rc .rc-heading h3{margin:0;color:inherit;font-size:clamp(13px,2.4cqw,16px);letter-spacing:-.3px;font-weight:650}
-.rc .module-gear{width:42px;height:42px;border-radius:50%;padding:0;border:1px solid #ffedc669;display:grid;place-items:center;margin-inline-start:auto;background:color-mix(in srgb,var(--rc-shade) 80%,transparent);flex:none}
-.rc .module-gear svg{height:19px;width:19px}
-.rc .module-gear:hover{background:var(--rc-sky)}
 .rc small{display:block;color:inherit;font:inherit;font-size:13px;font-weight:450}
 .rc .rc-kicker{display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.16em;font-size:12px;line-height:1.3;font-weight:650;color:var(--rc-glint)}
 .rc .rc-center{display:grid;justify-items:center;align-content:center;position:absolute;inset:18px 0 0;text-align:center;pointer-events:none}
 .rc .rc-center .rc-kicker:before,.rc .rc-center .rc-kicker:after{content:"";width:31px;height:1px;background:linear-gradient(to right,transparent,var(--rc-glint))}
 .rc .rc-center .rc-kicker:after{transform:rotate(180deg)}
-.rc .rc-center h2{color:inherit;letter-spacing:-.035em;font:italic clamp(28px,6.6cqw,51px)/1.3 Georgia,serif;margin:4px 0 10px}
+.rc .rc-center h2{color:inherit;letter-spacing:-.035em;font:italic clamp(25px,6.1cqw,49px)/1.3 Georgia,serif;margin:4px 0 10px}
 .rc .rc-clock{display:flex;align-items:center;gap:12px;min-height:42px;max-width:92%;background:color-mix(in srgb,var(--rc-shade) 68%,transparent);border:1px solid color-mix(in srgb,var(--rc-glint) 36%,transparent);border-radius:40px;padding:6px 19px}
 .rc .rc-clock time{font-weight:550;letter-spacing:.025em;font-size:21px;color:var(--rc-glint)}
 .rc .rc-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:88px;align-items:center}
@@ -222,8 +218,7 @@ export class RamadanNight {
 .rc .rc-toggle[aria-checked=false] .rc-switch{background:var(--nh-scene-tone,#695b4a)}
 .rc .rc-toggle[aria-checked=false] .rc-switch:after{transform:translateX(0)}
 @container(max-width:520px){
- :host .module-card.rc>.module-head.rc-art{height:402px}
- :host .module-card.rc>.module-head[data-art]+.rc-art{height:338px}
+ :host .module-card.rc>.module-head+.rc-art{height:338px}
  .rc .rc-kicker{font-size:10px;letter-spacing:.13em}
  .rc .rc-times>div{gap:7px}
  .rc .rc-times svg{width:22px;height:22px}
@@ -236,8 +231,6 @@ export class RamadanNight {
 @container(max-width:395px){
  .rc .rc-toggle>svg,.rc .rc-times svg{display:none}
  .rc .module-gear{width:38px;height:38px}
- .rc .rc-heading{gap:7px}
- .rc .rc-heading h3{font-size:13px}
 }
 .rc.rc-basic{
  --rc-rule:var(--nh-card-line);--rc-soft:var(--nh-card-muted);--rc-glint:var(--nh-card-accent-ink);
@@ -257,9 +250,8 @@ export class RamadanNight {
 .rc-basic .rc-toggle[aria-checked=false] .rc-switch{background:var(--rc-soft)}
 `;
 
- static gear='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 .6-1h2.8l1 2.4 2 .8 2.3-1 2 2-1 2.4.9 2 2.3 1v2.7l-2.4 1-.8 2.1 1 2.3-2 2-2.4-1-2 .9-1 2.3h-2.8l-1-2.4-2-.8-2.3 1-2-2 1-2.3-.9-2.2-2.2-.9v-2.8l2.4-1 .8-2-1-2.3 2-2 2.4 1 2-.9Z" transform="translate(1 0) scale(.91)"/><circle cx="12" cy="12" r="3.7"/></svg>';
 
- static markup({day,year,start,active,canEdit,timing,gear,t,banner,classic}){
+ static markup({day,year,start,active,canEdit,timing,t,classic}){
   const center=day?`
     <div class="rc-kicker" data-ramadan-day="${day}">${day} ${t('Ramadan')} ${year}</div>
     <h2>${t('Ramadan Mubarak')}</h2>
@@ -273,11 +265,10 @@ export class RamadanNight {
     <div><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 23h28M7 27h18M9 19a7 7 0 0 1 14 0M4 13l2 2m20 0 2-2M2 19h3m22 0h3M16 2v8m-4-4 4 4 4-4"/></svg>
       <span><small>${t('Iftar / Maghrib').replace(' / ',' · ')}</small><time dir="ltr" data-live="iftar"></time></span></div>
    </div>`:'';
-  const heading=classic?center:`${banner?'<div class="rc-art">':'<header class="module-head rc-art" data-banner="2">'}
+  const heading=classic?center:`<div class="rc-art">
     <canvas aria-hidden="true"></canvas>
-    ${banner?'':`<div class="rc-heading"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M22 3a13.6 13.6 0 1 0 7 19A12 12 0 0 1 22 3Z"/><path fill="currentColor" d="m23 7 1.4 4.6L29 13l-4.6 1.4L23 19l-1.4-4.6L17 13l4.6-1.4Z"/></svg><h3>${t('Ramadan Command Center')}</h3>${gear}</div>`}
     <div class="rc-center">${center}</div>
-   ${banner?'</div>':'</header>'}`;
+   </div>`;
   return `${heading}${times}
    <footer>
     <button class="rc-toggle" type="button" role="switch" aria-checked="${active}" ${canEdit?'':'disabled'}
@@ -292,7 +283,7 @@ export class RamadanNight {
  static preview(sample,value,host,blend,t){
   const classic=value==='classic',root=document.createElement('div');
   root.className=classic?'rc rc-basic':'card module-card rc';
-  root.innerHTML=this.markup({day:12,year:1448,classic,t,gear:'',active:true,canEdit:false,timing:t('45 min vóór Fajr')});
+  root.innerHTML=(classic?'':host.moduleHeader(2))+this.markup({day:12,year:1448,classic,t,active:true,canEdit:false,timing:t('45 min vóór Fajr')});
   const times={'iftar-count':'01:42:18','iftar-label':t('Iftar over'),fajr:'06:12',iftar:'18:02','ramadan-alarm':'05:27'};
   for(const field of root.querySelectorAll('[data-live]')){
    field.textContent=times[field.dataset.live];
@@ -332,7 +323,7 @@ export class RamadanNight {
   const raw=value('primary')||'#25345b';
   const brightest=Math.max(...raw.slice(1).match(/../g).map(channel=>parseInt(channel,16)));
   const primary=brightest>155?blend('#000000',raw,155/brightest):raw;
-  const key=[host.clockStyle,primary,accent,scheme].join('/');
+  const key=[host.clockStyle,primary,accent,scheme,host.dataset.nhColors].join('/');
   if(key===this.themeKey)return;
   this.themeKey=key;
   // Preserve the original night sky in Ramadan Nights. Constrain custom
@@ -351,6 +342,16 @@ export class RamadanNight {
    near:tint('#161d3c'),dome:tint('#141c37'),bank:tint('#162040'),
    ripple:tint('#54456b',.36),water:tint('#262c51',.57)
   };
+  if(!original&&host.dataset.nhColors==='theme'){
+   // Keep the skyline, reflections and horizon on the same ramp as the other cards.
+   Object.assign(colors,{
+    top:base,shade:value('scene-shade'),veil:value('scene-dusk'),
+    haze:value('scene-ridge'),dusk:blend(value('scene-haze'),colors.gold,.35),
+    city:blend(sky,value('scene-ridge'),.75),far:blend(sky,value('scene-ridge'),.38),
+    near:value('scene-shade'),dome:base,bank:blend(sky,base,.62),
+    ripple:value('scene-ridge'),water:blend(sky,base,.45)
+   });
+  }
   const vars={shade:colors.shade,sky:colors.sky,glint:colors.gold,
    start:original?'#ffe5a7':value('scene-glow'),end:original?'#e9b969':value('scene-accent'),'toggle-text':original?'#17213a':value('scene-on-accent')};
   for(const [name,value] of Object.entries(vars))this.root.style.setProperty('--rc-'+name,value);

@@ -13,32 +13,67 @@ const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 const blend=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
 const color=(a,alpha=1)=>'rgba('+a.map(Math.round).join(',')+','+clamp(alpha)+')';
 const parse=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
-const white=[255,255,255],navy=[10,20,45],gold=[255,212,132];
+const white=[255,255,255],gold=[255,212,132];
 // All sky stops are fractions of the actual day or night. Sunrise = 0, sunset = 1.
-function painter(canvas){
+function painter(canvas,host){
  const ctx=canvas.getContext('2d');
- let width,height,scale,base,tint,gild,frames,lastPalette;
+ let width,height,scale,base,deep,paper,gild,frames,lastPalette;
+ // Limit brightness independently of hue, including black/white custom themes.
+ const tone=(rgb,target)=>{
+  const y=rgb[0]*.213+rgb[1]*.715+rgb[2]*.072;
+  return y>target?blend(rgb,[0,0,0],1-target/y):blend(rgb,white,(target-y)/(255-y));
+ };
  function setColors(primary,accent){
-  const key=primary+accent;
+  const original=host?.dataset.nhColors==='original';
+  const key=primary+accent+original;
   if(lastPalette===key)return;
   lastPalette=key;
-  base=blend(parse(primary),navy,.1);
-  tint=blend([91,159,209],base,.32);
+  const pigment=parse(primary);
   gild=parse(accent);
-  const deep=blend(navy,base,.43),mid=blend([38,53,99],base,.43),low=blend([91,107,151],tint,.4);
-  const noon=blend([82,163,223],tint,.37),aqua=blend([162,216,243],tint,.15);
-  const dusk=blend([255,177,106],gild,.2);
+  if(original){
+   // Original blue twilight, preserved for profiles that prefer each scene's own colours.
+   deep=[10,20,45];
+   paper=[252,251,255];
+   base=blend(pigment,deep,.1);
+   const tint=blend([91,159,209],base,.32);
+   const night=blend(deep,base,.43),mid=blend([38,53,99],base,.43),low=blend([91,107,151],tint,.4);
+   const noon=blend([82,163,223],tint,.37),aqua=blend([162,216,243],tint,.15);
+   const dusk=blend([255,177,106],gild,.2);
+   frames=[
+    [-.51,night,mid,low],[-.18,night,mid,low],
+    [-.116,blend(night,[48,56,110],.67),blend(mid,[120,108,159],.61),[234,156,147]],
+    [-.043,blend(mid,[86,105,159],.6),[214,158,168],[255,205,149]],
+    [0,blend(tint,[112,151,202],.7),[248,188,140],[255,227,163]],
+    [.164,blend(noon,[133,187,218],.6),[192,226,240],[255,235,191]],
+    [.5,noon,aqua,[246,246,214]],[.74,blend(noon,tint,.3),[190,216,226],[255,231,173]],
+    [.932,blend(tint,[139,110,156],.6),[240,158,124],[255,211,121]],
+    [1,blend(mid,[123,86,142],.58),[193,103,116],dusk],
+    [1.055,blend(mid,[56,47,105],.59),blend([102,84,143],base,.2),[229,126,112]],
+    [1.11,night,mid,blend([125,107,152],tint,.27)],[1.24,night,mid,low],[1.51,night,mid,low]
+   ];
+   return;
+  }
+  base=tone(pigment,63);
+  const sand=blend(pigment,gild,.57);
+  paper=tone(sand,246);
+  deep=tone(blend(pigment,[34,30,39],.54),32);
+  const mid=tone(blend(pigment,[69,66,79],.43),57);
+  const low=tone(blend(sand,mid,.28),112);
+  const dawn=tone(blend(gild,[233,150,114],.46),172);
+  const dusk=tone(blend(gild,[252,166,88],.54),192);
+  const noon=tone(pigment,154),haze=tone(sand,213),light=tone(gild,237);
+  const violet=blend(mid,[97,69,106],.23);
   frames=[
    [-.51,deep,mid,low],[-.18,deep,mid,low],
-   [-.116,blend(deep,[48,56,110],.67),blend(mid,[120,108,159],.61),[234,156,147]],
-   [-.043,blend(mid,[86,105,159],.6),[214,158,168],[255,205,149]],
-   [0,blend(tint,[112,151,202],.7),[248,188,140],[255,227,163]],
-   [.164,blend(noon,[133,187,218],.6),[192,226,240],[255,235,191]],
-   [.5,noon,aqua,[246,246,214]],[.74,blend(noon,tint,.3),[190,216,226],[255,231,173]],
-   [.932,blend(tint,[139,110,156],.6),[240,158,124],[255,211,121]],
-   [1,blend(mid,[123,86,142],.58),[193,103,116],dusk],
-   [1.055,blend(mid,[56,47,105],.59),blend([102,84,143],base,.2),[229,126,112]],
-   [1.11,deep,mid,blend([125,107,152],tint,.27)],[1.24,deep,mid,low],[1.51,deep,mid,low]
+   [-.116,mid,blend(low,violet,.33),dawn],
+   [-.043,low,blend(dawn,haze,.43),light],
+   [0,blend(noon,low,.38),blend(haze,dusk,.52),light],
+   [.164,blend(noon,haze,.28),haze,light],
+   [.5,noon,haze,paper],[.74,blend(noon,low,.11),haze,light],
+   [.932,blend(low,noon,.27),blend(dawn,haze,.44),light],
+   [1,blend(violet,low,.58),blend(dawn,low,.34),dusk],
+   [1.055,violet,blend(violet,low,.52),blend(dawn,low,.58)],
+   [1.11,deep,mid,low],[1.24,deep,mid,low],[1.51,deep,mid,low]
   ];
  }
  function skyColors(m){
@@ -103,7 +138,7 @@ function painter(canvas){
  }
  function landscape(m,light,top,haze,sea){
   const w=width,h=height,sc=Math.min(w/670,h/238);
-  const back=blend(top,base,.44),far=blend(back,haze,.28),middle=blend(back,base,.64),front=blend(blend(navy,base,.5),base,light*.56);
+  const back=blend(top,base,.44),far=blend(back,haze,.28),middle=blend(back,base,.64),front=blend(deep,base,.1+light*.56);
   const ridge=(y,amp,phase,paint)=>{
    ctx.beginPath();ctx.moveTo(0,h);
    for(let i=0;i<=120;i++){
@@ -205,12 +240,12 @@ function painter(canvas){
   }
   const morning=ease((sky+.102)/.073)*ease((1.065-sky)/.08);
   const bright=morning>.50;
-  const ink=bright?'#142239':'#fcfbff';
-  const timeInk=bright?color(blend([12,25,43],base,.12)):color(blend([255,234,167],gild,.12));
+  const ink=color(bright?deep:paper);
+  const timeInk=bright?color(blend(deep,base,.26)):color(blend([255,234,167],gild,.12));
   // Keep the text readable even as the gradient crosses midtones at dawn and dusk.
   const twilight=1-Math.abs(2*morning-1);
   const veil=ctx.createRadialGradient(w*.5,h*.51,0,w*.5,h*.51,Math.min(w*.6,h*1.08));
-  const hue=bright?[247,248,244]:navy;
+  const hue=bright?paper:deep;
   const opacity=bright ? .4+.16*twilight : .6+.16*twilight;
   veil.addColorStop(0,color(hue,opacity));
   veil.addColorStop(.4,color(hue,opacity*(.56+.31*twilight)));
@@ -452,7 +487,7 @@ export class PrayerSky {
   view.querySelector('.pj-caption').textContent=tr('Volgend gebed',panel.locale);
   view.querySelector('.pj-main strong').textContent=tr(labels.maghrib,panel.locale);
   view.querySelector('.pj-main time').textContent=times.maghrib;
-  const draw=painter(view.querySelector('canvas'));
+  const draw=painter(view.querySelector('canvas'),panel);
   const paint=()=>draw({day:true,position:.74,sky:.955},
    panel.style.getPropertyValue('--nh-primary'),panel.style.getPropertyValue('--nh-accent'),0);
   const resize=new ResizeObserver(paint);
@@ -471,7 +506,7 @@ export class PrayerSky {
   this.clock=this.view.querySelector('.pj-clock');
   this.service=this.view.querySelector('.pj-service');
   this.service.querySelector('span').textContent=this.translate('Jumu’ah');
-  this.draw=painter(this.canvas);
+  this.draw=painter(this.canvas,panel);
   this.buttons=[...root.querySelectorAll('[data-sky-prayer]')];
   this.reset=root.querySelector('.pj-reset');
   this.reset.title=this.translate('Terug naar nu');

@@ -176,6 +176,7 @@ export class PrayerClock {
    <div data-clock-delay ${this.enabled?'':'hidden'}>
     ${panel.select('clock_delay','Wachttijd in minuten',IDLE_MINUTES.map(value=>({id:String(value),name:String(value)})),String(this.delay),null)}
    </div>
+   ${panel.enabled(17)?panel.wallSleepControl():''}
    <p class="muted">De laatste 60 seconden vóór elk gebed verschijnt de klok altijd. Tik om terug te gaan.</p>
    ${panel.button('Aftelklok bekijken','clock_preview','','small')}
   </section>`;

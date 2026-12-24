@@ -424,7 +424,7 @@ function star(id){
 }
 function header(s,tag){
  const active=s.mode==='saved';
- return `<div class="top"><div class="badge">${icon('book',23)}</div><div class="brand"><h2>${t('Hadithbibliotheek')}</h2><p class="tag">${tag||total(s)+' · '+t('7 hoofdcategorieën')}</p></div>${btn('saved',icon('star',18)+'<span class="wide">'+t('Favorieten')+'</span>'+(host.saved.length||''),'mark '+(active?'selected lit':''),nameAttr(t('Favorieten'))+' aria-pressed="'+active+'"')}<slot name="gear"></slot></div>`
+ return `<div class="top" part="module-header"><div class="badge">${icon('book',23)}</div><div class="brand"><h2>${t('Hadithbibliotheek')}</h2><p class="tag">${tag||total(s)+' · '+t('7 hoofdcategorieën')}</p></div>${btn('saved',icon('star',18)+'<span class="wide">'+t('Favorieten')+'</span>'+(host.saved.length||''),'mark '+(active?'selected lit':''),nameAttr(t('Favorieten'))+' aria-pressed="'+active+'"')}<slot name="gear"></slot></div>`
 }
 const total=s=>fmtCount(0,s)+' '+t('hadieth');
 function search(s){

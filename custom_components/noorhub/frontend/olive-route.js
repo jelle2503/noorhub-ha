@@ -205,6 +205,15 @@ const styles=`
  background:var(--fir);color:var(--ice);box-shadow:0 6px 12px color-mix(in srgb,var(--deep) 13%,transparent);
  isolation:isolate;font:400 14px/1.35 "Segoe UI",Arial,sans-serif;letter-spacing:normal;text-align:start
 }
+:host([data-nh-decoration=hijaz]) .jo-route{
+ --deep:var(--nh-scene-shade);--pen:var(--nh-scene-shadow);
+ --fir:var(--nh-scene-bg);--gold:var(--nh-scene-accent)
+}
+:host([data-nh-colors=theme]) .jo-route{
+ --deep:var(--nh-scene-shade);--fir:var(--nh-scene-bg);--palm:var(--nh-scene-tone);
+ --tile:var(--nh-scene-ridge);--haze:var(--nh-scene-haze);--gold:var(--nh-scene-accent);
+ --sun:var(--nh-scene-glow);--pen:var(--nh-scene-shadow);--dust:var(--nh-scene-ridge);
+}
 .jo-route *{box-sizing:border-box;min-width:0}
 .jo-route button{font:inherit;letter-spacing:normal;text-align:inherit;background:transparent;cursor:pointer;color:inherit;border:none;margin:0;padding:0}
 .jo-route svg{display:block;flex-shrink:0}
@@ -229,6 +238,7 @@ const styles=`
 /* JS flight and CSS scenery both follow the panel's effective motion mode. */
 :host([data-nh-motion=off]) .jo-route *::after{animation:none!important;transition:none!important}
 
+.jo-route .jo-date-label,.jo-route .jo-narrator{text-shadow:0 1px 5px var(--deep)}
 .jo-date-label{position:absolute;top:6%;left:var(--pad);color:var(--sun)}
 .jo-route .jo-way{position:absolute;transform:translate(-50%,50%);width:32%;display:flex;flex-direction:column;align-items:center;justify-content:end;transition:transform .35s}
 .jo-route .jo-stop0{left:71.8%;bottom:61.1%}

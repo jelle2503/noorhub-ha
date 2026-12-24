@@ -28,6 +28,7 @@ class ReaderInbox extends HTMLElement {
     this.mailbox.updateMailbox();
     this.mailbox.refreshMailbox();
     opener.onclick = () => {
+      this.refreshReleaseInfo();
       const dialog = document.createElement('noorhub-feedback');
       this.shadowRoot.append(dialog);
       dialog.open({opener,inbox:true,version:this.data?.version||this.version,locale,translateLabel,modules:['Lezen'],mailbox:this.mailbox,
@@ -35,7 +36,7 @@ class ReaderInbox extends HTMLElement {
     };
   }
   async refreshReleaseInfo() {
-    if (this.refreshing) return;
+    if (this.refreshing) { this.refreshAgain = true; return; }
     const inbox = this.mailbox;
     this.refreshing = true;
     try {
@@ -44,7 +45,13 @@ class ReaderInbox extends HTMLElement {
       this.data = data;
       inbox.updateMailbox();
     } catch { /* The personal inbox stays available when release info is unavailable. */ }
-    finally { this.refreshing = false; }
+    finally {
+      this.refreshing = false;
+      if (this.refreshAgain && !this.mailbox?.closed) {
+        this.refreshAgain = false;
+        this.refreshReleaseInfo();
+      }
+    }
   }
   disconnectedCallback() {
     this.mailbox?.stop();

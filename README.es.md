@@ -1,12 +1,15 @@
 # NoorHub · Español
 
-## Novedades de 1.0.2
+## Novedades de 1.0.3
 
-- **Instalación** — Haz una copia de seguridad de Home Assistant y reinícialo tras actualizar. En instalaciones antiguas, revisa si los paneles y automatizaciones aún usan sensores retirados o la antigua entidad de actualización de NoorHub Core.
-- **Wall Display 2.0** — Elige uno de cinco diseños y mueve los widgets o cambia su tamaño. Hijaz Sands, Madinah Serenity, Makkah Gold y Ramadan Nights tienen escenas de día y de noche. Configura por separado el arco de oración y el cielo dinámico.
-- **Perfiles** — Elige entre 39 estados o comparte tu actividad automáticamente. Compartir es opcional. Usa el código inicial para crear un PIN personal para el área privada y el tiempo de televisión. La noche de cine requiere el PIN del administrador.
-- **Audio y oración** — Consulta quién escucha y dónde, prueba un altavoz y ajusta su volumen. Cada 15 minutos completos de escucha suman un cuarto de punto. Prayer Journey muestra la hora y, los viernes, la oración del viernes.
-- **Cuestionario familiar con 2500 preguntas en nueve idiomas** — Elige el idioma en cada dispositivo. NoorHub Kids ofrece 155 lecciones y diez pruebas finales. Las traducciones y las lecciones están pendientes de revisión independiente.
+- **Actualizaciones** — Haz una copia de seguridad y reinicia Home Assistant tras la instalación. Si activas las versiones beta, NoorHub busca actualizaciones cada 30 minutos, incluso con el panel cerrado. Aparecen en el buzón. El administrador confirma por separado la instalación y el reinicio.
+- **Wall Display 2.0** — Tu diseño actual se muestra como widgets. Elige entre 14 widgets adicionales o usa la pantalla mural como salvapantallas. El audio sigue sonando. Toca la pantalla para volver.
+- **Apariencia** — Elige encabezados claros u oscuros para cada perfil, sigue el tema o cambia automáticamente o según el sol. Previsualiza los colores y los nuevos fondos en Apariencia.
+- **Configuración y perfiles** — El asistente recuerda el paso mientras conectas el calendario obligatorio de MAWAQIT. Elige un perfil fijo en tu dispositivo para ver tu resumen diario. El administrador principal puede usar su PIN de gestión para las funciones privadas y su tiempo de televisión.
+- **Audio** — Quran Studio continúa con la siguiente sura del mismo recitador. Live Quran Radio y NoorHub Live siguen sonando al cambiar de página. Nombra los altavoces por habitación y controla la radio desde tu perfil.
+- **Adhan** — Se incluyen dos grabaciones de Ezzedine Amarna, una para el Fajr y otra para las demás oraciones. Se conservan tus listas de reproducción.
+- **Familia** — Todos ven el tiempo de televisión restante y la noche de cine. Solo se descuenta el tiempo de quien mira. Un familiar designado puede gestionar los altavoces del despertador y el acceso a los módulos. Solo el propietario gestiona los pagos.
+- **Suscripciones** — Abre Suscripción en NoorHub tras la configuración. Un código válido del 50 % solo se aplica al primer año de una suscripción anual Plus o Family y no se puede combinar con el mes de prueba.
 
 ## Instalación
 
@@ -14,7 +17,7 @@ Como administrador, haz primero una copia de seguridad. Instala NoorHub desde Ma
 
 ### ¿Cómo actualizo NoorHub?
 
-Las actualizaciones disponibles aparecen en tu bandeja de entrada personal. Primero haz una copia de seguridad. Como administrador, desbloquea la gestión en NoorHub e instala la actualización desde Mensajes o Ajustes. Confirma por separado el reinicio de Home Assistant.
+Haz una copia de seguridad y reinicia Home Assistant tras la instalación. Si activas las versiones beta, NoorHub busca actualizaciones cada 30 minutos, incluso con el panel cerrado. Aparecen en el buzón. El administrador confirma por separado la instalación y el reinicio.
 
 ## Suscripciones
 
@@ -52,7 +55,7 @@ NoorHub activa tu licencia automáticamente al confirmarse el pago, también en 
 
 - **Prayer Journey** — Horarios, iqama, cuenta atrás y adhan. Favoritos distintos para el Fajr y las demás oraciones.
 - **Radio del Corán en directo** — Escucha tres emisoras en directo y consulta las recitaciones actuales y las próximas.
-- **Quran Studio** — Recitación del Corán con selección de recitador y altavoz.
+- **Quran Studio** — Quran Studio continúa con la siguiente sura del mismo recitador.
 - **Daily Hadith** — Lee el hadiz diario con una explicación y una referencia a la fuente.
 - **Calendario islámico** — Fecha de la Hégira de MAWAQIT e indicaciones del calendario; las fechas futuras pueden variar según la fuente y la región.
 - **Tasbih & Dhikr** — Contador local con meta personal e historial opcional.
@@ -60,9 +63,9 @@ NoorHub activa tu licencia automáticamente al confirmarse el pago, también en 
 - **Dua Library** — Busca entre 245 súplicas, consulta las fuentes y guarda tus favoritas.
 - **Jumu'ah Experience** — Consulta la hora de la oración del viernes y abre Al-Kahf. Con Plus o Family puedes programar la recitación automática.
 - **Zakat Center** — Cálculo orientativo basado en tu propio nisab; no constituye un asesoramiento completo sobre zakat.
-- **Wall Display** — Vista tranquila en tablet con reloj y horarios de oración.
+- **Wall Display 2.0** — Tu diseño actual se muestra como widgets. Elige entre 14 widgets adicionales o usa la pantalla mural como salvapantallas. El audio sigue sonando. Toca la pantalla para volver.
 - **Ayah of the Day** — Tarjeta de versículo del Corán con traducción y recitación.
-- **Control Center** — Gestiona los módulos y ajustes. Tras desbloquear la gestión, los administradores pueden instalar actualizaciones desde Mensajes o Ajustes.
+- **Control Center** — Haz una copia de seguridad y reinicia Home Assistant tras la instalación. Si activas las versiones beta, NoorHub busca actualizaciones cada 30 minutos, incluso con el panel cerrado. Aparecen en el buzón. El administrador confirma por separado la instalación y el reinicio.
 - **Biblioteca de hadices** — Busca por tema, consulta las fuentes y guarda tus favoritos.
 - **Sadaqah** — Enlaces oficiales y QR de donaciones de IHH Países Bajos en Basic; no se realizan donaciones dentro de NoorHub.
 

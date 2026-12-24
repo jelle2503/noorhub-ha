@@ -63,22 +63,82 @@ function strip(button='',overlay='',attribute=''){
     `<i aria-hidden="true" style="--h:${h}px;--period:${850+i*137%730}ms;--delay:-${i*379%1130}ms;--filled:clamp(0%,calc(var(--at,0%) * ${levels.length} - ${100*i}%),100%)"></i>`).join('')}${overlay}</div></div>`;
 }
 
-// Tap a copy of the playing element only. The native output, volume, background
-// playback and device routing never depend on Web Audio or microphone access.
+// The native output, volume, background playback and device routing never
+// depend on Web Audio. No microphone or second audible player is involved.
 let context;
 const meters=new WeakMap();
 // Chromium can leave the next capture silent if a track is explicitly stopped
 // on seek. Reuse the element's own stream until it ends or the source changes.
 const taps=new WeakMap();
-function meter(root,audio,active){
+// On remote speakers and cross-origin media, analyse a small window from
+// the same recording. The buffer source only feeds the analyser, never speakers.
+function sampleTap(analyser,clock){
+  let node,origin,pending=false,retry=0,stopped=false;
+  let buffers=[];
+  function stop(){
+    node?.stop();node?.disconnect();node=null;
+  }
+  async function load(at){
+    pending=true;
+    try{
+      const part=await clock.read(at);
+      if(stopped)return;
+      if(!part?.audio||!Number.isFinite(part.start))throw Error();
+      const bytes=Uint8Array.from(atob(part.audio),ch=>ch.charCodeAt(0));
+      const data=await context.decodeAudioData(bytes.buffer);
+      if(stopped)return;
+      const end=part.start+data.duration;
+      if(end<=at+.1)throw Error();
+      buffers.push({data,start:part.start,end});
+      if(buffers.length>2)buffers.shift();
+    }catch{retry=performance.now()+15000;}
+    finally{pending=false;}
+  }
+  return {
+    sync(){
+      const at=clock.position();
+      const part=buffers.find(p=>p.start<=at&&at<p.end);
+      if(!part||node&&Math.abs(context.currentTime-origin-at)>.18)stop();
+      if(part&&!node){
+        node=context.createBufferSource();
+        node.buffer=part.data;
+        node.connect(analyser);
+        origin=context.currentTime-at;
+        node.start(0,at-part.start);
+        node.onended=event=>{if(node===event.target)node=null;};
+      }
+      if(!pending&&performance.now()>=retry){
+        if(!part)load(at);
+        else if(part.end-at<1.6&&!buffers.some(b=>b.start<=part.end&&b.end>part.end))load(part.end);
+      }
+      return !!node;
+    },
+    disconnect(){stopped=true;stop();buffers=[];}
+  };
+}
+
+function meter(root,audio,active,sample){
   if(!root)return;
   const previous=meters.get(root);
-  if(previous&&previous.audio===audio&&previous.active===active)return;
+  if(previous&&previous.audio===audio&&previous.active===active&&previous.key===sample?.key){
+    previous.update(sample);
+    return;
+  }
   previous?.dispose();
   if(!audio&&!active)return;
   const abort=new AbortController();
   const bars=Array.from(root.querySelectorAll('.signal i'));
   let frame=0,source,analyser,stream,stamp=0;
+  let anchor=performance.now(),at=sample?.at??0;
+  const clock={
+    read:point=>sample.read(point),
+    position:()=>audio?audio.currentTime:at+(performance.now()-anchor)/1000
+  };
+  function update(next){
+    if(!next||audio||!Number.isFinite(next.at)||next.at===sample?.at)return;
+    sample=next;
+    at=next.at;anchor=performance.now();
+  }
   function reset(){
     cancelAnimationFrame(frame);frame=0;
     source?.disconnect();source=null;
@@ -88,31 +148,33 @@ function meter(root,audio,active){
     delete root.dataset.meter;
   }
   function dispose(){reset();abort.abort();meters.delete(root);}
-  meters.set(root,{audio,active,dispose});
+  meters.set(root,{audio,active,dispose,key:sample?.key,update});
   function start(){
     reset();
     if(!root.isConnected){dispose();return;}
     if(!active||audio&&(audio.paused||audio.ended||audio.seeking))return;
-    // A gentle motion indicator for remote speakers, opaque streams or unsupported browsers.
-    root.dataset.meter='pulse';
-    if(!audio||!audio.captureStream||!window.AudioContext||audio.readyState<2||
+    if(!sample)root.dataset.meter='pulse';
+    if(!window.AudioContext||audio&&audio.readyState<2||
        window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     try{
-      const url=new URL(audio.currentSrc||audio.src,location.href);
-      if(!['blob:','data:'].includes(url.protocol)&&url.origin!==location.origin&&!audio.crossOrigin)return;
+      const url=audio&&new URL(audio.currentSrc||audio.src,location.href);
+      const readable=audio?.captureStream&&(['blob:','data:'].includes(url.protocol)||url.origin===location.origin||audio.crossOrigin);
+      if(!readable&&!sample)return;
       if(getComputedStyle(root).getPropertyValue('--nh-card-animation').trim()==='none')return;
-      stream=taps.get(audio);
-      if(!stream?.active){
-        stream=audio.captureStream();
-        if(!stream.getAudioTracks().length)throw Error('No track');
-        taps.set(audio,stream);
-      }
       context??=new AudioContext();
       if(context.state==='suspended')context.resume().catch(()=>{});
-      source=context.createMediaStreamSource(stream);
       analyser=context.createAnalyser();
       analyser.fftSize=2048;analyser.smoothingTimeConstant=.66;
-      source.connect(analyser);
+      if(readable){
+        stream=taps.get(audio);
+        if(!stream?.active){
+          stream=audio.captureStream();
+          if(!stream.getAudioTracks().length)throw Error('No track');
+          taps.set(audio,stream);
+        }
+        source=context.createMediaStreamSource(stream);
+        source.connect(analyser);
+      }else source=sampleTap(analyser,clock);
       const data=new Uint8Array(analyser.frequencyBinCount);
       const edges=Array.from({length:bars.length+1},(_,i)=>Math.min(data.length,
         Math.round((70*Math.pow(125,i/bars.length))*analyser.fftSize/context.sampleRate)));
@@ -126,7 +188,11 @@ function meter(root,audio,active){
         if(style.getPropertyValue('--nh-card-animation').trim()==='none'||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           reset();return;
         }
-        if(context.state!=='running'||style.getPropertyValue('--nh-fx-state').trim()==='paused'||!root.getClientRects().length)return;
+        if(document.hidden||context.state!=='running'||style.getPropertyValue('--nh-fx-state').trim()==='paused'||!root.getClientRects().length)return;
+        if(source.sync&&!source.sync()){
+          if(root.dataset.meter==='spectrum')for(const b of bars)b.style.height='5px';
+          return;
+        }
         analyser.getByteFrequencyData(data);
         if(root.dataset.meter!=='spectrum')root.dataset.meter='spectrum';
         const amp=style.getPropertyValue('--nh-fx-pace').trim()==='1.8'?23:37;
@@ -139,7 +205,7 @@ function meter(root,audio,active){
         }
       };
       frame=requestAnimationFrame(draw);
-    }catch{reset();root.dataset.meter='pulse';}
+    }catch{reset();if(!sample)root.dataset.meter='pulse';}
   }
   if(audio?.addEventListener){
     for(const ev of ['pause','ended','waiting','seeking','emptied','error'])audio.addEventListener(ev,reset,{signal:abort.signal});
@@ -266,7 +332,7 @@ export class RecitationPlayer {
     const percent=total>0&&Number.isFinite(seconds)?Math.min(100,Math.max(0,100*seconds/total)):0;
     this.root.style.setProperty('--at',percent.toFixed(2)+'%');
   }
-  studio(paused,sameTrack,elapsed,duration){
+  studio(paused,sameTrack,elapsed,duration,sample,buffering=false){
     const {play,pause,seek}=this.ui;
     const before=play.getRootNode().activeElement;
     play.hidden=!pause.hidden&&sameTrack;
@@ -276,7 +342,7 @@ export class RecitationPlayer {
     }
     this.progress(seek.hidden?elapsed:+seek.value,duration);
     const local=this.ui.speaker.value==='local';
-    meter(this.strip,local?this.ui.audio:null,sameTrack&&!paused&&(!local||!this.ui.audio.paused));
+    meter(this.strip,local?this.ui.audio:null,sameTrack&&!paused&&!buffering&&(!local||!this.ui.audio.paused),sample);
   }
   practice(audio){
     this.audio=audio;

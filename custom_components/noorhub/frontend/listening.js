@@ -34,6 +34,11 @@ export class Listening {
  .nh-audio-face{position:relative;display:inline-flex;flex:none;border-radius:50%}
  .nh-audio-face+.nh-audio-face{margin-inline-start:-10px}
  .nh-audio-face:has(.nh-gold-plus){z-index:2}
+ .nh-listening .nh-audio-status{position:absolute;inset-inline-start:25px;bottom:-3px;z-index:3;min-width:24px;min-height:24px;padding:2px;color:var(--nh-card-accent-ink);border-color:currentColor;box-shadow:0 0 0 2px var(--nh-card)}
+ .nh-listening .nh-audio-status svg,.nh-stream-status svg{width:18px;height:18px;pointer-events:none}
+ .nh-listening .nh-stream-status{gap:7px;max-width:100%;font-size:13px;border:0;color:var(--nh-card-accent-ink);text-align:start;background:transparent}
+ @media(max-width:600px){.nh-listening .nh-audio-status{inset-inline-start:21px}}
+ .nh-listening:has(.nh-audio-face+.nh-audio-face) .nh-audio-status{inset-inline-start:-2px}
  .nh-listening .nh-audio-pill{overflow:visible}
  .nh-gold-plus{position:absolute;inset:-1px;display:grid;place-items:center;pointer-events:none;color:var(--nh-listen-gold,#f8cc6f);isolation:isolate}
  .nh-gold-plus svg{grid-area:1/1;width:22px;height:22px;filter:drop-shadow(0 1px 2px #33240488) drop-shadow(0 0 4px #f6be4866);animation:nh-plus-flight 1.7s ease-out both}
@@ -135,7 +140,10 @@ export class Listening {
    items.push({local:id,route,...extra,own:true,avatar:f.avatars?.[f.active]??0,name:f.members[f.active],
     volume:a.volume,state:a.paused?'paused':'playing',features:1|4096|16384});
   };
-  if(p.radio.playing&&!p.radio.adhanStation)add(p.radio.audio,'radio',{station:p.radio.playing,title:p.radio.current(p.radio.playing).track?.title});
+  if(p.radio.playing&&!p.radio.adhanStation){
+   const {track}=p.radio.current(p.radio.playing);
+   add(p.radio.audio,'radio',{station:p.radio.playing,title:[track?.title,track?.voice].filter(Boolean).join(' · ')});
+  }
   for(const [id,card] of p.cards){
    const audio=card.ui?.audio;
    const match=audio?.src?.match(/(?:\/|-)(\d{3})(?:-|(?:\d{3})?\.mp3$)/);
@@ -257,14 +265,18 @@ export class Listening {
   }
   const speakers=new Map((p.data.catalog?.speakers||[]).map(s=>[s.id,s.name||s.id]));
   const rows=[...(p.data.listening||[]).filter(r=>!r.speaker||speakers.has(r.speaker)),...local];
-  const stamp=JSON.stringify([f.active,p.locale,rows,rows.map(r=>speakers.get(r.speaker))]);
+  const status=p.profilesUI.statusCode(f.active);
+  const stamp=JSON.stringify([f.active,p.locale,status,rows,rows.map(r=>speakers.get(r.speaker))]);
   if(this.dragging)return;
   if(this.stamp===stamp){this.updatePlus();return;}
   this.stamp=stamp;this.rows=rows;
   if(!rows.length){this.close();this.playingKeys=null;this.stopPlus();el.replaceChildren();el.hidden=true;return;}
   el.hidden=false;
   const h=this.esc,faces=new Map();
-  for(const r of rows){
+  // Only identify the current listener by the service's own flag, never by display name.
+  const own=rows.find(r=>r.own);
+  const caption=h(p.profilesUI.statusCaption()),icon=status?p.profilesUI.statusIcon(status):'';
+  for(const r of own?[own,...rows.filter(item=>item!==own)]:rows){
    const key=this.key(r);
    faces.set(key,`<span class="nh-audio-face" data-person="${h(key)}">${p.profilesUI.icon(r.avatar)}</span>`);
   }
@@ -272,8 +284,10 @@ export class Listening {
   const focus=p.shadowRoot.activeElement?.dataset?.focus;
   const scroll=el.querySelector('.nh-streams')?.scrollTop||0;
   el.innerHTML=`<button type="button" class="nh-audio-pill" aria-haspopup="dialog" aria-controls="nh-stream-list" aria-expanded="${!!wasOpen}" aria-label="${title} · ${rows.length}" data-op="open" data-focus="pill"><span class="nh-audio-faces">${[...faces.values()].slice(0,3).join('')}</span>${svg('music')}${rows.length}</button>
+    ${own&&icon?`<button type="button" class="nh-audio-status" data-op="status" data-focus="status" title="${caption}" aria-label="${caption}" aria-haspopup="dialog">${icon}</button>`:''}
     <div class="nh-streams" id="nh-stream-list" role="dialog" aria-label="${title}" ${wasOpen?'':'hidden'}>
     <header>${svg('music')}<strong>${title}</strong><button type="button" data-op="close" data-focus="close" aria-label="${h(this.t('Sluiten'))}">${svg('close')}</button></header>
+    <button class="nh-stream-status" type="button" data-op="status" data-focus="my-status" aria-haspopup="dialog">${icon}${caption}</button>
     ${rows.map((r,i)=>this.row(r,i,speakers)).join('')}</div>`;
   this.updatePlus();
   if(wasOpen){this.position();el.querySelector('.nh-streams').scrollTop=scroll;}
@@ -352,6 +366,7 @@ export class Listening {
   const b=e.target.closest('button');
   if(!b)return;
   const op=b.dataset.op;
+  if(op==='status'){this.close();this.p.profilesUI.show('profile_status');return;}
   if(op==='open')this.plus('tap',e.target.closest('.nh-audio-face'));
   if(op==='open'||op==='close'){if(this.open)this.close(true);else this.show();return;}
   this.run(b,op);

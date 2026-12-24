@@ -46,6 +46,11 @@ def wall_snapshot(hass, runtime):
         display["widgets"] = [w for w in display["widgets"]
                               if w["kind"] not in WALL_MODULES or w["kind"] in kinds]
         kinds.update(w["kind"] for w in display["widgets"])
+        for widget, source in {"daylight":"prayers", "fast_span":"prayers", "prayer_span":"prayers",
+                               "iqama_left":"iqama", "kahf_left":"kahf", "night_left":"night",
+                               "verse_next":"verse_plan", "dhikr_three":"dhikr"}.items():
+            if widget in kinds:
+                kinds.add(source)
         if runtime.active(1) and kinds.intersection({"next", "prayers", "status", "arch", "countdown"}):
             kinds.update(("prayers", "sunrise", "next"))
         if "status" in kinds:
@@ -54,6 +59,13 @@ def wall_snapshot(hass, runtime):
             kinds.add("hijri")
     events = runtime.events if runtime.fresh() else []
     values = {}
+    if "sunrise_left" in kinds:
+        values["next_sunrise"] = (next_event(events, now, ["shuruq"]) or {}).get("start")
+    if "prayer_span" in kinds:
+        prayer_events = [e for e in events if e["name"] in PRAYERS]
+        previous = next((e for e in reversed(prayer_events) if timestamp(e["start"]) <= now), None)
+        if previous:
+            values["previous"] = {"name": previous["name"], "start": previous["start"]}
     if display:
         if display.get("dynamic", "arch" in kinds):
             from .wall_sky import sky_window

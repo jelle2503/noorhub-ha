@@ -1,12 +1,15 @@
 # NoorHub · Français
 
-## Nouveautés de 1.0.2
+## Nouveautés de 1.0.3
 
-- **Installation** — Sauvegardez Home Assistant et redémarrez-le après la mise à jour. Sur les anciennes installations, vérifiez si les tableaux de bord et automatisations utilisent encore des capteurs retirés ou l’ancienne entité de mise à jour de NoorHub Core.
-- **Wall Display 2.0** — Choisissez une des cinq dispositions, déplacez ou redimensionnez les widgets. Hijaz Sands, Madinah Serenity, Makkah Gold et Ramadan Nights proposent chacun une scène de jour et de nuit. Réglez séparément l’arc des prières et le ciel dynamique.
-- **Profils** — Choisissez parmi 39 statuts ou partagez automatiquement votre activité. Le partage reste facultatif. Utilisez le code initial pour définir un code personnel commun à l’espace privé et au temps de télévision. Le mode cinéma exige le code administrateur.
-- **Audio et prière** — Voyez qui écoute et où, testez une enceinte et réglez son volume. Chaque quart d’heure complet rapporte un quart de point. Prayer Journey affiche l’heure et, le vendredi, la prière du vendredi.
-- **Quiz familial de 2 500 questions en neuf langues** — Choisissez la langue sur chaque appareil. NoorHub Kids propose 155 leçons et dix évaluations finales. Les traductions et les cours attendent une vérification indépendante.
+- **Mises à jour** — Faites une sauvegarde et redémarrez Home Assistant après l’installation. Si les versions bêta sont activées, NoorHub vérifie les mises à jour toutes les 30 minutes, même si le tableau de bord est fermé. Elles s’affichent dans la messagerie. Un administrateur confirme séparément l’installation et le redémarrage.
+- **Wall Display 2.0** — Votre disposition actuelle se transforme en widgets. Choisissez parmi 14 widgets supplémentaires ou utilisez l’affichage mural comme écran de veille. Le son continue. Touchez l’écran pour revenir.
+- **Apparence** — Pour chaque profil, choisissez des en-têtes de module clairs ou sombres, suivez le thème ou changez automatiquement ou selon le soleil. Prévisualisez les couleurs et les nouveaux fonds dans Apparence.
+- **Installation et profils** — L’assistant mémorise votre étape pendant la connexion obligatoire au calendrier MAWAQIT. Choisissez un profil par défaut sur votre appareil pour un aperçu personnalisé de la journée. L’administrateur principal utilise son code de gestion pour l’espace privé et son temps de télévision.
+- **Écoute** — Quran Studio enchaîne avec la sourate suivante du même récitateur. Live Quran Radio et NoorHub Live continuent lors du changement de page. Nommez les enceintes par pièce et pilotez la radio depuis votre profil.
+- **Adhan** — Deux enregistrements d’Ezzedine Amarna sont inclus, l’un pour le Fajr et l’autre pour les autres prières. Vos listes de lecture sont conservées.
+- **Famille** — Chacun voit le temps de télévision restant et la soirée cinéma. Seul le temps de la personne qui regarde est décompté. Un proche désigné peut gérer les enceintes du réveil et les accès aux modules. Les paiements restent réservés au propriétaire.
+- **Abonnements** — Après la configuration, ouvrez Abonnement dans NoorHub. Un code de réduction valide de 50 % s’applique uniquement à la première année d’un abonnement annuel Plus ou Family et ne se cumule pas avec le mois d’essai.
 
 ## Installation
 
@@ -14,7 +17,7 @@ En tant qu’administrateur, créez une sauvegarde. Installez NoorHub depuis Mar
 
 ### Comment mettre à jour NoorHub ?
 
-Les mises à jour disponibles apparaissent dans votre boîte de réception personnelle. Faites d’abord une sauvegarde. En tant qu’administrateur, déverrouillez la gestion de NoorHub et installez la mise à jour depuis Messages ou Paramètres. Confirmez ensuite le redémarrage de Home Assistant.
+Faites une sauvegarde et redémarrez Home Assistant après l’installation. Si les versions bêta sont activées, NoorHub vérifie les mises à jour toutes les 30 minutes, même si le tableau de bord est fermé. Elles s’affichent dans la messagerie. Un administrateur confirme séparément l’installation et le redémarrage.
 
 ## Abonnements
 
@@ -52,7 +55,7 @@ NoorHub active automatiquement votre licence après confirmation du paiement, y 
 
 - **Parcours de prière** — Horaires de prière, iqama, compte à rebours et adhan. Favoris distincts pour le Fajr et les autres prières.
 - **Radio Coran en direct** — Écoutez trois stations en direct et consultez les récitations en cours et à venir.
-- **Studio Coran** — Récitation du Coran avec choix du récitateur et de l'enceinte.
+- **Studio Coran** — Quran Studio enchaîne avec la sourate suivante du même récitateur.
 - **Hadith du jour** — Lisez le hadith du jour avec une explication et une référence à la source.
 - **Calendrier islamique** — Date hégirienne issue de MAWAQIT et indications du calendrier ; les dates futures peuvent varier selon la source et la région.
 - **Tasbih et dhikr** — Compteur local avec objectif personnel et historique facultatif.
@@ -60,9 +63,9 @@ NoorHub active automatiquement votre licence après confirmation du paiement, y 
 - **Bibliothèque de duas** — Recherchez parmi 245 invocations, consultez les sources et enregistrez vos favoris.
 - **Expérience du vendredi** — Consultez l’heure de la prière du vendredi et ouvrez Al-Kahf. Avec Plus ou Family, vous pouvez programmer la récitation automatique.
 - **Centre de zakat** — Calcul indicatif basé sur votre propre nisab ; il ne s'agit pas d'un conseil complet en matière de zakat.
-- **Écran mural** — Affichage apaisant sur tablette avec horloge et horaires de prière.
+- **Wall Display 2.0** — Votre disposition actuelle se transforme en widgets. Choisissez parmi 14 widgets supplémentaires ou utilisez l’affichage mural comme écran de veille. Le son continue. Touchez l’écran pour revenir.
 - **Verset du jour** — Fiche de verset du Coran avec traduction et récitation.
-- **Centre de contrôle** — Gérez les modules et les réglages. Après déverrouillage de la gestion, l’administrateur peut installer les mises à jour depuis Messages ou Paramètres.
+- **Centre de contrôle** — Faites une sauvegarde et redémarrez Home Assistant après l’installation. Si les versions bêta sont activées, NoorHub vérifie les mises à jour toutes les 30 minutes, même si le tableau de bord est fermé. Elles s’affichent dans la messagerie. Un administrateur confirme séparément l’installation et le redémarrage.
 - **Bibliothèque de hadiths** — Recherchez par thème, consultez les sources et enregistrez vos favoris.
 - **Sadaqah** — Liens officiels de dons IHH Pays-Bas et code QR dans Basic ; aucun paiement de don dans NoorHub.
 

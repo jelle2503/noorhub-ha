@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.0.2b1",
+    "beta": true,
+    "date": "2026-12-23",
+    "notes": {
+      "en": [
+        "**Installation** — Back up Home Assistant and restart it after updating. On older installations, check dashboards and automations for references to retired sensors or the former NoorHub Core update entity.",
+        "**Wall Display 2.0** — Choose one of five layouts and move or resize widgets. Hijaz Sands, Madinah Serenity, Makkah Gold and Ramadan Nights each have day and night scenes. Set the prayer arc and dynamic sky independently.",
+        "**Profiles** — Choose from 39 statuses or share your activity automatically. Sharing is optional. Use your setup code to set one personal PIN for private features and TV time. Movie night requires the administrator PIN.",
+        "**Audio and prayer** — See who is listening where, test a speaker and adjust its volume. Each full 15 minutes of listening earns a quarter point. Prayer Journey shows the current time and Friday prayer on Fridays.",
+        "**Family quiz with 2,500 questions in nine languages** — Choose a language on each device. NoorHub Kids includes 155 lessons and ten final assessments. Translations and lesson content await independent review."
+      ],
+      "nl": [
+        "**Installatie** — Maak een back-up van Home Assistant en herstart na de update. Controleer bij oudere installaties of je dashboards of automatiseringen nog naar vervallen sensoren of de oude NoorHub Core-update verwijzen.",
+        "**Wall Display 2.0** — Kies een van vijf indelingen en versleep of vergroot de widgets. Hijaz Sands, Madinah Serenity, Makkah Gold en Ramadan Nights hebben elk een dag- en nachtbeeld. De gebedsboog en de dynamische hemel zijn afzonderlijk instelbaar.",
+        "**Profielen** — Kies uit 39 statussen of deel je activiteit automatisch. Delen is optioneel. Gebruik je startcode om één persoonlijke pincode in te stellen voor Privé en tv-schermtijd. Filmavond vraagt de beheercode.",
+        "**Geluid en gebed** — Bekijk wie waar luistert, test een speaker en wijzig het volume per apparaat. Een volledig kwartier luisteren levert een kwart punt op. Prayer Journey toont de actuele tijd en op vrijdag het Jumu’ah-gebed.",
+        "**Gezinsquiz met 2.500 vragen in negen talen** — Kies per apparaat een taal. NoorHub Kids biedt 155 lessen en tien eindproeven. De vertalingen en de lesinhoud wachten nog op onafhankelijke beoordeling."
+      ]
+    }
+  },
+  {
     "version": "1.0.0",
     "beta": false,
     "date": "2026-12-22",

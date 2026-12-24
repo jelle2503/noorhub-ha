@@ -12,5 +12,8 @@ class NoorHubConfigFlow(config_entries.ConfigFlow, domain="noorhub"):
         if self._async_current_entries():
             return self.async_abort(reason="already_configured")
         if user_input is not None:
-            return self.async_create_entry(title="NoorHub", data={})
+            # Only fresh user installations request an initial dashboard preference.
+            return self.async_create_entry(title="NoorHub", data={
+                "start_requested": True, "start_user": self.context.get("user_id")
+            })
         return self.async_show_form(step_id="user", data_schema=vol.Schema({}))

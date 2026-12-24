@@ -170,13 +170,21 @@ class ScreenTime:
             data["movie_ready"] = bool(profile_access.admin_pin(family, approver))
             if admin:
                 data["movie_admin"] = approver
+            elif self.enabled:
+                # All members of this household see the same rings, never code status or devices.
+                data["balances"] = {
+                    key: {"minutes": row["minutes"], "remaining": round(self.remaining(key, now)),
+                          "counting": bool(watching and not movie and self.member == key)}
+                    for key, row in self.data["people"].items()
+                    if row["minutes"] and (key == "self" or key in family.get("members", {}))
+                }
         if admin:
             enrolled = self.rt.families.get(account, {}).get("private_pins", {})
             data["personal"] = [k for k in enrolled if k == "self" or k in self.rt.families[account].get("members", {})]
             data["can_movie"] = account == self.data["account"]
             data["devices"] = [{"id":r["id"], "name":r["name"]} for r in candidates]
             data["entity"] = self.data["entity"]
-            data["limits"] = {key:{"minutes":row["minutes"], "has_code":key in enrolled or bool(row.get("hash")),
+            data["limits"] = {key:{"minutes":row["minutes"], "has_code":bool(profile_access.profile_pin(family, key) or row.get("hash")),
                                    "remaining":round(self.remaining(key, now)),
                                    "counting":bool(watching and not movie and self.member == key)}
                               for key,row in self.data["people"].items()} if account == self.data["account"] else {}
@@ -307,7 +315,14 @@ class ScreenTime:
                 continue
             if key != "self" and key not in family.get("members", {}):
                 continue
-            if key in enrolled:
+            if key == "self" and family.get("pin"):
+                # Only identify the viewer. Do not create a management or private session.
+                matched = await profile_access.matches_pin(family["pin"], code)
+                if not matched and key not in enrolled and row.get("hash") and len(code) <= 8:
+                    # Preserve a pre-existing, TV-only code until the owner retires it.
+                    legacy = legacy or await asyncio.to_thread(profile_access.digest, code, self.data["salt"])
+                    matched = hmac.compare_digest(row["hash"], legacy)
+            elif key in enrolled:
                 matched = await profile_access.matches_pin(enrolled[key], code)
             elif row.get("hash") and len(code) <= 8:
                 if legacy is None:

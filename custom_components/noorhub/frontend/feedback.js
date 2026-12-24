@@ -497,8 +497,27 @@ export class Mailbox{
  }
  stop(){
   this.closed=true;
+  this.releaseWatch?.stop?.();
+  this.releaseWatch=null;
   clearInterval(this.timer);
   document.removeEventListener('visibilitychange',this.refreshMailbox);
+ }
+ async watchReleases(){
+  const connection=this.host._hass?.connection;
+  if(this.closed||this.host.demo||!connection?.subscribeMessage||this.releaseWatch?.connection===connection)return;
+  this.releaseWatch?.stop?.();
+  const watch=this.releaseWatch={connection};
+  try{
+   const stop=await connection.subscribeMessage(()=>{
+    if(this.closed||this.releaseWatch!==watch)return;
+    if(document.hidden){this.releasePending=true;return;}
+    // The server already checked the repository. Only read this profile's local status.
+    if(this.host.syncRelease)this.host.syncRelease();
+    else this.host.refreshReleaseInfo?.();
+   },{type:'noorhub/release_watch'});
+   if(this.releaseWatch===watch)watch.stop=stop;
+   else stop?.();
+  }catch{ /* The regular dashboard and reader polls also work on older servers. */ }
  }
  // Home Assistant supplies the release bodies for all versions being installed.
  // Keep only plain text, in release order, with Dutch and English notes separated.
@@ -609,6 +628,7 @@ export class Mailbox{
  updateMailbox(){
   const button=this.host.shadowRoot.querySelector('.inbox-envelope');
   if(!button)return;
+  this.watchReleases();
   const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback:not([data-installed])');
   const news=this.host.data?.installed_news;
   const installed=!this.host.demo&&news?.updated&&news.version===this.host.data?.version?news:null;
@@ -639,9 +659,11 @@ export class Mailbox{
   return result;
  }
  refreshMailbox=async()=>{
-  if(this.closed||!this.host.isConnected||document.hidden||this.mailPending)return;
+  if(this.closed||!this.host.isConnected||document.hidden)return;
+  if(this.releasePending){this.releasePending=false;this.host.syncRelease?.();}
   this.updateMailbox();
   this.host.refreshReleaseInfo?.();
+  if(this.mailPending)return;
   this.mailPending=true;
   try{await this.feedbackRequest('unread',{});}
   catch{ /* Keep the last known count while the support service is offline. */ }

@@ -3,9 +3,13 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "1.0.2b1"
+VERSION = "1.0.3b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
+LOCAL_ADHAN = {
+    "fajr": {"name": "Ezzedine Amarna · Fajr", "url": "/noorhub-static/adhan/ezzedine-amarna-fajr.mp3"},
+    "adhan": {"name": "Ezzedine Amarna · Overige gebeden", "url": "/noorhub-static/adhan/ezzedine-amarna.mp3"},
+}
 ADHAN_SOURCE = "https://www.assabile.com/adhan-call-prayer"
 with (Path(__file__).parent / "frontend/assabile-adhan.json").open(encoding="utf-8") as source:
     ADHAN_CATALOG = [
@@ -87,7 +91,7 @@ MODULES = [
 # Preserve the two existing illustrations until the reader chooses Basic.
 # The Ramadan module remains restricted to Plus/Family, including its quiet view.
 VISUAL_DEFAULTS = {"ramadan_layout": "lanterns", "daily_hadith_layout": "lake"}
-INCLUDED_LAYOUTS = frozenset({"daily_hadith_layout"})
+INCLUDED_LAYOUTS = frozenset()
 VISUAL_OPTIONS = {
     **{key: ("classic", value) for key, value in VISUAL_DEFAULTS.items()},
     "module_banner": ("classic", "line", "light", "detail", "arabic", "gold"),
@@ -130,10 +134,10 @@ DEFAULTS = {
  "wall_layout":[{"kind":"clock","width":1,"height":1},{"kind":"next","width":2,"height":1},{"kind":"prayers","width":3,"height":1}],
  "sadaqah_projects": ["water","food","education","relief"],
  "language": "auto", "currency": "EUR",
- "theme": THEME_DEFAULT.copy(), "card_motion": "calm", **dict.fromkeys(VISUAL_OPTIONS, "classic"), **VISUAL_DEFAULTS,
+ "theme": THEME_DEFAULT.copy(), "header_mode": "inherit", "card_motion": "calm", "card_colors": "theme", **dict.fromkeys(VISUAL_OPTIONS, "classic"), **VISUAL_DEFAULTS,
  "name":"NoorHub", "calendar":"", "hijri_month":"", "hijri_day":"", "hijri_year":"",
  "calendar_method":"islamic-umalqura", "calendar_anchor":None,
- "verse_schedule":[], "multiroom":{}, "speaker_menu":None, "tv_menu":None, "fast_alarm_volumes":{}, "speakers":[], "tv":"", "tvs":[], "scene":"", "scene_mode":"shared", "prayer_scenes":{}, "tts":"", "audio_volume":35,
+ "verse_schedule":[], "multiroom":{}, "speaker_aliases":{}, "speaker_menu":None, "tv_menu":None, "fast_alarm_volumes":{}, "speakers":[], "tv":"", "tvs":[], "scene":"", "scene_mode":"shared", "prayer_scenes":{}, "tts":"", "audio_volume":35,
  "iqama_visible":False, "jumua_time":"",
  "suhoor_speakers":[], "tahajjud_speakers":[], "fast_alarm_speakers":[], "tahajjud_volume":35,
  "adhan_enabled":False, "adhan_favorites":[], "fajr_favorites":[], "adhan_url":"https://cdn.aladhan.com/audio/adhans/a1.mp3",

@@ -69,6 +69,7 @@ export class Tahajjud {
 .tj{--sky:var(--nh-scene-bg);--gold:var(--nh-scene-accent);
  --glow:color-mix(in srgb,var(--gold) 48%,#fff4d3);--star:#fff9ed;--shade:color-mix(in srgb,var(--sky) 50%,#010610);
  --haze:var(--nh-scene-ridge);container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums}
+:host([data-nh-colors=theme]) .tj{--glow:var(--nh-scene-glow);--shade:var(--nh-scene-shadow)}
 .tj *{box-sizing:border-box}
 .tj [hidden]{display:none!important}
 .tj svg{display:block}

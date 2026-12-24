@@ -419,7 +419,7 @@ export class ProfileUI {
  }
  get family(){return this.panel.data.household;}
  name(id){
-  const name=this.family.members[id];
+  const name=this.family.members[id]??this.family.managed_profiles?.[id];
   return id==='self'&&name==='Mijn profiel'?this.t(name):name;
  }
  icon(index){
@@ -559,7 +559,7 @@ export class ProfileUI {
  }
  pinSettings(offer=false){
   const f=this.family,p=this.panel;
-  if(!f?.pin_set||!Object.hasOwn(f,'private_pin_set')||!!f.pin_offer!==offer)return '';
+  if(!f?.pin_set||f.active==='self'||!Object.hasOwn(f,'private_pin_set')||!!f.pin_offer!==offer)return '';
   if(!f.private_pin_set&&!f.start_pin_ready){
    return `<div class="vstack" data-personal-pin><strong>${this.esc(this.t('Persoonlijke pincode'))}</strong>
     ${this.admin&&f.pin_states?.[f.active]==='missing'?this.startButton(f.active):`<small>${this.esc(this.t('Vraag de beheerder om een startcode'))}</small>`}</div>`;
@@ -604,11 +604,11 @@ export class ProfileUI {
   const form=op=>{
    clear();
    const create=op==='setup'||op==='change',approval=op==='start';
-   const title=approval?'Startcode':op==='setup'?'Persoonlijke pincode instellen':op==='change'?'Persoonlijke pincode wijzigen':'Persoonlijke pincode';
+   const title=owner==='self'?'Beheercode':approval?'Startcode':op==='setup'?'Persoonlijke pincode instellen':op==='change'?'Persoonlijke pincode wijzigen':'Persoonlijke pincode';
    add(`<form data-private-pin="${op}">
     <p><bdi>${this.esc(this.name(owner))}</bdi> · ${text(approval?'Vul je startcode in en kies je eigen pincode voor Privé en je tv-tijd.':create?'Gebruik 4 tot 12 cijfers':erase?'Mijn profiel wissen':settings?'Persoonlijke pincode wijzigen':'Privé')}</p>
     ${create?'<p class="status-faint">'+text('Kies een andere pincode dan je startcode en de beheercode. Deze pincode vervangt je oude tv-code.')+'</p>':''}
-    <label class="field">${text(settings&&op==='open'?'Huidige pincode':title)}<input type="password" inputmode="numeric" name="pin" autocomplete="off" required pattern="[0-9]{4,12}" maxlength="12"></label>
+    <label class="field">${text(owner!=='self'&&settings&&op==='open'?'Huidige pincode':title)}<input type="password" inputmode="numeric" name="pin" autocomplete="off" required pattern="[0-9]{4,12}" maxlength="12"></label>
     ${create?`<label class="field">${text('Herhaal je pincode')}<input type="password" name="repeat" inputmode="numeric" autocomplete="off" required pattern="[0-9]{4,12}" maxlength="12"></label>`:''}
     <p role="alert"></p><footer><button type="button" class="btn" data-cancel>${text('Annuleren')}</button><button type="submit" class="btn primary">${text(create?'Opslaan':erase?'Mijn profiel wissen':approval?'Bevestigen':'Openen')}</button></footer></form>`);
    const el=dialog.querySelector('form'),error=el.querySelector('[role=alert]');
@@ -656,7 +656,7 @@ export class ProfileUI {
     <p>${text('Je kunt ook dhikr doen, een dua leren of een les volgen.')}</p>
     <button class="btn primary" type="button" data-relief-confirm>${text(n?'Nu stoppen':'Vrijstelling starten')}</button>
     <button class="btn" type="button" data-cancel>${text('Sluiten')}</button></div>
-    ${demo?'':`<button type="button" class="btn small" data-private-change>${text('Persoonlijke pincode wijzigen')}</button>`}`);
+    ${demo||owner==='self'?'':`<button type="button" class="btn small" data-private-change>${text('Persoonlijke pincode wijzigen')}</button>`}`);
    const change=async(action,args)=>{
     if(!valid()||pending||p.busy||p.loading)return;
     pending=true;
@@ -741,7 +741,7 @@ export class ProfileUI {
  }
  moduleRights(id){
   const family=this.family,h=this.esc;
-  if(id==='self'||!this.admin||!family.switchable_modules)return '';
+  if(id==='self'||(!this.admin&&!family.managed_profiles?.[id])||!family.switchable_modules)return '';
   const enabled=family.module_permissions?.[id]??family.default_switches;
   const rows=this.panel.data.modules.filter(([n])=>family.switchable_modules.includes(n));
   return `<div data-rights-for="${h(id)}">
@@ -787,7 +787,7 @@ export class ProfileUI {
     <label class="field">${t('Home Assistant-account')}
       <select disabled data-login-choice data-i18n-skip aria-label="${t('Home Assistant-account')} · ${h(this.name(id))}"><option>${t('Laden…')}</option></select>
     </label>
-    <small class="muted" role="status">${t('Alleen toegang tot dit profiel, zonder beheerrechten.')}</small>
+    <small class="muted" role="status">${f.family_managers?.includes(id)?(this.panel.locale==='nl'?'Gezinsbeheer met eigen beheercode':'Family management with an administrator code'):t('Alleen toegang tot dit profiel, zonder beheerrechten.')}</small>
     <button class="btn small" type="button" data-login-save ${linked?'':'disabled'}>${t(linked?'Ontkoppelen':'Koppelen')}</button>
   </div>`;
  }
@@ -831,8 +831,13 @@ export class ProfileUI {
  }
  managers(){
   const family=this.family,h=this.esc,t=k=>h(this.t(k));
+  if(family.family_admin)return `<fieldset class="vstack" data-family-management><legend>${t('Gezinsprofielen')}</legend>
+    ${Object.keys(family.managed_profiles).map(id=>`<div data-family-row="${h(id)}"><strong data-i18n-skip>${h(this.name(id))}</strong>${this.manage(id)}</div>`).join('')}</fieldset>`;
   if(!this.admin||!family.pin_set)return '';
   const eligible=Object.keys(family.members).filter(id=>id!=='self'&&!family.ha_users?.[id]);
+  const linked=Object.keys(family.members).filter(id=>!!family.ha_users?.[id]);
+  const delegates=family.family_managers||[];
+  const nl=this.panel.locale==='nl';
   const admins=family.admins||['self'];
   const pin=(name,title)=>`<label class="field">${t(title)}<input type="password" name="${name}" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,12}" required maxlength="12"></label>`;
   return `<fieldset class="vstack" data-managers><legend>${t('Beheerders')}</legend>
@@ -840,7 +845,16 @@ export class ProfileUI {
     ${id==='self'?`<small>${t('Hoofdprofiel')}</small>`:`
     ${family.pin_admins?.includes(id)?'':`<small>${t('Beheercode instellen')}</small>`}
     <button class="btn small" type="button" data-revoke-admin="${h(id)}">${t('Beheer intrekken')}</button>`}</div>`).join('')}
-   <small>${t('Alleen lokale NoorHub-profielen kunnen beheerder worden.')}</small>
+   ${linked.length?`<details data-editor="family-managers"><summary>${nl?'Gezinsbeheer met Home Assistant-account':'Family management with a Home Assistant login'}</summary>
+    <p>${nl?'Deze beheerder kan wekspeakers en modulerechten van gewone gezinsprofielen aanpassen. Systeembeheer, abonnementen en beheercodes blijven afgeschermd.':'Manage wake speakers and module permissions for regular family profiles. System settings, subscriptions and administrator codes stay private.'}</p>
+    ${delegates.map(id=>`<div class="row"><bdi data-i18n-skip>${h(this.name(id))}</bdi>
+     <button type="button" class="btn small" data-revoke-admin="${h(id)}" data-delegate>${t('Beheer intrekken')}</button></div>`).join('')}
+    <form class="vstack" data-delegate-assign>
+     <label class="field">${t('Gezinsprofiel')}<select name="member" required><option value="">${t('Kies een profiel')}</option>
+     ${linked.map(id=>`<option value="${h(id)}" data-i18n-skip>${h(this.name(id))}</option>`).join('')}</select></label>
+     ${pin('pin','Beheercode')}${pin('repeat','Herhaal beheercode')}
+     <p role="alert"></p><button class="btn primary" type="submit">${t('Opslaan')}</button>
+    </form></details>`:''}
    ${eligible.length?`<details data-editor="managers"><summary>${t('Beheerder aanwijzen of pincode wijzigen')}</summary>
     <form class="vstack" data-admin-assign>
      <label class="field">${t('Gezinsprofiel')}<select name="member" required><option value="">${t('Kies een profiel')}</option>
@@ -855,12 +869,12 @@ export class ProfileUI {
  }
  startButton(id){
   const state=this.family.pin_states?.[id];
-  if(!this.admin||!state)return '';
+  if(id==='self'||!this.admin||!state)return '';
   if(state==='ready')return `<small data-pin-ready>${this.esc(this.t('Persoonlijke pincode ingesteld'))}</small>`;
   return this.panel.button(this.t(state==='pending'?'Startcode vervangen':'Startcode toewijzen'),'assign_start',id,'small');
  }
  manage(id){
-  if(!this.admin)return '';
+  if(!this.admin&&!this.family.managed_profiles?.[id])return '';
   const family=this.family,assigned=family.wake_speakers?.[id]||'',h=this.esc;
   const name=h(this.name(id));
   const options=this.speakers.map(row=>`<option value="${h(row.id)}" ${row.id===assigned?'selected':''}>${h(row.name)} · ${h(row.id)}</option>`).join('');
@@ -871,12 +885,12 @@ export class ProfileUI {
    ${this.accountField(id)}
     ${family.plus_member ? (id===family.plus_member?'<span class="tag">NoorHub Plus</span>':'<button type="button" class="btn small" data-plus-for="'+h(id)+'">'+h(this.t('Kies dit profiel voor Plus'))+'</button>'):''}
     ${this.moduleRights(id)}
-   ${id!==family.active?this.panel.button('Automatiseringen inrichten','profile_edit',id,'small'):''}</div></details>`;
+   ${this.admin&&id!==family.active?this.panel.button('Automatiseringen inrichten','profile_edit',id,'small'):''}</div></details>`;
  }
  tools(){
   const family=this.family;
   if(!family)return '';
-  if(this.admin&&family.pin_set)return this.panel.button('Beheer vergrendelen','profile_lock','','small');
+  if((this.admin||family.family_admin)&&family.pin_set)return this.panel.button('Beheer vergrendelen','profile_lock','','small');
   if(family.can_unlock&&family.house_active!==false)
    return this.panel.button(family.pin_set?'Beheer ontgrendelen':'Beheercode instellen','profile_unlock','','small');
   return '';
@@ -972,7 +986,7 @@ export class ProfileUI {
   const p=this.panel,family=this.family;
   if(p.demo)return p.change('profile_unlock',null);
   const assign=target!==null,required=!!family.initial_pin_required,create=assign||!family.pin_set;
-  if(assign&&(!this.admin||!['pending','missing'].includes(family.pin_states?.[target])))return;
+  if(assign&&(target==='self'||!this.admin||!['pending','missing'].includes(family.pin_states?.[target])))return;
   if(required&&this.dialog?.hasAttribute('data-initial-pin'))return;
   this.close();
   const dialog=this.dialog=document.createElement('dialog'),h=k=>this.esc(this.t(k));
@@ -984,7 +998,7 @@ export class ProfileUI {
   dialog.innerHTML=`<form><h2 id="pin-title">${h(title)}</h2>
    ${required?`<p><bdi>${this.esc(this.name('self'))}</bdi> · ${h('Je bent de eerste beheerder van NoorHub. Stel een beheercode in om verder te gaan.')}</p>`:''}
    ${assign?`<p><bdi>${this.esc(this.name(target))}</bdi> · ${h('Geef de startcode alleen aan dit gezinslid. Na het kiezen van een eigen pincode vervalt de startcode.')}</p>`:''}
-   <p>${h('Gebruik 4 tot 12 cijfers')}${assign?'':' · '+h('Beheer vergrendelt na 10 minuten of bij een profielwissel.')}</p>
+   <p>${h('Gebruik 4 tot 12 cijfers')}${assign?'':' · '+h('Beheer vergrendelt na 10 minuten zonder activiteit of bij een profielwissel.')}</p>
    ${field('pin',assign?'Startcode':'Beheercode')}
    ${create?field('repeat',assign?'Herhaal startcode':'Herhaal beheercode'):''}
    <p role="alert"></p><footer>${required?'':`<button type="button" class="btn">${h('Annuleren')}</button>`}<button type="submit" class="btn primary">${h(create?'Opslaan':'Beheer ontgrendelen')}</button></footer></form>
@@ -1124,7 +1138,7 @@ export class ProfileUI {
     await p.change('profile_manage',{member:button.dataset.plusFor,plus:true});
    };
   }
-  for(const form of root.querySelectorAll('[data-admin-assign]')){
+  for(const form of root.querySelectorAll('[data-admin-assign],[data-delegate-assign]')){
    form.closest('details').ontoggle=event=>{if(!event.target.open)form.reset();};
    form.onsubmit=async event=>{
     event.preventDefault();
@@ -1135,14 +1149,14 @@ export class ProfileUI {
     }
     form.reset();
     form.querySelector('[role=alert]').textContent='';
-    await p.change('profile_manage',{member,admin:true,pin});
+    await p.change('profile_manage',form.hasAttribute('data-delegate-assign')?{member,family_manager:true,pin}:{member,admin:true,pin});
    };
   }
   for(const button of root.querySelectorAll('[data-revoke-admin]')){
    button.onclick=async()=>{
     const member=button.dataset.revokeAdmin;
     if(!p.busy&&window.confirm(this.t('Beheer intrekken')+' · '+this.name(member)+'?'))
-     await p.change('profile_manage',{member,admin:false});
+     await p.change('profile_manage',button.hasAttribute('data-delegate')?{member,family_manager:false}:{member,admin:false});
    };
   }
   for(const field of root.querySelectorAll('[data-wake-for]')){
@@ -1401,14 +1415,14 @@ export class ProfileUI {
   const dialog=this.dialog=document.createElement('dialog');
   dialog.className='profile-dialog';
   dialog.setAttribute('aria-labelledby','profile-dialog-title');
-  const title={personal_pin:'Persoonlijke pincode',profile_status:'Mijn status',profile_relief:'Privé',profile_status_read:'Status',profile_avatar:'Profielicoon kiezen',profile_new_avatar:'Profielicoon kiezen',profile_switch:'Profiel wisselen',profile_overview:'Overzicht aanpassen'}[kind];
+  const title={personal_pin:family.active==='self'?'Beheercode':'Persoonlijke pincode',profile_status:'Mijn status',profile_relief:'Privé',profile_status_read:'Status',profile_avatar:'Profielicoon kiezen',profile_new_avatar:'Profielicoon kiezen',profile_switch:'Profiel wisselen',profile_overview:'Overzicht aanpassen'}[kind];
   const text=key=>this.esc(this.t(key));
   dialog.innerHTML=`<header><h2 id="profile-dialog-title">${text(title)}</h2><button class="close" type="button" aria-label="${text('Sluiten')}">×</button></header>`;
   dialog.querySelector('.close').onclick=()=>this.close();
   dialog.oncancel=event=>{event.preventDefault();this.close();};
   const add=html=>dialog.insertAdjacentHTML('beforeend',html);
   if(kind==='personal_pin'){
-   if(!family.pin_set||!Object.hasOwn(family,'private_pin_set')||panel.page!=='settings')return this.close();
+   if(!family.pin_set||(family.active==='self'&&id!=='erase')||!Object.hasOwn(family,'private_pin_set')||panel.page!=='settings')return this.close();
    this.privateDialog(dialog,add,text,true,id==='erase'&&family.private_pin_set);
   }else if(['profile_status','profile_status_read','profile_relief'].includes(kind)){
    if(kind==='profile_status_read'&&Object.hasOwn(family.members,id))dialog.querySelector('h2').textContent=this.name(id);

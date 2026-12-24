@@ -50,6 +50,74 @@ async def update_panel(store, enable: bool) -> None:
         raise
 
 
+async def place_first(store, enable: bool) -> None:
+    """HA sorts explicit panelOrder before the default. Keep other items in place."""
+    sidebar = store.data.get("sidebar", {})
+    if not isinstance(sidebar, dict):
+        return
+    order = sidebar.get("panelOrder", [])
+    if not isinstance(order, list):
+        return
+    key = "noorhub_previous_position"
+    hidden_key = "noorhub_hidden_position"
+    hidden = sidebar.get("hiddenPanels", [])
+    data = sidebar.copy()
+    others = [item for item in order if item != PANEL]
+    if enable:
+        if not order or order[0] != PANEL:
+            data.setdefault(key, order.index(PANEL) if PANEL in order else (-1 if "panelOrder" in sidebar else -2))
+            data["panelOrder"] = [PANEL, *others]
+        if isinstance(hidden, list) and PANEL in hidden:
+            data.setdefault(hidden_key, hidden.index(PANEL))
+            data["hiddenPanels"] = [item for item in hidden if item != PANEL]
+    else:
+        index = data.pop(key, None)
+        if order and order[0] == PANEL and type(index) is int:
+            if index >= 0:
+                others.insert(index, PANEL)
+            if index == -2 and not others:
+                data.pop("panelOrder")
+            else:
+                data["panelOrder"] = others
+        index = data.pop(hidden_key, None)
+        if type(index) is int and isinstance(hidden, list) and PANEL not in hidden:
+            data["hiddenPanels"] = hidden.copy()
+            data["hiddenPanels"].insert(index, PANEL)
+    if data == sidebar:
+        return
+    try:
+        await store.async_set_item("sidebar", data)
+    except Exception:
+        if store.data.get("sidebar") is data:
+            store.data["sidebar"] = sidebar
+        raise
+
+
+async def installation_panel(hass, entry, *, remove=False):
+    """Apply once after registration, preserving an explicit later change or opt-out."""
+    if not entry.data.get("start_requested") and not (remove and entry.data.get("start_user")):
+        return
+    from homeassistant.components.frontend.storage import async_user_store
+
+    uid = entry.data.get("start_user")
+    users = await hass.auth.async_get_users()
+    actor = next((u for u in users if (u.id == uid if uid else u.is_owner)
+                  and u.is_active and u.is_admin and not u.system_generated), None)
+    if not actor:
+        return
+    store = await async_user_store(hass, actor.id)
+    if remove:
+        if PREVIOUS in preferences(store):
+            await update_panel(store, False)
+        await place_first(store, False)
+        return
+    await update_panel(store, True)
+    await place_first(store, True)
+    hass.config_entries.async_update_entry(entry, data={
+        **entry.data, "start_user": actor.id, "start_requested": False
+    })
+
+
 async def restore_display(hass, user_id: str) -> None:
     """Remove only our own override when the owner unpairs a display."""
     from homeassistant.components.frontend.storage import async_user_store
@@ -77,5 +145,6 @@ async def start_screen(hass, runtime, connection, msg, *, allowed):
             raise PermissionError
         if action != "status":
             await update_panel(store, action == "set")
+            await place_first(store, action == "set")
         return {"accounts": [{"id": actor.id, "name": actor.name, "tablet": False, "available": True,
                                "enabled": preferences(store).get("default_panel") == PANEL}]}

@@ -67,7 +67,7 @@ class LicenseSync:
         info = {"state": link["state"], "offline": self.offline}
         if link.get("provider") == "mollie":
             return {**info, **{k: link[k] for k in ("provider", "tier", "term", "renewing", "cancelled", "review", "closed",
-                                                      "trial", "trialEnd", "trialUsed", "paymentFailed") if k in link}}
+                                                      "trial", "trialEnd", "trialUsed", "paymentFailed", "half", "lifetime") if k in link}}
         if link["state"] == "pending" and time.time() <= link["created"] + 1800:
             message = f"noorhub-v1|{link['created']}|{self.rt.installation_id}|{link['secret']}"
             info["challenge"] = str(link["created"]) + "-" + hashlib.sha256(message.encode()).hexdigest()
@@ -101,13 +101,28 @@ class LicenseSync:
         details = {}
         if action == "prepare":
             tier, term = value.get("tier"), value.get("term")
-            if tier not in ("plus", "family") or term not in ("month", "year"):
+            lifetime = tier == "family" and term == "life"
+            if not lifetime and (tier not in ("plus", "family") or term not in ("month", "year")):
                 raise ValueError("Onbekend abonnement")
             trial = str(value.get("consent", "")).startswith("trial-v1:")
-            consent = (f"trial-v1:{tier}:{term}:1:" if trial else f"renew-v1:{tier}:{term}:") + str(PRICES[tier][term])
+            half = term == "year" and str(value.get("consent", "")).startswith("half-v1:")
+            if lifetime:
+                consent = "early-life-v1:family"
+            elif half:
+                cents = PRICES[tier][term]
+                consent = f"half-v1:{tier}:year:{cents//2}:{cents}"
+            else:
+                consent = (f"trial-v1:{tier}:{term}:1:" if trial else f"renew-v1:{tier}:{term}:") + str(PRICES[tier][term])
             if value.get("consent") != consent:
                 raise ValueError("Bevestig eerst de prijs en verlenging")
             details = dict(tier=tier, term=term, consent=consent)
+            voucher = value.get("voucher")
+            if voucher is not None:
+                if not (half or lifetime) or not isinstance(voucher,str) or not re.fullmatch(r"NH-[A-Z0-9-]{18,42}", voucher):
+                    raise ValueError("Controleer de actiecode")
+                details["voucher"] = voucher
+            if (lifetime or half) and not voucher and not (half and (self.link or {}).get("half") and self.link["state"] == "waiting"):
+                raise ValueError("Vul je actiecode in")
             contact = value.get("contact")
             if contact is not None:
                 if (not isinstance(contact, dict) or not isinstance(contact.get("email"), str)
@@ -123,6 +138,8 @@ class LicenseSync:
                 old = self.link
                 if rt.closed or (old and old.get("provider") != "mollie") or (not old and action == "cancel"):
                     raise ValueError("Controleer je bestaande abonnement")
+                if action == "cancel" and old.get("lifetime"):
+                    raise ValueError("Er is geen incasso")
                 if action == "prepare":
                     if trial and (old or {}).get("trialUsed"):
                         raise ValueError("Proefmaand al gebruikt")
@@ -131,11 +148,11 @@ class LicenseSync:
                     if entitlement(rt.license_claims)["status"] == "active":
                         raise ValueError("Er is al een actief abonnement")
                     if old and not old.get("closed") and old["state"] != "idle" and (
-                            old["tier"] != tier or old["term"] != term or bool(old.get("trial")) != trial):
+                            old["tier"] != tier or old["term"] != term or bool(old.get("trial")) != trial or bool(old.get("half")) != half):
                         raise ValueError("Rond de bestaande betaling af")
                     self.link = dict(secret=old["secret"] if old else secrets.token_hex(32),
                                      created=int(time.time()), state="waiting", provider="mollie",
-                                     tier=tier, term=term, trial=trial, trialUsed=bool((old or {}).get("trialUsed")))
+                                     tier=tier, term=term, trial=trial, half=half, lifetime=lifetime, trialUsed=bool((old or {}).get("trialUsed")))
                     try:
                         await rt.save()
                     except Exception:
@@ -161,7 +178,7 @@ class LicenseSync:
             url = result.get("url")
             if url is not None:
                 if (action != "prepare" or result["state"] != "waiting" or not isinstance(url, str)
-                        or bool(result.get("trial")) != trial):
+                        or lifetime or bool(result.get("half")) != half or bool(result.get("trial")) != trial):
                     raise ValueError("Geen geldige betaallink")
                 parsed = urlsplit(url)
                 if parsed.scheme != "https" or parsed.netloc not in ("www.mollie.com", "checkout.mollie.com", "mollie.com"):
@@ -235,6 +252,12 @@ class LicenseSync:
                     self.link = link
                     raise
                 return
+            if state in ("active", "waiting") and (
+                bool(result.get("half")) != bool(link.get("half")) or
+                bool(result.get("lifetime")) != bool(link.get("lifetime")) or
+                (link.get("lifetime") and (state != "active" or result.get("renewing") or result.get("url")))
+            ):
+                raise ValueError("Controleer de actiecode en betaalstatus")
             if state == "waiting" and bool(result.get("trial")) != bool(link.get("trial")):
                 raise ValueError("Controleer de proefperiode")
             new["trialUsed"] = link.get("trialUsed") is True or result.get("trialUsed") is True
@@ -247,7 +270,8 @@ class LicenseSync:
         if state == "active":
             token = result["token"]
             claims = verify_token(token, rt.public_key, rt.installation_id)
-            if mollie and (claims["plan"] != link["tier"] or not re.fullmatch("mollie:tr_[a-zA-Z0-9]+", str(claims.get("order_id")))):
+            reference = r"early:[a-f0-9-]{36}" if link.get("lifetime") else r"mollie:tr_[a-zA-Z0-9]+"
+            if mollie and (claims["plan"] != link["tier"] or not re.fullmatch(reference, str(claims.get("order_id")))):
                 raise ValueError("Verkeerde betaalreferentie")
             if entitlement(claims)["status"] != "active":
                 raise ValueError("Licentie is verlopen")

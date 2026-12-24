@@ -1,14 +1,14 @@
 const copy={
- keys:'title|cast|close|live|screen|board|receive|code|expires|retry|error|sharing|end|disabled|public|privacy|android|apple|chrome|show|fullscreen|pair|steps|connect|unsupported|connecting|cancel|tab|admin|search|device|play|sent|none|remote',
- nl:'Cast naar tv|Casten|Sluiten|NoorHub Live|Scherm delen|NoorHub TV|Cast ontvangen|Tv-code|Deze code is drie minuten geldig.|Opnieuw proberen|Controleer de verbinding, de tv en eventueel de code.|Verbonden met de tv|Stop casten|Schakel Wall Display in bij Modules.|Jouw wandweergave zonder persoonlijke voortgang of meldingen.|Alles in het gedeelde tabblad is zichtbaar. Open geen privégegevens.|Kies in Google Home je tv en tik op Mijn scherm casten.|Open het bedieningspaneel en kies Synchrone weergave en je tv.|Kies in Chrome ⋮ → Casten, opslaan en delen → Casten en kies je tv op hetzelfde wifi-netwerk.|Toon tv-weergave|Volledig scherm aan of uit|Koppelen met een tv-code|Open /noorhub-wall op de tv met het gekoppelde tabletaccount. Kies Cast ontvangen. Deel alleen dit tabblad. Geluid blijft op dit apparaat.|Verbinden|Gebruik de schermdeling van je apparaat. Delen via code vereist een geschikte browser met HTTPS.|Verbinden…|Delen geannuleerd.|Kies het huidige NoorHub-tabblad.|Rechtstreeks afspelen via Home Assistant vereist een beheerdersprofiel in de installatie.|Televisies zoeken…|Kies een televisie|Afspelen op tv|Afspeelverzoek verstuurd|Geen tv beschikbaar. Controleer de tv, de integratie in Home Assistant en de tv-blokkade. Je kunt ook Scherm delen gebruiken.|Stop met de afstandsbediening',
- en:'Cast to TV|Cast|Close|NoorHub Live|Share screen|NoorHub TV|Receive cast|TV code|This code expires in three minutes.|Try again|Check the connection, TV and code if applicable.|Connected to TV|Stop casting|Enable Wall Display in Modules.|Your wall display without personal progress or notifications.|Everyone can see the shared tab. Keep private details closed.|Select your TV in Google Home and tap Cast my screen.|Open Control Centre, choose Screen Mirroring and select your TV.|In Chrome choose ⋮ → Cast, save and share → Cast and select your TV on the same Wi-Fi.|Show TV view|Toggle full screen|Pair with a TV code|On your TV open /noorhub-wall with the paired tablet account. Choose Receive cast. Share only this tab. Audio stays here.|Connect|Use system mirroring. Sharing with a code requires a compatible browser with HTTPS.|Connecting…|Sharing cancelled.|Select the current NoorHub tab.|Direct playback requires an administrator profile in your Home Assistant installation.|Finding TVs…|Choose a TV|Play on TV|Playback request sent|No TV available. Check the TV, Home Assistant integration and TV restrictions, or use Share screen.|Stop with the remote',
- ar:'البث إلى التلفاز|بث|إغلاق|NoorHub Live|مشاركة الشاشة|NoorHub TV|استقبال البث|رمز التلفاز|الرمز صالح لثلاث دقائق.|إعادة المحاولة|تحقق من الاتصال والتلفاز والرمز إن وجد.|متصل بالتلفاز|إيقاف البث|فعّل Wall Display ضمن الوحدات.|عرض الحائط دون تقدمك الشخصي أو الإشعارات.|كل محتوى علامة التبويب مرئي. لا تفتح بيانات خاصة.|اختر التلفاز في Google Home ثم بث شاشتي.|افتح مركز التحكم واختر انعكاس الشاشة ثم التلفاز.|في Chrome اختر ⋮ ثم البث والحفظ والمشاركة ثم البث واختر التلفاز على شبكة واي فاي نفسها.|عرض واجهة التلفاز|تبديل ملء الشاشة|الاقتران برمز التلفاز|افتح ‎/noorhub-wall‎ على التلفاز بحساب الجهاز اللوحي المقترن واختر استقبال البث. شارك علامة التبويب هذه فقط. يبقى الصوت هنا.|اتصال|استخدم انعكاس الشاشة. تتطلب المشاركة بالرمز متصفحًا متوافقًا واتصال HTTPS.|جارٍ الاتصال…|ألغيت المشاركة.|اختر علامة تبويب NoorHub الحالية.|يتطلب التشغيل المباشر ملف مسؤول في Home Assistant.|جارٍ البحث عن أجهزة التلفاز…|اختر التلفاز|تشغيل على التلفاز|أُرسل طلب التشغيل|لا يتوفر تلفاز. تحقق من الجهاز وتكامل Home Assistant وقيود التلفاز أو استخدم مشاركة الشاشة.|أوقف التشغيل بجهاز التحكم',
- ur:'ٹی وی پر کاسٹ کریں|کاسٹ|بند کریں|NoorHub Live|اسکرین شیئر کریں|NoorHub TV|کاسٹ وصول کریں|ٹی وی کوڈ|یہ کوڈ تین منٹ تک کارآمد ہے۔|دوبارہ کوشش کریں|کنکشن، ٹی وی اور اگر ضروری ہو تو کوڈ چیک کریں۔|ٹی وی سے جڑ گیا|کاسٹ روکیں|ماڈیولز میں Wall Display فعال کریں۔|ذاتی پیش رفت اور اطلاعات کے بغیر وال ڈسپلے۔|شیئر کیے گئے ٹیب میں سب نظر آئے گا۔ نجی معلومات نہ کھولیں۔|Google Home میں ٹی وی منتخب کر کے میری اسکرین کاسٹ کریں دبائیں۔|کنٹرول سینٹر میں اسکرین مررنگ اور اپنا ٹی وی منتخب کریں۔|Chrome کے مینو میں کاسٹ، محفوظ اور شیئر کرنے کا اختیار کھولیں، کاسٹ دبائیں اور اسی وائی فائی پر اپنا ٹی وی منتخب کریں۔|ٹی وی ویو دکھائیں|پوری اسکرین بدلیں|ٹی وی کوڈ سے جوڑیں|ٹی وی پر منسلک ٹیبلٹ اکاؤنٹ سے ‎/noorhub-wall‎ کھولیں اور کاسٹ وصول کریں دبائیں۔ صرف یہ ٹیب شیئر کریں۔ آواز یہیں رہے گی۔|جوڑیں|اپنے آلے سے اسکرین شیئر کریں۔ کوڈ کے لیے HTTPS والا موزوں براؤزر ضروری ہے۔|جوڑ رہے ہیں…|شیئرنگ منسوخ ہو گئی۔|موجودہ NoorHub ٹیب منتخب کریں۔|براہ راست چلانے کے لیے Home Assistant کا منتظم پروفائل درکار ہے۔|ٹی وی تلاش کیے جا رہے ہیں…|ٹی وی منتخب کریں|ٹی وی پر چلائیں|درخواست بھیج دی گئی|ٹی وی دستیاب نہیں۔ ٹی وی، Home Assistant اور پابندیاں چیک کریں یا اسکرین شیئر کریں۔|ریموٹ سے روکیں',
- fr:'Diffuser sur la TV|Diffuser|Fermer|NoorHub Live|Partager l’écran|NoorHub TV|Recevoir la diffusion|Code TV|Code valable trois minutes.|Réessayer|Vérifiez la connexion, la TV et le code éventuel.|TV connectée|Arrêter la diffusion|Activez Wall Display dans Modules.|Affichage mural sans progression personnelle ni notifications.|Tout l’onglet est visible. Gardez vos données privées fermées.|Dans Google Home, choisissez la TV puis Caster mon écran.|Dans le centre de contrôle, choisissez Recopie de l’écran puis la TV.|Dans Chrome, choisissez ⋮ → Caster, enregistrer et partager → Caster puis la TV sur le même Wi-Fi.|Afficher la vue TV|Basculer en plein écran|Associer avec un code TV|Sur la TV, ouvrez /noorhub-wall avec le compte tablette associé. Choisissez Recevoir la diffusion. Partagez seulement cet onglet. Le son reste ici.|Connecter|Utilisez la recopie d’écran. Le partage par code exige un navigateur compatible en HTTPS.|Connexion…|Partage annulé.|Sélectionnez cet onglet NoorHub.|La lecture directe exige un profil administrateur dans Home Assistant.|Recherche de TV…|Choisissez la TV|Lire sur la TV|Demande envoyée|Aucune TV disponible. Vérifiez la TV, Home Assistant et les restrictions ou partagez l’écran.|Arrêtez avec la télécommande',
- de:'Auf TV übertragen|Übertragen|Schließen|NoorHub Live|Bildschirm teilen|NoorHub TV|Übertragung empfangen|TV-Code|Der Code gilt drei Minuten.|Erneut versuchen|Verbindung, TV und gegebenenfalls Code prüfen.|Mit TV verbunden|Übertragung beenden|Wall Display unter Module einschalten.|Wandanzeige ohne persönlichen Fortschritt und Meldungen.|Der gesamte Tab ist sichtbar. Keine privaten Daten öffnen.|In Google Home den TV und dann Bildschirm streamen wählen.|Im Kontrollzentrum Bildschirmsynchronisierung und den TV wählen.|In Chrome ⋮ → Streamen, speichern und teilen → Streamen und den TV im selben WLAN wählen.|TV-Ansicht anzeigen|Vollbild umschalten|Mit TV-Code koppeln|Am TV /noorhub-wall mit dem gekoppelten Tablet-Konto öffnen. Übertragung empfangen wählen. Nur diesen Tab teilen. Der Ton bleibt hier.|Verbinden|Bildschirm über das Gerät teilen. Ein Code erfordert einen kompatiblen Browser mit HTTPS.|Verbinden…|Teilen abgebrochen.|Aktuellen NoorHub-Tab wählen.|Direkte Wiedergabe erfordert ein Administratorprofil in Home Assistant.|TV-Suche…|TV auswählen|Auf TV abspielen|Anfrage gesendet|Kein TV verfügbar. TV, Home Assistant und TV-Sperre prüfen oder Bildschirm teilen.|Mit Fernbedienung beenden',
- tr:'TV’ye yayınla|Yayınla|Kapat|NoorHub Live|Ekranı paylaş|NoorHub TV|Yayını al|TV kodu|Kod üç dakika geçerlidir.|Tekrar dene|Bağlantıyı, TV’yi ve varsa kodu kontrol edin.|TV’ye bağlandı|Yayını durdur|Modüllerde Wall Display özelliğini açın.|Kişisel ilerleme ve bildirimler olmadan duvar görünümü.|Sekmenin tamamı görünür. Özel verileri açmayın.|Google Home’da TV’yi seçip Ekranımı yayınla seçeneğine dokunun.|Denetim Merkezi’nde Ekran Yansıtma ve TV’yi seçin.|Chrome’da ⋮ → Yayınla, kaydet ve paylaş → Yayınla yolunu izleyin ve aynı Wi-Fi’daki TV’yi seçin.|TV görünümünü aç|Tam ekranı değiştir|TV koduyla eşleştir|TV’de bağlı tablet hesabıyla /noorhub-wall açın ve Yayını al seçeneğini seçin. Yalnız bu sekmeyi paylaşın. Ses burada kalır.|Bağlan|Cihazın ekran yansıtmasını kullanın. Kod için HTTPS destekli uyumlu bir tarayıcı gerekir.|Bağlanıyor…|Paylaşım iptal edildi.|Geçerli NoorHub sekmesini seçin.|Doğrudan oynatma için Home Assistant yönetici profili gerekir.|TV aranıyor…|TV seç|TV’de oynat|İstek gönderildi|Kullanılabilir TV yok. TV, Home Assistant ve kısıtlamaları kontrol edin veya ekranı paylaşın.|Kumandayla durdurun',
- es:'Enviar al televisor|Enviar|Cerrar|NoorHub Live|Compartir pantalla|NoorHub TV|Recibir emisión|Código de TV|El código dura tres minutos.|Reintentar|Comprueba la conexión, el televisor y el código si procede.|TV conectada|Detener emisión|Activa Wall Display en Módulos.|Panel sin progreso personal ni avisos.|Toda la pestaña es visible. No abras información privada.|En Google Home elige la TV y pulsa Enviar mi pantalla.|En el centro de control elige Duplicar pantalla y tu TV.|En Chrome elige ⋮ → Enviar, guardar y compartir → Enviar y la TV en la misma red wifi.|Mostrar vista de TV|Alternar pantalla completa|Vincular con código de TV|En la TV abre /noorhub-wall con la cuenta de tableta vinculada y elige Recibir emisión. Comparte solo esta pestaña. El audio sigue aquí.|Conectar|Usa la duplicación del dispositivo. El código requiere un navegador compatible con HTTPS.|Conectando…|Se canceló el uso compartido.|Selecciona la pestaña actual de NoorHub.|La reproducción directa requiere un perfil administrador en Home Assistant.|Buscando televisores…|Elige un televisor|Reproducir en TV|Solicitud enviada|No hay TV disponible. Comprueba la TV, Home Assistant y las restricciones o comparte la pantalla.|Detener con el mando',
- id:'Transmisikan ke TV|Kirim|Tutup|NoorHub Live|Bagikan layar|NoorHub TV|Terima transmisi|Kode TV|Kode berlaku tiga menit.|Coba lagi|Periksa koneksi, TV dan kode jika ada.|Terhubung ke TV|Hentikan transmisi|Aktifkan Wall Display di Modul.|Tampilan dinding tanpa progres pribadi atau notifikasi.|Seluruh tab terlihat. Jangan buka informasi pribadi.|Di Google Home pilih TV lalu Transmisikan layar saya.|Di Pusat Kontrol pilih Pencerminan Layar dan TV.|Di Chrome pilih ⋮ → Transmisikan, simpan, dan bagikan → Transmisikan lalu pilih TV di Wi-Fi yang sama.|Tampilkan layar TV|Alihkan layar penuh|Sambungkan dengan kode TV|Di TV buka /noorhub-wall dengan akun tablet yang terhubung. Pilih Terima transmisi. Hanya bagikan tab ini. Suara tetap di sini.|Hubungkan|Gunakan pencerminan layar. Kode membutuhkan peramban yang kompatibel dengan HTTPS.|Menghubungkan…|Berbagi dibatalkan.|Pilih tab NoorHub ini.|Pemutaran langsung memerlukan profil admin di Home Assistant.|Mencari TV…|Pilih TV|Putar di TV|Permintaan dikirim|Tidak ada TV tersedia. Periksa TV, Home Assistant dan pembatasan atau bagikan layar.|Hentikan dengan remote'
+ keys:'title|cast|close|live|board|receive|code|expires|retry|error|sharing|end|disabled|public|show|pair|steps|connect|connecting|admin|search|device|play|sent|none|remote',
+ nl:'Cast naar tv|Casten|Sluiten|NoorHub Live|NoorHub TV|Cast ontvangen|Tv-code|Deze code is drie minuten geldig.|Opnieuw proberen|Controleer de verbinding, de tv en eventueel de code.|Verbonden met de tv|Stop casten|Schakel Wall Display in bij Modules.|Jouw wandweergave zonder persoonlijke voortgang of meldingen.|Toon tv-weergave|Koppelen met een tv-code|Open /noorhub-wall op de gekoppelde tv en kies Cast ontvangen. Vul hieronder de acht cijfers in.|Verbinden|Verbinden…|Rechtstreeks afspelen via Home Assistant vereist een beheerdersprofiel in de installatie.|Televisies zoeken…|Kies een televisie|Afspelen op tv|Afspeelverzoek verstuurd|Geen tv beschikbaar. Controleer de tv, de integratie in Home Assistant en de tv-blokkade.|Stop met de afstandsbediening',
+ en:'Cast to TV|Cast|Close|NoorHub Live|NoorHub TV|Receive cast|TV code|This code expires in three minutes.|Try again|Check the connection, TV and code if applicable.|Connected to TV|Stop casting|Enable Wall Display in Modules.|Your wall display without personal progress or notifications.|Show TV view|Pair with a TV code|Open /noorhub-wall on your paired TV, choose Receive cast and enter the eight digits below.|Connect|Connecting…|Direct playback requires an administrator profile in your Home Assistant installation.|Finding TVs…|Choose a TV|Play on TV|Playback request sent|No TV available. Check the TV, Home Assistant integration and TV restrictions.|Stop with the remote',
+ ar:'البث إلى التلفاز|بث|إغلاق|NoorHub Live|NoorHub TV|استقبال البث|رمز التلفاز|الرمز صالح لثلاث دقائق.|إعادة المحاولة|تحقق من الاتصال والتلفاز والرمز إن وجد.|متصل بالتلفاز|إيقاف البث|فعّل Wall Display ضمن الوحدات.|عرض الحائط دون تقدمك الشخصي أو الإشعارات.|عرض واجهة التلفاز|الاقتران برمز التلفاز|افتح ‎/noorhub-wall‎ على التلفاز المقترن واختر استقبال البث ثم أدخل الأرقام الثمانية أدناه.|اتصال|جارٍ الاتصال…|يتطلب التشغيل المباشر ملف مسؤول في Home Assistant.|جارٍ البحث عن أجهزة التلفاز…|اختر التلفاز|تشغيل على التلفاز|أُرسل طلب التشغيل|لا يتوفر تلفاز. تحقق من الجهاز وتكامل Home Assistant وقيود التلفاز.|أوقف التشغيل بجهاز التحكم',
+ ur:'ٹی وی پر کاسٹ کریں|کاسٹ|بند کریں|NoorHub Live|NoorHub TV|کاسٹ وصول کریں|ٹی وی کوڈ|یہ کوڈ تین منٹ تک کارآمد ہے۔|دوبارہ کوشش کریں|کنکشن، ٹی وی اور اگر ضروری ہو تو کوڈ چیک کریں۔|ٹی وی سے جڑ گیا|کاسٹ روکیں|ماڈیولز میں Wall Display فعال کریں۔|ذاتی پیش رفت اور اطلاعات کے بغیر وال ڈسپلے۔|ٹی وی ویو دکھائیں|ٹی وی کوڈ سے جوڑیں|منسلک ٹی وی پر ‎/noorhub-wall‎ کھولیں اور کاسٹ وصول کریں دبائیں۔ آٹھ ہندسے نیچے درج کریں۔|جوڑیں|جوڑ رہے ہیں…|براہ راست چلانے کے لیے Home Assistant کا منتظم پروفائل درکار ہے۔|ٹی وی تلاش کیے جا رہے ہیں…|ٹی وی منتخب کریں|ٹی وی پر چلائیں|درخواست بھیج دی گئی|ٹی وی دستیاب نہیں۔ ٹی وی، Home Assistant اور پابندیاں چیک کریں۔|ریموٹ سے روکیں',
+ fr:'Diffuser sur la TV|Diffuser|Fermer|NoorHub Live|NoorHub TV|Recevoir la diffusion|Code TV|Code valable trois minutes.|Réessayer|Vérifiez la connexion, la TV et le code éventuel.|TV connectée|Arrêter la diffusion|Activez Wall Display dans Modules.|Affichage mural sans progression personnelle ni notifications.|Afficher la vue TV|Associer avec un code TV|Ouvrez /noorhub-wall sur la TV associée et choisissez Recevoir la diffusion. Saisissez les huit chiffres ci-dessous.|Connecter|Connexion…|La lecture directe exige un profil administrateur dans Home Assistant.|Recherche de TV…|Choisissez la TV|Lire sur la TV|Demande envoyée|Aucune TV disponible. Vérifiez la TV, Home Assistant et les restrictions.|Arrêtez avec la télécommande',
+ de:'Auf TV übertragen|Übertragen|Schließen|NoorHub Live|NoorHub TV|Übertragung empfangen|TV-Code|Der Code gilt drei Minuten.|Erneut versuchen|Verbindung, TV und gegebenenfalls Code prüfen.|Mit TV verbunden|Übertragung beenden|Wall Display unter Module einschalten.|Wandanzeige ohne persönlichen Fortschritt und Meldungen.|TV-Ansicht anzeigen|Mit TV-Code koppeln|Öffne /noorhub-wall auf dem gekoppelten TV und wähle Übertragung empfangen. Gib unten die acht Ziffern ein.|Verbinden|Verbinden…|Direkte Wiedergabe erfordert ein Administratorprofil in Home Assistant.|TV-Suche…|TV auswählen|Auf TV abspielen|Anfrage gesendet|Kein TV verfügbar. TV, Home Assistant und TV-Sperre prüfen.|Mit Fernbedienung beenden',
+ tr:'TV’ye yayınla|Yayınla|Kapat|NoorHub Live|NoorHub TV|Yayını al|TV kodu|Kod üç dakika geçerlidir.|Tekrar dene|Bağlantıyı, TV’yi ve varsa kodu kontrol edin.|TV’ye bağlandı|Yayını durdur|Modüllerde Wall Display özelliğini açın.|Kişisel ilerleme ve bildirimler olmadan duvar görünümü.|TV görünümünü aç|TV koduyla eşleştir|Eşleştirilen televizyonda /noorhub-wall adresini açıp Yayını al seçeneğini seçin. Aşağıya sekiz rakamı girin.|Bağlan|Bağlanıyor…|Doğrudan oynatma için Home Assistant yönetici profili gerekir.|TV aranıyor…|TV seç|TV’de oynat|İstek gönderildi|Kullanılabilir TV yok. TV, Home Assistant ve kısıtlamaları kontrol edin.|Kumandayla durdurun',
+ es:'Enviar al televisor|Enviar|Cerrar|NoorHub Live|NoorHub TV|Recibir emisión|Código de TV|El código dura tres minutos.|Reintentar|Comprueba la conexión, el televisor y el código si procede.|TV conectada|Detener emisión|Activa Wall Display en Módulos.|Panel sin progreso personal ni avisos.|Mostrar vista de TV|Vincular con código de TV|Abre /noorhub-wall en la TV vinculada y elige Recibir emisión. Introduce los ocho dígitos abajo.|Conectar|Conectando…|La reproducción directa requiere un perfil administrador en Home Assistant.|Buscando televisores…|Elige un televisor|Reproducir en TV|Solicitud enviada|No hay TV disponible. Comprueba la TV, Home Assistant y las restricciones.|Detener con el mando',
+ id:'Transmisikan ke TV|Kirim|Tutup|NoorHub Live|NoorHub TV|Terima transmisi|Kode TV|Kode berlaku tiga menit.|Coba lagi|Periksa koneksi, TV dan kode jika ada.|Terhubung ke TV|Hentikan transmisi|Aktifkan Wall Display di Modul.|Tampilan dinding tanpa progres pribadi atau notifikasi.|Tampilkan layar TV|Sambungkan dengan kode TV|Buka /noorhub-wall di TV yang dipasangkan, pilih Terima transmisi, lalu masukkan delapan angka di bawah.|Hubungkan|Menghubungkan…|Pemutaran langsung memerlukan profil admin di Home Assistant.|Mencari TV…|Pilih TV|Putar di TV|Permintaan dikirim|Tidak ada TV tersedia. Periksa TV, Home Assistant dan pembatasan.|Hentikan dengan remote'
 };
 const keys=copy.keys.split('|');
 function translate(language){
@@ -16,8 +16,7 @@ function translate(language){
   return key=>words[keys.indexOf(key)];
 }
 
-// The TV uses its own restricted Wall Display data. Only a deliberate browser-tab
-// share sends pixels, peer-to-peer. No microphone, public signaling or TURN service.
+// Only project widgets and data safe to display on a shared TV.
 const safeKinds = new Set('clock date hijri next countdown prayers sunrise iqama friday night ramadan iftar_countdown ayah hadith dua dhikr letter'.split(' '));
 export function tvState(state) {
   const blocks = state.layout || [];
@@ -26,7 +25,17 @@ export function tvState(state) {
   if (!layout.length) layout.push({kind:'clock',width:3,height:1});
   const values = {};
   for (const {kind} of layout) if (Object.hasOwn(state.values || {},kind)) values[kind] = state.values[kind];
-  return {layout,values,language:state.language,timezone:state.timezone,date:state.date,theme:state.theme,phonetic:state.phonetic};
+  const result={layout,values,language:state.language,timezone:state.timezone,date:state.date,theme:state.theme,phonetic:state.phonetic};
+  if(state.display?.widgets){
+    const publicClock=['brand','analog','makkah_time','week_strip','year_progress'];
+    const widgets=state.display.widgets.filter(({kind})=>publicClock.includes(kind)||safeKinds.has(kind)&&available.includes(kind));
+    if(!widgets.length)widgets.push({kind:'clock',x:100,y:300,w:800,h:400,look:'clear'});
+    result.display={...state.display,widgets};
+    result.paired=true;
+    result.values={};
+    for(const {kind} of widgets)if(safeKinds.has(kind)&&Object.hasOwn(state.values||{},kind))result.values[kind]=state.values[kind];
+  }
+  return result;
 }
 const icon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M3 9V5.8C3 4.8 3.8 4 5 4h14c1.2 0 2 .8 2 2v12c0 1-.8 2-2 2h-4M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4"/><circle cx="3" cy="20" r="1" stroke="none" fill="currentColor"/></svg>';
 const style = `
@@ -40,7 +49,7 @@ dialog.nh-cast{background:var(--nh-card,#fbfaf4);width:min(94vw,540px);max-heigh
 .nh-cast button,.nh-cast input,.nh-cast select,.nh-tv button{margin:0;border:1px solid var(--nh-card-line,#c9d8d0);padding:10px 13px;border-radius:13px;font:600 14px/1.35 system-ui;color:var(--nh-control-ink,#16483f);min-height:44px;background:var(--nh-card-soft,white);max-width:100%;cursor:pointer;letter-spacing:normal}
 .nh-cast :is(button,input,select):focus-visible,.nh-tv button:focus-visible{outline:3px solid var(--nh-card-accent-ink,#bb8c42);outline-offset:2px}
 .nh-cast button[disabled]{opacity:.5;cursor:default}
-.nh-cast .cast-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:18px 0}
+.nh-cast .cast-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:18px 0}
 .nh-cast .cast-pick button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;padding:12px 4px;overflow-wrap:anywhere;white-space:normal;text-align:center}
 .nh-cast .cast-pick button[aria-pressed=true],.nh-cast .go{background:var(--nh-action,#095349);color:var(--nh-on-action,white);border-color:var(--nh-action,#095349)}
 .nh-cast .cast-pick svg{width:24px;height:24px}
@@ -66,7 +75,6 @@ dialog.nh-tv{width:100vw;height:100dvh;background:var(--nh-scene-bg,#092e29);col
 `;
 const modes = {
  live:'<path d="M4 5h16v14H4z"/><path d="m10 9 5 3-5 3Z"/>',
- screen:'<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M7 21h10m-5-3v3"/>',
  board:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 14h18m-6-10v10"/>'
 };
 function makeDialog(host, name, lang, html) {
@@ -214,13 +222,11 @@ export class TvReceiver extends Link {
   }
 }
 
-function systemHint(t){
-  const ua=navigator.userAgent;
-  return t(/android/i.test(ua)?'android':/iPad|iPhone|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'apple':'chrome');
-}
 export class TvCast extends Link{
   constructor(host,channels){super(host);this.channels=channels}
   button(compact=false){
+    if(!compact&&(/android|ipad|iphone|ipod/i.test(navigator.userAgent)||
+        (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))return '';
     const t=translate(this.host.locale);
     return `<button type="button" class="nh-cast-toggle${compact?' small':''}" data-action="tv_cast" aria-label="${t('title')}" title="${t('title')}" aria-haspopup="dialog" data-i18n-skip>${icon}<span>${t('cast')}</span></button>`;
   }
@@ -276,26 +282,19 @@ export class TvCast extends Link{
       return;
     }
     if(mode==='live'){this.live(page);return}
-    const board=mode==='board';
-    if(board&&!h.enabled(17)){page.innerHTML='<p>'+t('disabled')+'</p>';return}
-    page.innerHTML=`<p>${t(board?'public':'privacy')}</p><p>${systemHint(t)}</p>
-      <button type="button" class="go" data-present>${t(board?'show':'fullscreen')}</button>`;
+    if(!h.enabled(17)){page.innerHTML='<p>'+t('disabled')+'</p>';return}
+    page.innerHTML=`<p>${t('public')}</p><button type="button" class="go" data-present>${t('show')}</button>`;
     page.querySelector('[data-present]').onclick=()=>{
       this.dismiss();
-      if(board){
-        this.tv=presentation(h,h.locale,()=>this.closeTV());
-        this.refreshTV();
-      }else if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{})}
-      else if(document.fullscreenEnabled&&h.requestFullscreen)h.requestFullscreen().catch(()=>h.toast(systemHint(t)));
-      else h.toast(systemHint(t));
+      this.tv=presentation(h,h.locale,()=>this.closeTV());
+      this.refreshTV();
     };
-    if(h.demo||!h.profilesUI.admin||!h.enabled(17))return;
-    const available=board||!!(globalThis.RTCPeerConnection&&navigator.mediaDevices?.getDisplayMedia&&globalThis.isSecureContext);
+    if(h.demo||!h.profilesUI.admin)return;
     const details=document.createElement('details');
-    details.innerHTML=`<summary>${t('pair')}</summary><p>${t('steps')}</p>${available?`<form><label>${t('code')}<input type="text" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="off" dir="ltr"></label>
-      <button class="go" type="submit">${t('connect')}</button></form>`:'<p>'+t('unsupported')+'</p>'}`;
+    details.innerHTML=`<summary>${t('pair')}</summary><p>${t('steps')}</p><form><label>${t('code')}<input type="text" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="off" dir="ltr"></label>
+      <button class="go" type="submit">${t('connect')}</button></form>`;
     page.append(details);
-    if(available)details.querySelector('form').onsubmit=e=>{
+    details.querySelector('form').onsubmit=e=>{
       e.preventDefault();this.connect(mode,details.querySelector('input').value);
     };
   }
@@ -307,43 +306,20 @@ export class TvCast extends Link{
     this.host.updateWall(this.tv.querySelector('noorhub-wall-board'),true);
   }
   async connect(mode,pin){
-    if(this.session||!/^\d{8}$/.test(pin))return;
+    if(mode!=='board'||this.session||!/^\d{8}$/.test(pin))return;
     const s=this.begin();s.mode=mode;
     this.draw();
     this.status('connecting');
     try{
       const payload={mode,pin};
-      if(mode==='screen'){
-        const media=navigator.mediaDevices;
-        const handle=crypto.randomUUID?.();
-        let verify=false;
-        if(handle&&media.setCaptureHandleConfig){
-          try{media.setCaptureHandleConfig({handle,permittedOrigins:[location.origin]});verify=true}catch{}
-        }
-        let stream;
-        try{
-          stream=await media.getDisplayMedia({video:{displaySurface:'browser'},audio:false,
-            preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'});
-          if(this.session!==s){stopMedia(stream);return}
-          s.stream=stream;
-          const track=stream.getVideoTracks()[0];
-          if(track.getSettings().displaySurface!=='browser'||(verify&&track.getCaptureHandle?.()?.handle!==handle))throw Error('tab');
-          track.onended=()=>{if(this.session===s)this.stop()};
-          const peer=this.peerFor(s);
-          peer.addTransceiver(track,{direction:'sendonly',streams:[stream]});
-          await peer.setLocalDescription(await peer.createOffer());
-          payload.sdp=await localDescription(peer);
-        }finally{if(verify)try{media.setCaptureHandleConfig({handle:'',permittedOrigins:[]})}catch{}}
-      }
       if(this.session!==s)return;
       if(!this.host.profilesUI.admin||!this.host.enabled(17))throw Error('profile');
       await call(this.host,'connect',payload);
       if(this.session!==s){if(!this.session)call(this.host,'end').catch(()=>{});return}
       s.bound=true;this.indicate();
-      if(mode==='board')this.connected();
-      else s.deadline=setTimeout(()=>{if(this.session===s)this.fail()},30000);
+      this.connected();
       this.poll(s);
-    }catch(e){if(this.session===s){this.stop();this.status(e.name==='NotAllowedError'?'cancel':e.message==='tab'?'tab':'error')}}
+    }catch{if(this.session===s){this.stop();this.status('error')}}
   }
 
 

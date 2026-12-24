@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 from urllib.parse import urlparse
 from .ramadan import METHODS, validate_anchor
 from .voice import managed_name
-from .const import DEFAULTS, VISUAL_OPTIONS, PRAYERS, WALL_MODULES, THEME_DEFAULT, THEME_PRESETS, LANGUAGES, CURRENCIES, MODULES, ADHAN_CATALOG, KAHF_TRACKS
+from .const import DEFAULTS, VISUAL_OPTIONS, PRAYERS, WALL_MODULES, THEME_DEFAULT, THEME_PRESETS, LANGUAGES, CURRENCIES, MODULES, ADHAN_CATALOG, KAHF_TRACKS, LOCAL_ADHAN
 import copy
 import re
 import random
@@ -291,8 +291,19 @@ def catalog_adhan(ident):
     return row
 
 
+def seed_adhan(settings):
+    """Populate only untouched, empty lists once. Preserve custom URLs and explicit silence."""
+    for kind, row in LOCAL_ADHAN.items():
+        key = kind + "_favorites"
+        fallback = kind + "_url"
+        if settings.get(key) == [] and settings.get(fallback) == DEFAULTS[fallback]:
+            settings[key] = [row.copy()]
+
+
 def validate_adhan_source(kind,url):
     """Validate media for the prayer list explicitly chosen by the household admin."""
+    if kind in LOCAL_ADHAN and url == LOCAL_ADHAN[kind]["url"]:
+        return url
     if kind not in ("fajr","adhan") or not isinstance(url,str) or len(url)>1000 or not valid_media(url) or any(c.isspace() for c in url):
         raise ValueError("Ongeldige audiobron")
     if url.startswith("media-source://mawaqit/"):
@@ -311,7 +322,7 @@ def validate_adhan_favorites(value,kind=None):
         name,url=item["name"],item["url"]
         if not isinstance(name,str) or not 1<=len(name.strip())<=80 or any(ord(c)<32 for c in name):
             raise ValueError("Geef de adhan een naam van maximaal 80 tekens")
-        if not isinstance(url,str) or not 1<=len(url)<=1000 or not valid_media(url) or any(c.isspace() for c in url):
+        if not isinstance(url,str) or not 1<=len(url)<=1000 or (not valid_media(url) and not any(x["url"] == url for x in LOCAL_ADHAN.values())) or any(c.isspace() for c in url):
             raise ValueError("Ongeldige audio-URL of media-ID")
         if kind is not None: validate_adhan_source(kind,url)
         if any(x["url"]==url for x in result):
@@ -397,6 +408,9 @@ WIDGET_MODULES = {
     **WALL_MODULES, "brand": 17, "status": 1, "profiles": 17, "mode": 17,
     "live_makkah": 17, "live_madinah": 17, "radio": 26, "studio": 3,
     "fast_wake": 15, "verse_wake": 27, "calendar": 6, "leaderboard": 25, "arch": 1,
+    "analog": 17, "makkah_time": 17, "week_strip": 17, "year_progress": 17,
+    "daylight": 1, "fast_span": 1, "prayer_span": 1, "iqama_left": 1, "sunrise_left": 1,
+    "kahf_left": 14, "night_left": 10, "letters_three": 13, "dhikr_three": 7, "verse_next": 3,
 }
 
 
@@ -485,6 +499,12 @@ def validate_settings(current, patch, catalog):
             value = validate_anchor(value)
         elif key == "calendar_method":
             if value not in METHODS: raise ValueError("Ongeldige Hijri-rekenmethode")
+        elif key == "header_mode":
+            if value not in ("inherit", "light", "dark", "auto", "sun"):
+                raise ValueError("Ongeldige weergave")
+        elif key == "card_colors":
+            if value not in ("theme", "original"):
+                raise ValueError("Ongeldige weergave")
         elif key == "card_motion":
             if value not in ("off", "calm", "lively"):
                 raise ValueError("Ongeldige weergave")
@@ -511,6 +531,14 @@ def validate_settings(current, patch, catalog):
             known={e["id"] for e in catalog["scenes"]} | set(current.get("prayer_scenes",{}).values())
             if not isinstance(value,dict) or any(k not in PRAYERS or not isinstance(v,str) or (v and v not in known) for k,v in value.items()): raise ValueError("Ongeldige gebedsscènes")
             value={k:v for k,v in value.items() if v}
+        elif key == "speaker_aliases":
+            known = {row["id"] for row in catalog["speakers"]} | set(current.get(key, {}))
+            if not isinstance(value, dict) or len(value) > 200 or any(
+                entity not in known or not isinstance(label, str) or not 1 <= len(label.strip()) <= 48
+                or not label.isprintable() for entity, label in value.items()
+            ):
+                raise ValueError("Ongeldige speakernaam")
+            value = {entity: label.strip() for entity, label in value.items()}
         elif key in ("speaker_menu","tv_menu"):
             domain="tvs" if key=="tv_menu" else "speakers"
             known={row["id"] for row in catalog[domain]} | set(current.get(key) or [])

@@ -5,6 +5,15 @@ dialog.nh-live-viewer {
   max-width:none;max-height:none;overflow:hidden;background:#020906;color:white;
 }
 .nh-live-viewer.nh-inline{position:absolute;inset:0;color:white;background:#020906}
+.nh-live-dock{position:fixed;inset-inline-end:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:min(336px,74vw);aspect-ratio:16/9;min-height:156px;z-index:24;isolation:isolate;border-radius:16px;overflow:hidden;border:1px solid var(--nh-scene-accent);box-shadow:0 6px 25px #0005;background:#020906}
+.nh-live-dock:empty,.nh-live-stage .nh-live-return,.nh-live-dock .nh-cast-toggle{display:none}
+.nh-live-dock .nh-live-stage .nh-live-return{display:grid;place-items:center;min-height:36px;width:36px;padding:0;font:20px/1 system-ui}
+.nh-live-dock .nh-live-stage.is-playing.quiet .nh-live-bar:not(:has(:focus-visible)){opacity:1;pointer-events:auto}
+.nh-live-dock .nh-live-stage .nh-live-bar{flex-wrap:nowrap;padding-bottom:5px}
+.nh-live-dock .nh-live-stage .nh-live-bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nh-live-dock .nh-live-bar button{flex:none}
+.nh-live-dock .nh-live-stage .nh-live-state strong{display:none}
+.nh-live-dock .nh-live-state{overflow:auto}
 .nh-inline .nh-live-stage .nh-live-bar{padding:5px 9px;gap:6px}
 .nh-inline .nh-live-bar b{display:block;font-size:14px}
 .nh-inline .nh-live-stage .nh-live-close{min-height:36px;width:36px;font-size:22px}
@@ -90,12 +99,29 @@ export class LivePlayer {
     return this.host.shadowRoot.querySelector('.noorhub-live-channel[data-value="'+channel+'"]')?.parentElement;
   }
 
+  moveInline(target){
+    if(this.viewer.parentElement===target)return;
+    // A state-preserving DOM move keeps MediaSource, native controls and playback intact.
+    if(target.moveBefore&&this.viewer.isConnected&&target.isConnected)target.moveBefore(this.viewer,null);
+    else target.append(this.viewer);
+  }
+
+  parkInline(){
+    if(!this.viewer?.classList.contains('nh-inline'))return;
+    if(!this.dock){
+      this.dock=document.createElement('div');
+      this.dock.className='nh-live-dock';
+      this.host.shadowRoot.append(this.dock);
+    }
+    this.moveInline(this.dock);
+  }
+
   restoreInline(){
     if(!this.viewer?.classList.contains('nh-inline'))return;
-    // Keep the existing video, buffer and controls across dashboard refreshes.
+    if(this.storageKey!==this.ownerKey||this.host.page==='wizard'){this.close(false);return;}
     const tile=this.tile(this.current.stream);
-    if(tile)tile.append(this.viewer);
-    else this.close(false);
+    if(tile)this.moveInline(tile);
+    else this.parkInline();
   }
 
   open(channel) {
@@ -106,6 +132,8 @@ export class LivePlayer {
       this.close(false);
     }
     const inline=this.startInline;
+    this.ownerKey=this.storageKey;
+    this.claimAudio=true;
     const dialog=this.viewer=document.createElement(inline?'div':'dialog');
     dialog.className=inline?'nh-live-viewer nh-inline':'nh-live-viewer';
     dialog.setAttribute('aria-label','NoorHub Live');
@@ -137,6 +165,17 @@ export class LivePlayer {
     if(inline){
       dialog.setAttribute('role','region');
       dialog.querySelector('b').textContent=item.name;
+      const back=document.createElement('button');
+      back.type='button';
+      back.className='nh-live-return';
+      back.textContent='↗';
+      back.setAttribute('aria-label',this.t('Terug')+' · NoorHub Live');
+      back.title=back.getAttribute('aria-label');
+      back.onclick=()=>{
+        this.host.openScoreTip?.('live');
+        this.viewer?.querySelector('.nh-live-close')?.focus({preventScroll:true});
+      };
+      close.before(back);
       dialog.querySelector('video').setAttribute('controlslist','nodownload');
       close.removeAttribute('autofocus');
       this.tile(channel).append(dialog);
@@ -149,7 +188,7 @@ export class LivePlayer {
       button.type='button';
       button.dataset.station=item.stream;
       button.textContent=item.name;
-      button.onclick=()=>{if(item!==this.current)this.tune(item.stream);};
+      button.onclick=()=>{if(item!==this.current){this.claimAudio=true;this.tune(item.stream);}};
       close.before(button);
     }
     const root=this.host.shadowRoot;
@@ -224,6 +263,9 @@ export class LivePlayer {
       document.exitFullscreen().catch(()=>{});
     dialog.close?.();
     dialog.remove();
+    this.dock?.remove();
+    this.dock=null;
+    this.claimAudio=false;
     if(restoreFocus)this.tile(this.current.stream)?.querySelector('button')?.focus({preventScroll:true});
     this.current=null;
   }
@@ -315,6 +357,10 @@ export class LivePlayer {
       video.addEventListener('playing',()=>{
         session.blocked=false;
         if(this.host.adhanPause?.active){this.holdForAdhan();return;}
+        if(this.claimAudio||session.paused){
+          this.claimAudio=false;
+          this.host.prioritizeLive?.(session);
+        }
         session.played=true;
         session.paused=false;
         session.position=video.currentTime;

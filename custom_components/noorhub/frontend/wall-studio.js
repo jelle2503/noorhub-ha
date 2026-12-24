@@ -39,29 +39,21 @@ const templates=panorama=>({
   widget('calendar',27,631,294,345,'solid'),widget('leaderboard',334,631,303,345,'solid'),widget('hadith',650,631,322,345,'solid')],
  free:[widget('clock',45,92,400,216),widget('date',50,315,500,78)]
 });
-const extra={brand:17,status:1,profiles:17,mode:17,live_makkah:17,live_madinah:17,radio:26,studio:3,fast_wake:15,verse_wake:27,calendar:6,leaderboard:25,arch:1};
+const extra={analog:17,makkah_time:17,week_strip:17,year_progress:17,daylight:1,fast_span:1,prayer_span:1,iqama_left:1,sunrise_left:1,kahf_left:14,night_left:10,letters_three:13,dhikr_three:7,verse_next:3,brand:17,status:1,profiles:17,mode:17,live_makkah:17,live_madinah:17,radio:26,studio:3,fast_wake:15,verse_wake:27,calendar:6,leaderboard:25,arch:1};
 const labels={
- de:'Panorama|Gebetsbogen|Hören|Familie|Frei|NoorHub folgen|Hell|Dunkel|Gerät|Sonne|Transparent|Glas|Deckend|Kompakt|Breit|Mein Profil|Tag / Nacht|Adhan und Iqama|Kalender|Familienrangliste|Sunna-Wecker|Koranwecker|Layout|Hintergrund|Anzeige|Widget hinzufügen|Stil|Vorschau|Zurück|Klassisches Layout|Meinen Namen, meine Weckzeiten und meine Gesamtpunkte für die ausgewählten Widgets auf dem gekoppelten Wandtablet freigeben.|Keine freigegebenen Profile|Nächstes Gebet|in|Adhan an|Adhan aus|Iqama um|Kein Wecker|Tag|Woche|Monat|Gesamt|Fertig|Anpassen|Widget wählen|Nach vorne|Verschiebe die Widgets in der Vorschau und ändere ihre Größe.|Kein aktiver Wettbewerb|Keine Widgets verfügbar|Audio nicht verfügbar|Klein|Mittel|Groß|Vollbild|Widgets|Einstellungen|Keine Zeiten verfügbar|Für alle am Wanddisplay sichtbar|Wähle vor dem Speichern ein sichtbares Widget.|Unter Module aktivieren|Von Sonnenaufgang bis Sonnenuntergang. Ohne Sonnendaten folgt das Display dem Gerät.|Kein geteilter Wecker|Standardgröße|Weiter|Zurück|Pause|Abspielen|Schließen|Heute|Profil wechseln|Stopp|Ein anderes Layout ändert nur die Vorschau, bis du speicherst.|Dynamischer Himmel · Sonne und Mond|Das Licht folgt dem Standort von Home Assistant. Die Gebetszeiten bleiben gleich.|Keine Himmelsdaten verfügbar. Die normale Anzeige bleibt aktiv.'.split('|'),
- fr:'Panorama|Arc des prières|Écouter|Famille|Libre|Suivre NoorHub|Clair|Sombre|Appareil|Soleil|Transparent|Verre|Opaque|Compact|Large|Mon profil|Jour / nuit|Adhan et iqama|Calendrier|Classement familial|Réveil du jeûne|Réveil coranique|Disposition|Fond|Affichage|Ajouter un widget|Style|Aperçu|Retour|Disposition classique|Partager mon nom, mes réveils et mes points sur la tablette murale associée pour les widgets choisis.|Aucun profil partagé|Prochaine prière|dans|Adhan activé|Adhan désactivé|Iqama à|Aucun réveil|Jour|Semaine|Mois|Total|Terminé|Personnaliser|Choisir un widget|Premier plan|Déplacez et redimensionnez les widgets dans l’aperçu.|Aucune compétition en cours|Aucun widget disponible|Audio indisponible|Petit|Moyen|Grand|Plein écran|Widgets|Réglages|Horaires indisponibles|Visible par tous sur cet écran|Sélectionnez un widget visible avant d’enregistrer.|Activer dans Modules|Du lever au coucher du soleil. Sans ces données, l’écran suit l’appareil.|Aucun réveil partagé|Taille par défaut|Suivant|Précédent|Pause|Lecture|Fermer|Aujourd’hui|Changer de profil|Arrêter|La disposition enregistrée est conservée jusqu’au prochain enregistrement.|Ciel dynamique · soleil et lune|La lumière suit le lieu configuré dans Home Assistant. Les prières gardent leurs horaires.|Données indisponibles. L’affichage habituel reste actif.'.split('|'),
- es:'Panorama|Arco de oración|Escuchar|Familia|Libre|Seguir NoorHub|Claro|Oscuro|Dispositivo|Sol|Transparente|Cristal|Opaco|Compacto|Ancho|Mi perfil|Día / noche|Adhan e iqama|Calendario|Clasificación familiar|Alarma de ayuno|Alarma del Corán|Diseño|Fondo|Vista|Añadir widget|Estilo|Vista previa|Volver|Diseño clásico|Compartir mi nombre, mis alarmas y mi puntuación en la tableta vinculada para los widgets elegidos.|No hay perfiles compartidos|Siguiente oración|en|Adhan activo|Adhan inactivo|Iqama a las|Sin alarma|Día|Semana|Mes|Total|Listo|Personalizar|Elegir widget|Traer al frente|Mueve y cambia el tamaño de los widgets en la vista previa.|Sin competición activa|No hay widgets disponibles|Audio no disponible|Pequeño|Mediano|Grande|Pantalla completa|Widgets|Ajustes|Horarios no disponibles|Visible para todos en esta pantalla|Elige un widget visible antes de guardar.|Activar en Módulos|Del amanecer al ocaso. Sin estos datos, la pantalla sigue al dispositivo.|Sin alarmas compartidas|Tamaño original|Siguiente|Anterior|Pausar|Reproducir|Cerrar|Hoy|Cambiar de perfil|Detener|El cambio solo modifica la vista previa hasta que guardes.|Cielo dinámico · sol y luna|La luz sigue la ubicación de Home Assistant sin cambiar las horas de oración.|Sin datos del cielo. Se mantiene la vista habitual.'.split('|'),
- tr:'Panorama|Namaz yayı|Dinle|Aile|Serbest|NoorHub’ı izle|Açık|Koyu|Cihaz|Güneş|Şeffaf|Cam|Opak|Kompakt|Geniş|Profilim|Gündüz / gece|Ezan ve kamet|Takvim|Aile sıralaması|Sünnet orucu alarmı|Kur’an alarmı|Düzen|Arka plan|Görünüm|Widget ekle|Stil|Önizleme|Geri|Klasik düzen|Seçtiğim widget’lar için adımı, alarm saatlerimi ve puan toplamlarımı bağlı duvar tabletiyle paylaş.|Paylaşılan profil yok|Sonraki namaz|kalan|Ezan açık|Ezan kapalı|Kamet|Alarm yok|Gün|Hafta|Ay|Toplam|Bitti|Özelleştir|Widget seç|Öne getir|Önizlemede widget’ları taşıyın ve boyutlarını değiştirin.|Aktif yarışma yok|Kullanılabilir widget yok|Ses kullanılamıyor|Küçük|Orta|Büyük|Tam ekran|Widget’lar|Ayarlar|Saatler kullanılamıyor|Bu ekranda herkes görebilir|Kaydetmeden önce görünür bir widget seçin.|Modüller bölümünden açın|Gün doğumundan gün batımına kadar. Veri yoksa cihazın ayarı kullanılır.|Paylaşılan alarm yok|Varsayılan boyut|Sonraki|Önceki|Duraklat|Oynat|Kapat|Bugün|Profil değiştir|Durdur|Kaydedene kadar sadece önizleme değişir.|Dinamik gökyüzü · güneş ve ay|Işık Home Assistant konumunu izler. Namaz vakitleri değişmez.|Gökyüzü verisi yok. Normal görünüm etkin.'.split('|'),
- id:'Panorama|Busur salat|Dengarkan|Keluarga|Bebas|Ikuti NoorHub|Terang|Gelap|Perangkat|Matahari|Transparan|Kaca|Solid|Ringkas|Lebar|Profil saya|Siang / malam|Azan dan ikamah|Kalender|Peringkat keluarga|Alarm puasa sunah|Alarm Al-Qur’an|Tata letak|Latar|Tampilan|Tambah widget|Gaya|Pratinjau|Kembali|Tata letak klasik|Bagikan nama, jam alarm dan jumlah poin saya ke tablet dinding yang terhubung untuk widget yang dipilih.|Tidak ada profil yang dibagikan|Salat berikutnya|dalam|Azan aktif|Azan nonaktif|Ikamah pukul|Tidak ada alarm|Hari|Minggu|Bulan|Total|Selesai|Sesuaikan|Pilih widget|Ke depan|Geser dan ubah ukuran widget di pratinjau.|Tidak ada kompetisi aktif|Widget tidak tersedia|Audio tidak tersedia|Kecil|Sedang|Besar|Layar penuh|Widget|Pengaturan|Waktu tidak tersedia|Terlihat oleh semua orang di layar ini|Pilih widget yang terlihat sebelum menyimpan.|Aktifkan di Modul|Dari matahari terbit hingga terbenam. Tanpa data matahari, layar mengikuti perangkat.|Tidak ada alarm yang dibagikan|Ukuran standar|Berikutnya|Sebelumnya|Jeda|Putar|Tutup|Hari ini|Ganti profil|Hentikan|Perubahan hanya berlaku di pratinjau hingga disimpan.|Langit dinamis · matahari dan bulan|Cahaya mengikuti lokasi Home Assistant tanpa mengubah jadwal salat.|Data langit tidak tersedia. Tampilan biasa tetap aktif.'.split('|'),
- ur:'پینوراما|نماز کی قوس|سنیں|خاندان|آزاد|NoorHub کے مطابق|روشن|تاریک|آلہ|سورج|شفاف|شیشہ|ٹھوس|مختصر|چوڑا|میری پروفائل|دن / رات|اذان اور اقامت|کیلنڈر|خاندانی درجہ بندی|سنت روزے کا الارم|قرآن کا الارم|ترتیب|پس منظر|نمائش|ویجٹ شامل کریں|انداز|پیش منظر|واپس|کلاسیکی ترتیب|منتخب ویجٹس کے لیے میرا نام، الارم کے اوقات اور کل پوائنٹس منسلک وال ٹیبلیٹ پر دکھائیں۔|کوئی مشترکہ پروفائل نہیں|اگلی نماز|باقی|اذان فعال|اذان بند|اقامت|کوئی الارم نہیں|دن|ہفتہ|مہینہ|کل|مکمل|تبدیلی کریں|ویجٹ منتخب کریں|آگے لائیں|پیش منظر میں ویجٹس منتقل کریں اور ان کا سائز بدلیں۔|فعال مقابلہ نہیں|کوئی ویجٹ دستیاب نہیں|آڈیو دستیاب نہیں|چھوٹا|درمیانہ|بڑا|پوری سکرین|ویجٹس|ترتیبات|اوقات دستیاب نہیں|اس سکرین پر سب دیکھ سکتے ہیں|محفوظ کرنے سے پہلے ایک نظر آنے والا ویجٹ منتخب کریں۔|ماڈیولز میں فعال کریں|طلوع سے غروب تک۔ ڈیٹا نہ ہو تو آلے کی ترتیب استعمال ہوتی ہے۔|کوئی مشترکہ الارم نہیں|اصل سائز|اگلا|پچھلا|توقف|چلائیں|بند کریں|آج|پروفائل بدلیں|روکیں|محفوظ کرنے تک تبدیلی صرف پیش منظر میں نظر آتی ہے۔|متحرک آسمان · سورج اور چاند|روشنی ہوم اسسٹنٹ کے مقام کے مطابق ہے۔ نماز کے اوقات نہیں بدلتے۔|آسمان کی معلومات دستیاب نہیں۔ عام منظر فعال ہے۔'.split('|'),
- nl:['Panorama','Gebedsboog','Luisteren','Gezin','Vrij','Volg NoorHub','Licht','Donker','Apparaat','Zon','Transparant','Glas','Effen','Compact','Breed','Mijn profiel','Dag / nacht','Adhan en iqama','Kalender','Gezinscompetitie','Sunnah-wekker','Koranwekker','Indeling','Achtergrond','Weergave','Voeg widget toe','Stijl','Voorbeeld','Terug','Klassieke indeling','Deel mijn naam, wektijden en puntentotalen met de gekoppelde wandtablet voor de gekozen widgets.','Geen gedeelde profielen','Volgend gebed','nog','Adhan aan','Adhan uit','Iqama om','Geen wekker','Dag','Week','Maand','Totaal','Gereed','Zelf aanpassen','Kies een widget','Voorgrond','Verplaats en vergroot widgets op het voorbeeld.','Geen actieve competitie','Geen beschikbare widgets','Audio niet beschikbaar','Klein','Middel','Groot','Volledig scherm','Widgets','Instellingen','Geen tijden beschikbaar','Voor iedereen op het wanddisplay','Kies een zichtbare widget om de indeling op te slaan.','Inschakelen bij Modules','Zonsopkomst tot zonsondergang. Zonder zongegevens volgt het scherm je apparaat.','Geen gedeelde wekker','Standaardmaat','Volgende','Vorige','Pauzeren','Afspelen','Sluiten','Vandaag','Wissel profiel','Stoppen','Een ander ontwerp vervangt je voorbeeld. Je opgeslagen indeling blijft behouden tot je opslaat.','Dynamische hemel · zon en maan','Volgt de locatie van Home Assistant en bepaalt de lichtstand. De gebedstijden blijven gelijk.','Geen actuele hemelgegevens. De gewone weergave blijft actief.'],
- en:['Panorama','Prayer arc','Listen','Family','Free','Follow NoorHub','Light','Dark','Device','Sun','Transparent','Glass','Solid','Compact','Wide','My profile','Day / night','Adhan and iqama','Calendar','Family leaderboard','Sunnah alarm','Quran alarm','Layout','Background','Appearance','Add widget','Style','Preview','Back','Classic layout','Share my name, alarm times and point totals with the paired wall tablet for selected widgets.','No shared profiles','Next prayer','in','Adhan on','Adhan off','Iqama at','No alarm','Day','Week','Month','All time','Done','Customize','Choose a widget','Bring forward','Drag and resize widgets on the preview.','No active competition','No widgets available','Audio unavailable','Small','Medium','Large','Full screen','Widgets','Settings','Times unavailable','Shared with everyone on this display','Choose a visible widget before saving.','Enable in Modules','From sunrise to sunset. Without solar data, the screen follows your device.','No shared alarm','Default size','Next','Previous','Pause','Play','Close','Today','Switch profile','Stop','Changing layouts replaces the preview. Your saved layout is kept until you save.','Dynamic sky · sun and moon','Uses the Home Assistant location to set the light. Prayer times stay unchanged.','Sky data unavailable. Using the regular appearance.'],
- ar:['بانوراما','قوس الصلاة','استماع','العائلة','حر','اتبع نورهب','فاتح','داكن','الجهاز','الشمس','شفاف','زجاج','مصمت','مضغوط','عريض','ملفي','ليل / نهار','الأذان والإقامة','التقويم','ترتيب العائلة','منبه الصيام','منبه القرآن','تخطيط','خلفية','مظهر','أضف أداة','نمط','معاينة','رجوع','التخطيط الكلاسيكي','مشاركة اسمي وأوقات التنبيه ومجموع النقاط مع شاشة الحائط للأدوات المحددة.','لا توجد ملفات مشتركة','الصلاة القادمة','بعد','الأذان مفعّل','الأذان متوقف','الإقامة','لا منبه','اليوم','الأسبوع','الشهر','المجموع','تم','تخصيص','اختر أداة','إلى الأمام','حرّك الأدوات وغيّر حجمها.','لا منافسة نشطة','لا أدوات متاحة','الصوت غير متاح','صغير','متوسط','كبير','ملء الشاشة','الأدوات','الإعدادات','الأوقات غير متاحة','مشترك مع الجميع على الشاشة','اختر أداة ظاهرة للحفظ.','تفعيل من الوحدات','من شروق الشمس إلى غروبها أو حسب الجهاز عند غياب البيانات.','لا منبهات مشتركة','الحجم الافتراضي','التالي','السابق','إيقاف مؤقت','تشغيل','إغلاق','اليوم','تبديل الملف','إيقاف','يؤدي تغيير التخطيط إلى استبدال المعاينة فقط حتى الحفظ.','سماء متحركة · الشمس والقمر','يعتمد الضوء على موقع المنزل. لا تتغير مواقيت الصلاة.','بيانات السماء غير متاحة. يُستخدم المظهر العادي.']
+ de:'Panorama|Gebetsbogen|Hören|Familie|Frei|NoorHub folgen|Hell|Dunkel|Gerät|Sonne|Transparent|Glas|Deckend|Kompakt|Breit|Mein Profil|Tag / Nacht|Adhan und Iqama|Kalender|Familienrangliste|Sunna-Wecker|Koranwecker|Layout|Hintergrund|Anzeige|Widget hinzufügen|Stil|Vorschau|Zurück||Meinen Namen, meine Weckzeiten und meine Gesamtpunkte für die ausgewählten Widgets auf dem gekoppelten Wandtablet freigeben.|Keine freigegebenen Profile|Nächstes Gebet|in|Adhan an|Adhan aus|Iqama um|Kein Wecker|Tag|Woche|Monat|Gesamt|Fertig|Anpassen|Widget wählen|Nach vorne|Verschiebe die Widgets in der Vorschau und ändere ihre Größe.|Kein aktiver Wettbewerb|Keine Widgets verfügbar|Audio nicht verfügbar|Klein|Mittel|Groß|Vollbild|Widgets|Einstellungen|Keine Zeiten verfügbar|Für alle am Wanddisplay sichtbar|Wähle vor dem Speichern ein sichtbares Widget.|Unter Module aktivieren|Von Sonnenaufgang bis Sonnenuntergang. Ohne Sonnendaten folgt das Display dem Gerät.|Kein geteilter Wecker|Standardgröße|Weiter|Zurück|Pause|Abspielen|Schließen|Heute|Profil wechseln|Stopp|Ein anderes Layout ändert nur die Vorschau, bis du speicherst.|Dynamischer Himmel · Sonne und Mond|Das Licht folgt dem Standort von Home Assistant. Die Gebetszeiten bleiben gleich.|Keine Himmelsdaten verfügbar. Die normale Anzeige bleibt aktiv.'.split('|'),
+ fr:'Panorama|Arc des prières|Écouter|Famille|Libre|Suivre NoorHub|Clair|Sombre|Appareil|Soleil|Transparent|Verre|Opaque|Compact|Large|Mon profil|Jour / nuit|Adhan et iqama|Calendrier|Classement familial|Réveil du jeûne|Réveil coranique|Disposition|Fond|Affichage|Ajouter un widget|Style|Aperçu|Retour||Partager mon nom, mes réveils et mes points sur la tablette murale associée pour les widgets choisis.|Aucun profil partagé|Prochaine prière|dans|Adhan activé|Adhan désactivé|Iqama à|Aucun réveil|Jour|Semaine|Mois|Total|Terminé|Personnaliser|Choisir un widget|Premier plan|Déplacez et redimensionnez les widgets dans l’aperçu.|Aucune compétition en cours|Aucun widget disponible|Audio indisponible|Petit|Moyen|Grand|Plein écran|Widgets|Réglages|Horaires indisponibles|Visible par tous sur cet écran|Sélectionnez un widget visible avant d’enregistrer.|Activer dans Modules|Du lever au coucher du soleil. Sans ces données, l’écran suit l’appareil.|Aucun réveil partagé|Taille par défaut|Suivant|Précédent|Pause|Lecture|Fermer|Aujourd’hui|Changer de profil|Arrêter|La disposition enregistrée est conservée jusqu’au prochain enregistrement.|Ciel dynamique · soleil et lune|La lumière suit le lieu configuré dans Home Assistant. Les prières gardent leurs horaires.|Données indisponibles. L’affichage habituel reste actif.'.split('|'),
+ es:'Panorama|Arco de oración|Escuchar|Familia|Libre|Seguir NoorHub|Claro|Oscuro|Dispositivo|Sol|Transparente|Cristal|Opaco|Compacto|Ancho|Mi perfil|Día / noche|Adhan e iqama|Calendario|Clasificación familiar|Alarma de ayuno|Alarma del Corán|Diseño|Fondo|Vista|Añadir widget|Estilo|Vista previa|Volver||Compartir mi nombre, mis alarmas y mi puntuación en la tableta vinculada para los widgets elegidos.|No hay perfiles compartidos|Siguiente oración|en|Adhan activo|Adhan inactivo|Iqama a las|Sin alarma|Día|Semana|Mes|Total|Listo|Personalizar|Elegir widget|Traer al frente|Mueve y cambia el tamaño de los widgets en la vista previa.|Sin competición activa|No hay widgets disponibles|Audio no disponible|Pequeño|Mediano|Grande|Pantalla completa|Widgets|Ajustes|Horarios no disponibles|Visible para todos en esta pantalla|Elige un widget visible antes de guardar.|Activar en Módulos|Del amanecer al ocaso. Sin estos datos, la pantalla sigue al dispositivo.|Sin alarmas compartidas|Tamaño original|Siguiente|Anterior|Pausar|Reproducir|Cerrar|Hoy|Cambiar de perfil|Detener|El cambio solo modifica la vista previa hasta que guardes.|Cielo dinámico · sol y luna|La luz sigue la ubicación de Home Assistant sin cambiar las horas de oración.|Sin datos del cielo. Se mantiene la vista habitual.'.split('|'),
+ tr:'Panorama|Namaz yayı|Dinle|Aile|Serbest|NoorHub’ı izle|Açık|Koyu|Cihaz|Güneş|Şeffaf|Cam|Opak|Kompakt|Geniş|Profilim|Gündüz / gece|Ezan ve kamet|Takvim|Aile sıralaması|Sünnet orucu alarmı|Kur’an alarmı|Düzen|Arka plan|Görünüm|Widget ekle|Stil|Önizleme|Geri||Seçtiğim widget’lar için adımı, alarm saatlerimi ve puan toplamlarımı bağlı duvar tabletiyle paylaş.|Paylaşılan profil yok|Sonraki namaz|kalan|Ezan açık|Ezan kapalı|Kamet|Alarm yok|Gün|Hafta|Ay|Toplam|Bitti|Özelleştir|Widget seç|Öne getir|Önizlemede widget’ları taşıyın ve boyutlarını değiştirin.|Aktif yarışma yok|Kullanılabilir widget yok|Ses kullanılamıyor|Küçük|Orta|Büyük|Tam ekran|Widget’lar|Ayarlar|Saatler kullanılamıyor|Bu ekranda herkes görebilir|Kaydetmeden önce görünür bir widget seçin.|Modüller bölümünden açın|Gün doğumundan gün batımına kadar. Veri yoksa cihazın ayarı kullanılır.|Paylaşılan alarm yok|Varsayılan boyut|Sonraki|Önceki|Duraklat|Oynat|Kapat|Bugün|Profil değiştir|Durdur|Kaydedene kadar sadece önizleme değişir.|Dinamik gökyüzü · güneş ve ay|Işık Home Assistant konumunu izler. Namaz vakitleri değişmez.|Gökyüzü verisi yok. Normal görünüm etkin.'.split('|'),
+ id:'Panorama|Busur salat|Dengarkan|Keluarga|Bebas|Ikuti NoorHub|Terang|Gelap|Perangkat|Matahari|Transparan|Kaca|Solid|Ringkas|Lebar|Profil saya|Siang / malam|Azan dan ikamah|Kalender|Peringkat keluarga|Alarm puasa sunah|Alarm Al-Qur’an|Tata letak|Latar|Tampilan|Tambah widget|Gaya|Pratinjau|Kembali||Bagikan nama, jam alarm dan jumlah poin saya ke tablet dinding yang terhubung untuk widget yang dipilih.|Tidak ada profil yang dibagikan|Salat berikutnya|dalam|Azan aktif|Azan nonaktif|Ikamah pukul|Tidak ada alarm|Hari|Minggu|Bulan|Total|Selesai|Sesuaikan|Pilih widget|Ke depan|Geser dan ubah ukuran widget di pratinjau.|Tidak ada kompetisi aktif|Widget tidak tersedia|Audio tidak tersedia|Kecil|Sedang|Besar|Layar penuh|Widget|Pengaturan|Waktu tidak tersedia|Terlihat oleh semua orang di layar ini|Pilih widget yang terlihat sebelum menyimpan.|Aktifkan di Modul|Dari matahari terbit hingga terbenam. Tanpa data matahari, layar mengikuti perangkat.|Tidak ada alarm yang dibagikan|Ukuran standar|Berikutnya|Sebelumnya|Jeda|Putar|Tutup|Hari ini|Ganti profil|Hentikan|Perubahan hanya berlaku di pratinjau hingga disimpan.|Langit dinamis · matahari dan bulan|Cahaya mengikuti lokasi Home Assistant tanpa mengubah jadwal salat.|Data langit tidak tersedia. Tampilan biasa tetap aktif.'.split('|'),
+ ur:'پینوراما|نماز کی قوس|سنیں|خاندان|آزاد|NoorHub کے مطابق|روشن|تاریک|آلہ|سورج|شفاف|شیشہ|ٹھوس|مختصر|چوڑا|میری پروفائل|دن / رات|اذان اور اقامت|کیلنڈر|خاندانی درجہ بندی|سنت روزے کا الارم|قرآن کا الارم|ترتیب|پس منظر|نمائش|ویجٹ شامل کریں|انداز|پیش منظر|واپس||منتخب ویجٹس کے لیے میرا نام، الارم کے اوقات اور کل پوائنٹس منسلک وال ٹیبلیٹ پر دکھائیں۔|کوئی مشترکہ پروفائل نہیں|اگلی نماز|باقی|اذان فعال|اذان بند|اقامت|کوئی الارم نہیں|دن|ہفتہ|مہینہ|کل|مکمل|تبدیلی کریں|ویجٹ منتخب کریں|آگے لائیں|پیش منظر میں ویجٹس منتقل کریں اور ان کا سائز بدلیں۔|فعال مقابلہ نہیں|کوئی ویجٹ دستیاب نہیں|آڈیو دستیاب نہیں|چھوٹا|درمیانہ|بڑا|پوری سکرین|ویجٹس|ترتیبات|اوقات دستیاب نہیں|اس سکرین پر سب دیکھ سکتے ہیں|محفوظ کرنے سے پہلے ایک نظر آنے والا ویجٹ منتخب کریں۔|ماڈیولز میں فعال کریں|طلوع سے غروب تک۔ ڈیٹا نہ ہو تو آلے کی ترتیب استعمال ہوتی ہے۔|کوئی مشترکہ الارم نہیں|اصل سائز|اگلا|پچھلا|توقف|چلائیں|بند کریں|آج|پروفائل بدلیں|روکیں|محفوظ کرنے تک تبدیلی صرف پیش منظر میں نظر آتی ہے۔|متحرک آسمان · سورج اور چاند|روشنی ہوم اسسٹنٹ کے مقام کے مطابق ہے۔ نماز کے اوقات نہیں بدلتے۔|آسمان کی معلومات دستیاب نہیں۔ عام منظر فعال ہے۔'.split('|'),
+ nl:['Panorama','Gebedsboog','Luisteren','Gezin','Vrij','Volg NoorHub','Licht','Donker','Apparaat','Zon','Transparant','Glas','Effen','Compact','Breed','Mijn profiel','Dag / nacht','Adhan en iqama','Kalender','Gezinscompetitie','Sunnah-wekker','Koranwekker','Indeling','Achtergrond','Weergave','Voeg widget toe','Stijl','Voorbeeld','Terug','','Deel mijn naam, wektijden en puntentotalen met de gekoppelde wandtablet voor de gekozen widgets.','Geen gedeelde profielen','Volgend gebed','nog','Adhan aan','Adhan uit','Iqama om','Geen wekker','Dag','Week','Maand','Totaal','Gereed','Zelf aanpassen','Kies een widget','Voorgrond','Verplaats en vergroot widgets op het voorbeeld.','Geen actieve competitie','Geen beschikbare widgets','Audio niet beschikbaar','Klein','Middel','Groot','Volledig scherm','Widgets','Instellingen','Geen tijden beschikbaar','Voor iedereen op het wanddisplay','Kies een zichtbare widget om de indeling op te slaan.','Inschakelen bij Modules','Zonsopkomst tot zonsondergang. Zonder zongegevens volgt het scherm je apparaat.','Geen gedeelde wekker','Standaardmaat','Volgende','Vorige','Pauzeren','Afspelen','Sluiten','Vandaag','Wissel profiel','Stoppen','Een ander ontwerp vervangt je voorbeeld. Je opgeslagen indeling blijft behouden tot je opslaat.','Dynamische hemel · zon en maan','Volgt de locatie van Home Assistant en bepaalt de lichtstand. De gebedstijden blijven gelijk.','Geen actuele hemelgegevens. De gewone weergave blijft actief.'],
+ en:['Panorama','Prayer arc','Listen','Family','Free','Follow NoorHub','Light','Dark','Device','Sun','Transparent','Glass','Solid','Compact','Wide','My profile','Day / night','Adhan and iqama','Calendar','Family leaderboard','Sunnah alarm','Quran alarm','Layout','Background','Appearance','Add widget','Style','Preview','Back','','Share my name, alarm times and point totals with the paired wall tablet for selected widgets.','No shared profiles','Next prayer','in','Adhan on','Adhan off','Iqama at','No alarm','Day','Week','Month','All time','Done','Customize','Choose a widget','Bring forward','Drag and resize widgets on the preview.','No active competition','No widgets available','Audio unavailable','Small','Medium','Large','Full screen','Widgets','Settings','Times unavailable','Shared with everyone on this display','Choose a visible widget before saving.','Enable in Modules','From sunrise to sunset. Without solar data, the screen follows your device.','No shared alarm','Default size','Next','Previous','Pause','Play','Close','Today','Switch profile','Stop','Changing layouts replaces the preview. Your saved layout is kept until you save.','Dynamic sky · sun and moon','Uses the Home Assistant location to set the light. Prayer times stay unchanged.','Sky data unavailable. Using the regular appearance.'],
+ ar:['بانوراما','قوس الصلاة','استماع','العائلة','حر','اتبع نورهب','فاتح','داكن','الجهاز','الشمس','شفاف','زجاج','مصمت','مضغوط','عريض','ملفي','ليل / نهار','الأذان والإقامة','التقويم','ترتيب العائلة','منبه الصيام','منبه القرآن','تخطيط','خلفية','مظهر','أضف أداة','نمط','معاينة','رجوع','','مشاركة اسمي وأوقات التنبيه ومجموع النقاط مع شاشة الحائط للأدوات المحددة.','لا توجد ملفات مشتركة','الصلاة القادمة','بعد','الأذان مفعّل','الأذان متوقف','الإقامة','لا منبه','اليوم','الأسبوع','الشهر','المجموع','تم','تخصيص','اختر أداة','إلى الأمام','حرّك الأدوات وغيّر حجمها.','لا منافسة نشطة','لا أدوات متاحة','الصوت غير متاح','صغير','متوسط','كبير','ملء الشاشة','الأدوات','الإعدادات','الأوقات غير متاحة','مشترك مع الجميع على الشاشة','اختر أداة ظاهرة للحفظ.','تفعيل من الوحدات','من شروق الشمس إلى غروبها أو حسب الجهاز عند غياب البيانات.','لا منبهات مشتركة','الحجم الافتراضي','التالي','السابق','إيقاف مؤقت','تشغيل','إغلاق','اليوم','تبديل الملف','إيقاف','يؤدي تغيير التخطيط إلى استبدال المعاينة فقط حتى الحفظ.','سماء متحركة · الشمس والقمر','يعتمد الضوء على موقع المنزل. لا تتغير مواقيت الصلاة.','بيانات السماء غير متاحة. يُستخدم المظهر العادي.']
 };
-const revertPrompt={
- nl:'Terug naar de klassieke indeling? Je opgeslagen ontwerp van Wall Display 2.0 wordt vervangen.',
- en:'Return to the classic layout? This replaces your saved Wall Display 2.0 design.',
- de:'Zurück zum klassischen Layout? Dein gespeichertes Design für Wall Display 2.0 wird ersetzt.',
- ar:'هل تريد العودة إلى التخطيط الكلاسيكي؟ سيحل محل تصميم Wall Display 2.0 المحفوظ.',
- fr:'Revenir à la disposition classique ? Votre disposition Wall Display 2.0 sera remplacée.',
- es:'¿Volver al diseño clásico? Se sustituirá tu diseño guardado de Wall Display 2.0.',
- tr:'Klasik düzene dönülsün mü? Kaydedilen Wall Display 2.0 düzeni değiştirilecek.',
- id:'Kembali ke tata letak klasik? Desain Wall Display 2.0 yang tersimpan akan diganti.',
- ur:'کلاسیکی ترتیب پر واپس جائیں؟ اس سے وال ڈسپلے 2.0 کا محفوظ ڈیزائن بدل جائے گا۔'
-};
+
+
+
 const looks=['clear','glass','solid','compact','wide'],modes=['inherit','light','dark','auto','sun'];
 const periods=['day','week','month','all'];
 const prayers=['fajr','shuruq','dhuhr','asr','maghrib','isha'];
@@ -73,10 +65,10 @@ const speaker=icon('M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14');
 const play=icon('M7 4v16l13-8Z'), pause=icon('M8 5v14m8-14v14');
 const channels=['makkah','madinah'].map((city,i)=>({name:i?'Madinah Live':'Makkah Live',stream:i?'sunna':'quran',mosque:i?'Masjid an-Nabawi':'Masjid al-Haram',image:asset('live/'+city+'.webp')}));
 const stations={all:'The great voices',warsh:'Warsh',mujawwad:'Mujawwad'};
-const sizes={mode:[63,100],profiles:[146,97],clock:[414,206],date:[475,75],next:[485,148],status:[906,90],prayers:[905,142],arch:[480,340],brand:[190,69],calendar:[292,355],leaderboard:[300,340],hadith:[356,344],studio:[312,275],radio:[312,275],live_makkah:[302,279],live_madinah:[302,279]};
+const sizes={analog:[195,330],week_strip:[396,190],letters_three:[300,226],dhikr_three:[290,320],mode:[63,100],profiles:[146,97],clock:[414,206],date:[475,75],next:[485,148],status:[906,90],prayers:[905,142],arch:[480,340],brand:[190,69],calendar:[292,355],leaderboard:[300,340],hadith:[356,344],studio:[312,275],radio:[312,275],live_makkah:[302,279],live_madinah:[302,279]};
 const style=`
 :host([studio]){padding:0;isolation:isolate}
-:host([studio])>.canvas,:host([studio])>.tools,:host([studio])>.library,:host([studio])>.inspector,:host([studio])>p:empty{display:none!important}
+
 .ws{--w-ac:#eac18b;--w-bg:#30241e;--w-fg:#f9eedc;--w-muted:#d4bea4;--w-on:#302016;font:400 1rem/1.35 NHManrope,system-ui,sans-serif}
 .ws svg{width:1.26em;height:1.26em;flex:none;vertical-align:middle}
 .ws .stage{position:relative;overflow:hidden;isolation:isolate;container-type:size;width:100%;aspect-ratio:1136/684;color:var(--w-fg);background:var(--w-bg);border-radius:1.5cqw;direction:ltr}
@@ -317,6 +309,18 @@ export class WallStudio {
   return mode==='sun'?solarDark(this.v,this.now,this.b.media.matches):mode==='dark'||(mode==='auto'&&this.b.media.matches);
  }
  get options(){return [...new Set([...Object.keys(extra),...(this.s.available||[])])];}
+ widgetPicker(){
+  const present=new Set(this.draft.widgets.map(w=>w.kind));
+  const groups=new Map(['time','prayer','fasting','quran','learning','family'].map(key=>[key,[]]));
+  for(const kind of this.options){
+   if(present.has(kind))continue;
+   const label=this.label(kind)+(this.can(kind)?'':' · '+this.t(59));
+   groups.get(this.b.widgetGroup(kind)).push(`<option value="${this.esc(kind)}">${this.esc(label)}</option>`);
+  }
+  const html=[...groups].filter(([,items])=>items.length).map(([key,items])=>
+    `<optgroup label="${this.esc(this.b.word(key))}">${items.join('')}</optgroup>`).join('');
+  return `<select data-change="add"><option value="">＋ ${this.t(25)}</option>${html}</select>`;
+ }
  get person(){return this.v.people?.[this.member]||this.v.people?.[0]||{};}
  t(i){return labels[this.b.lang]?.[i]||labels.en[i];}
  can(k){
@@ -346,22 +350,30 @@ export class WallStudio {
   this.b.render();
  }
  header(){
-  const title='<b>Wall Display 2.0</b>';
-  if(!this.draft)return '<div class="external">'+title+(this.b.save?this.btn('edit',this.b.words[8]):'')+this.btn('full',this.t(53))+'</div>';
-  if(this.preview)return '<div class="external">'+title+this.btn('preview',this.t(28))+this.btn('full',this.t(53))+'</div>';
+  if(!this.draft)return this.b.saveDesign?'<div class="external">'+this.btn('edit',this.b.words[8],'','class="primary"')+this.btn('full',this.t(53))+'</div>':'';
+  if(this.preview)return '<div class="external">'+this.btn('preview',this.t(28))+this.btn('full',this.t(53))+'</div>';
   const d=this.draft;
   const followsSky=this.dynamic&&this.skyAt(this.now);
   const opts=Object.fromEntries(modes.map((k,i)=>[k,this.t(5+i)]));
+  const current=this.s.theme.preset;
+  const name=themes[current]||this.s.presetName||'NoorHub';
   const buttons=['inherit',...Object.keys(themes)].map(k=>{
    const disabled=k!=='inherit'&&!this.s.allowed?.includes(k);
-   const img=k==='inherit'?(themes[this.s.theme.preset]?this.s.theme.preset:''):k;
-   return this.btn('theme',`<i style="${artwork.has(img)?'background-image:url('+scene(img,this.dark)+')':''}"></i>${themes[k]||this.t(5)}${disabled?' · Plus':''}`,k,`aria-pressed="${d.theme===k}" ${disabled?'disabled':''}`);
+   const img=k==='inherit'?current:k;
+   const caption=k==='inherit'?this.t(5)+'<small>↻ '+this.esc(name)+'</small>':themes[k];
+   const bg=artwork.has(img)?'background-image:url('+scene(img,this.dark)+')':'background:linear-gradient(130deg,var(--brand),var(--accent))';
+   return this.btn('theme',`<i style="${bg}"></i>${caption}${disabled?' · Plus':''}`,k,`aria-pressed="${d.theme===k}" ${disabled?'disabled':''}`);
   }).join('');
-  return `<div class="external">${title}${this.btn('cancel',this.b.words[10])}${this.btn('preview',this.t(27))}${this.btn('save',this.b.words[9],'','class="primary"')}</div>
+
+
+
+
+  return `<div class="external">${this.btn('cancel',this.b.words[10])}${this.btn('preview',this.t(27))}${this.btn('save',this.b.words[9],'','class="primary"')}</div>
   <div class="panel"><div class="row2"><strong>${this.t(22)}</strong>${Object.keys(this.layouts).map((key,i)=>this.btn('template',this.t(i),key,'class="pick" aria-pressed="'+(d.layout===key)+'"')).join('')}</div>
   <small>${this.t(71)}</small><div class="scenes">${buttons}</div>
+  ${d.theme==='inherit'?'<small class="follow-hint">'+this.b.word('follow_hint')+'</small>':''}
   <div class="control"><label>${this.t(24)}${this.select('mode',opts,followsSky?'sun':d.mode,followsSky?'disabled':'')}</label>
-  <label>${this.t(25)}${this.select('add',{'':'＋ '+this.t(25),...Object.fromEntries(this.options.filter(k=>!d.widgets.some(w=>w.kind===k)).map(k=>[k,this.label(k)+(this.can(k)?'':' · '+this.t(59))]))},'')}</label>
+  <label>${this.t(25)}${this.widgetPicker()}</label>
   <label>${this.t(54)}${this.select('selected',Object.fromEntries(d.widgets.map(w=>[w.kind,this.label(w.kind)])),this.selected)}</label></div>
   ${d.mode==='sun'?'<small>'+this.t(60)+'</small>':''}
   <div class="sky-choice"><label class="tick"><input data-change="arch" type="checkbox" ${this.can('arch')?'':'disabled'} ${d.widgets.some(w=>w.kind==='arch')?'checked':''}> Prayer Journey · ${this.t(1)}</label>
@@ -376,7 +388,7 @@ export class WallStudio {
   <div class="control"><label>${this.t(26)}${this.select('look',Object.fromEntries(looks.map((k,i)=>[k,this.t(i+10)])),b.look)}</label>
   ${['x','y','w','h'].map((k,i)=>`<label>${['X','Y',this.b.words[12],this.b.words[13]][i]} (%)<input type="range" min="${i<2?0:45}" max="${i<2?955:1000}" value="${b[k]}" data-change="${k}"></label>`).join('')}</div>`:''}
   <label class="tick"><input type="checkbox" data-change="share" ${this.share?'checked':''}>${this.t(30)}</label>
-  <small>${this.t(57)}</small><div class="row2">${this.btn('classic',this.t(29))}${this.btn('save',this.b.words[9],'','class="primary"')}</div></div>`;
+  <small>${this.t(57)}</small><div class="row2">${this.btn('save',this.b.words[9],'','class="primary"')}</div></div>`;
  }
  styleWidget(w){return `left:${w.x/10}%;top:${w.y/10}%;width:${w.w/10}%;height:${w.h/10}%`;}
  render(){
@@ -386,7 +398,7 @@ export class WallStudio {
   if(this.lastPublic&&this.lastPublic!==next&&this.q('.sheet').open)this.q('.sheet').close();
   this.lastPublic=next;
   this.root.hidden=!this.active;b.toggleAttribute('studio',!!this.active);
-  if(!this.active){this.stop();this.q('.workspace').replaceChildren();this.root.remove();return;}
+  if(!this.active)return;
   if(!this.root.parentNode)b.shadowRoot.append(this.root);
   loadFonts();
   if(this.dragging)return;
@@ -411,7 +423,7 @@ export class WallStudio {
   if(!this.active||!this.q('.sky'))return;
   const dark=this.dark,key=Object.hasOwn(themes,this.theme)?this.theme:'plain',s=this.root;
   s.dataset.theme=key;s.toggleAttribute('data-light',!dark);
-  const colors=skins[key]?.[Number(dark)]||[dark?this.s.theme.dark_card:this.s.theme.light_card,dark?'#fff':'#172520',dark?'#f0efd8':'#374438',dark?'#f9d79d':'#234433',dark?'#221a16':'#fff'];
+  const colors=skins[key]?.[Number(dark)]||[dark?this.s.theme.dark_card||'#10241f':this.s.theme.light_card||'#f9f6ec',dark?'#fff':'#172520',dark?'#f0efd8':'#374438',dark?'#f9d79d':'#234433',dark?'#221a16':'#fff'];
   ['bg','fg','muted','ac','on'].forEach((name,i)=>s.style.setProperty('--w-'+name,colors[i]));
   const sky=this.q('.sky');
   if(!this.paintSky(sky,key,this.now))sky.style.backgroundImage=!artwork.has(key)?'radial-gradient(ellipse at 86% 20%,color-mix(in srgb,var(--brand) 32%,var(--w-bg)),var(--w-bg) 70%)':'url("'+scene(key,dark)+'")';
@@ -458,6 +470,7 @@ export class WallStudio {
   return `<strong>${this.label(k)}</strong><div class="readout">${at}</div><small>${value?sub:this.t(this.s.paired?61:37)}</small>`;
  }
  content(k){
+  if(k==='analog')return this.b.content(k);
   const v=this.v,b=this.b,e=this.esc;
   switch(k){
    case 'brand':return `<div class="brand"><img alt="" src="${asset('noorhub-mark.png')}">NoorHub</div>`;
@@ -540,6 +553,11 @@ export class WallStudio {
   const b=this.b,p=b.panel;
   return {shadowRoot:b.shadowRoot, get isConnected(){return b.isConnected;},data:b.state,
    _hass:p?._hass||b.transport,demo:p?.demo,livePreview:p?.livePreview?.bind(p),enabled:id=>id===26&&this.kinds.includes('radio'),
+   prioritizeLive:session=>{
+    if(this.live?.session!==session)return;
+    this.stopAudio();this.radio?.cancel();
+    p?.prioritizeLive?.(session,this.live);
+   },
    adhanPause:p?.adhanPause,trackListening:p?.trackListening?.bind(p)};
  }
  stopAudio(){
@@ -574,7 +592,6 @@ export class WallStudio {
   await r.play(key);this.tick();
  }
  watch(key){
-  this.stopAudio();this.radio?.cancel();this.b.panel?.radio?.cancel();
   this.live??=new LivePlayer(this.playerHost(),channels,k=>this.b.translateWall?.(k)||k);
   this.live.inlinePreference=true;this.live.lastKey=this.live.storageKey;
   this.live.open(key);
@@ -647,6 +664,7 @@ export class WallStudio {
   else if(k==='brand'||k==='clock'){this.actions();return;}
   else body=this.content(k);
   sheet.innerHTML='<h2>'+this.esc(this.label(k))+'</h2>'+body+this.btn('close',this.t(67));
+  this.b.clocks();
   if(!sheet.open)sheet.showModal();
  }
  actions(){
@@ -695,11 +713,11 @@ export class WallStudio {
   }
   if(cmd==='front'&&w){d.widgets.splice(d.widgets.indexOf(w),1);d.widgets.push(w);}
   if(cmd==='remove')this.remove(this.selected);
-  if(cmd==='classic'&&this.s.display?.widgets&&!window.confirm(revertPrompt[this.b.lang]||revertPrompt.en))return;
-  if(cmd==='save'||cmd==='classic'){
-   if(cmd==='save'&&!d.widgets.some(w=>this.can(w.kind))){this.note(this.t(58));return;}
+
+  if(cmd==='save'){
+   if(!d.widgets.some(w=>this.can(w.kind))){this.note(this.t(58));return;}
    this.saving=true;
-   const display=cmd==='classic'?{}:d;
+   const display=d;
    try{
     if(!await this.b.saveDesign(display,this.share))throw Error();
     this.s.display=display;this.s.share=this.share;this.draft=null;this.override=null;

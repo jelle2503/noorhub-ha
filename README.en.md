@@ -1,12 +1,15 @@
 # NoorHub · English
 
-## New in 1.0.2
+## New in 1.0.3
 
-- **Installation** — Back up Home Assistant and restart it after updating. On older installations, check dashboards and automations for references to retired sensors or the former NoorHub Core update entity.
-- **Wall Display 2.0** — Choose one of five layouts and move or resize widgets. Hijaz Sands, Madinah Serenity, Makkah Gold and Ramadan Nights each have day and night scenes. Set the prayer arc and dynamic sky independently.
-- **Profiles** — Choose from 39 statuses or share your activity automatically. Sharing is optional. Use your setup code to set one personal PIN for private features and TV time. Movie night requires the administrator PIN.
-- **Audio and prayer** — See who is listening where, test a speaker and adjust its volume. Each full 15 minutes of listening earns a quarter point. Prayer Journey shows the current time and Friday prayer on Fridays.
-- **Family quiz with 2,500 questions in nine languages** — Choose a language on each device. NoorHub Kids includes 155 lessons and ten final assessments. Translations and lesson content await independent review.
+- **Updates** — Make a backup and restart Home Assistant after installation. With early updates enabled, NoorHub checks every 30 minutes even when the dashboard is closed. New versions appear in the inbox. An administrator confirms installation and restart separately.
+- **Wall Display 2.0** — Your existing layout opens as widgets. Choose from 14 additional widgets or use the display as a screensaver. Audio keeps playing. Tap to return.
+- **Appearance** — Choose light or dark module headers for each profile, follow the theme or switch automatically or with the sun. Preview colours and the new backgrounds in Appearance.
+- **Setup and profiles** — The wizard remembers your place while you connect the required MAWAQIT calendar. Set a default profile on your device for a personal daily overview. The primary administrator can use the admin PIN for private features and personal TV time.
+- **Listening** — Quran Studio continues with the next surah by the same reciter. Live Quran Radio and NoorHub Live keep playing as you navigate. Name speakers by room and control the radio from your profile.
+- **Adhan** — Includes two recordings by Ezzedine Amarna, one for Fajr and one for the other prayers. Your own playlists are preserved.
+- **Family** — Everyone can see remaining TV time and movie night. Only the viewer’s time counts down. A designated family manager can manage alarm speakers and module access. Payments stay with the owner.
+- **Subscriptions** — Open Subscription in NoorHub after setup. A valid 50% voucher applies only to the first year of an annual Plus or Family subscription and cannot be combined with the trial month.
 
 ## Installation
 
@@ -14,7 +17,7 @@ As an administrator, make a backup first. Install NoorHub from Marketplace, rest
 
 ### How do I update NoorHub?
 
-Available updates appear in your personal inbox. Make a backup first. As an administrator, unlock management in NoorHub and install the update from Messages or Settings. Confirm the Home Assistant restart separately.
+Make a backup and restart Home Assistant after installation. With early updates enabled, NoorHub checks every 30 minutes even when the dashboard is closed. New versions appear in the inbox. An administrator confirms installation and restart separately.
 
 ## Plans
 
@@ -52,7 +55,7 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 
 - **Prayer Journey** — Prayer times, iqama, countdown and adhan. Choose separate favourites for Fajr and the other prayers.
 - **Live Quran Radio** — Listen to three live stations and see the current and upcoming recitations.
-- **Quran Studio** — Quran recitation with reciter and speaker selection.
+- **Quran Studio** — Quran Studio continues with the next surah by the same reciter.
 - **Daily Hadith** — Read the daily hadith with an explanation and a source reference.
 - **Islamic calendar** — Hijri date from MAWAQIT and calendar indications; future dates may vary by source and region.
 - **Tasbih & Dhikr** — Local counter with a personal goal and optional history.
@@ -60,9 +63,9 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 - **Dua Library** — Search 245 duas, check their sources and save your favourites.
 - **Jumu'ah Experience** — Check Friday prayer times and open Al-Kahf. With Plus or Family, you can schedule automatic recitation.
 - **Zakat Center** — Indicative calculation based on your own nisab; not comprehensive zakat advice.
-- **Wall Display** — Calm tablet display with clock and prayer times.
+- **Wall Display 2.0** — Your existing layout opens as widgets. Choose from 14 additional widgets or use the display as a screensaver. Audio keeps playing. Tap to return.
 - **Ayah of the Day** — Quran verse card with translation and recitation.
-- **Control Center** — Manage modules and settings. Administrators can unlock management and install updates from Messages or Settings.
+- **Control Center** — Make a backup and restart Home Assistant after installation. With early updates enabled, NoorHub checks every 30 minutes even when the dashboard is closed. New versions appear in the inbox. An administrator confirms installation and restart separately.
 - **Hadith library** — Search by topic, check the sources and save your favourites.
 - **Sadaqah** — Official IHH Netherlands donation links and QR in Basic; no donation payments within NoorHub.
 

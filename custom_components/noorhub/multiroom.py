@@ -120,6 +120,11 @@ def remap_speaker(settings, families, old, new):
         if not settings["tvs"]:
             settings["tv_manual"]=settings["tv_prayer"]=False
     remap_list(settings, "speaker_menu")
+    aliases = settings.get("speaker_aliases", {})
+    if old in aliases:
+        label = aliases.pop(old)
+        if new:
+            aliases.setdefault(new, label)
     remap_list(settings, "speakers")
     routes = settings["multiroom"]
     for route in ROUTE_MODULES:

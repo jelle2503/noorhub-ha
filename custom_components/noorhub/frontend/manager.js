@@ -9,7 +9,7 @@ class NoorHubUpdates extends HTMLElement {
       button:disabled,select:disabled{opacity:.6;cursor:default}#install{background:var(--nh-accent);color:var(--nh-on-accent);font-weight:700}
       #options,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}details{width:100%}summary{cursor:pointer}a{color:inherit}[hidden]{display:none}
       h3{margin:0}small{opacity:.8}label{display:grid;gap:6px}p{overflow-wrap:anywhere}
-      </style><h3>Updates</h3><small>NoorHub 1.0.2b1 · Marketplace</small>
+      </style><h3>Updates</h3><small>NoorHub 1.0.3b1 · Marketplace</small>
       <p role="status" aria-live="polite"></p>
       <div id="options" hidden><label><span></span><select id="channel" disabled>
         <option value="stable">Stable</option><option value="beta"></option></select></label>

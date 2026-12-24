@@ -26,6 +26,25 @@ def _personal_inbox_allowed(runtime, user):
     return user.is_admin or not any(p.get("user") == user.id for p in runtime.kids.profiles.values())
 
 
+@websocket_api.websocket_command({"type": "noorhub/release_watch"})
+@callback
+def ws_release_watch(hass, connection, msg):
+    """Signal a change only. Each profile reads its own permitted view afterwards."""
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    if not rt or not rt.running or not _personal_inbox_allowed(rt, connection.user):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang tot berichten.")
+        return
+
+    @callback
+    def changed(_event):
+        runtime = hass.data.get(DOMAIN, {}).get("runtime")
+        if runtime and runtime.running and _personal_inbox_allowed(runtime, connection.user):
+            connection.send_message(websocket_api.event_message(msg["id"], {}))
+
+    connection.subscriptions[msg["id"]] = hass.bus.async_listen("noorhub_release_changed", changed)
+    connection.send_result(msg["id"], None)
+
+
 @websocket_api.websocket_command({"type": "noorhub/release_info"})
 @callback
 def ws_release_info(hass, connection, msg):
@@ -146,19 +165,26 @@ async def ws_live_video(hass, connection, msg):
     connection.send_result(msg["id"], {"url": stream})
 
 
+def _listening_actor(rt, connection):
+    from .household import identity
+    if connection.user.is_admin:
+        return identity(connection.user.id, access.current(rt, connection), rt.families)
+    if bound := access.linked_profile(rt, connection.user):
+        return identity(*bound, rt.families)
+    raise ValueError("Geen toegang")
+
+
 @websocket_api.websocket_command({"type":"noorhub/radio", vol.Required("station"):vol.In(("all","warsh","mujawwad"))})
 @websocket_api.async_response
 async def ws_radio(hass,connection,msg):
     from aiohttp import ClientError
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
     runtime = hass.data.get(DOMAIN,{}).get("runtime")
-    actor = None
-    if runtime and not connection.user.is_admin:
-        bound = access.linked_profile(runtime, connection.user)
-        if not bound:
-            connection.send_error(msg["id"], "unauthorized", "Geen toegang")
-            return
-        actor = "/".join(bound)
+    try:
+        actor = _listening_actor(runtime, connection) if runtime else None
+    except ValueError:
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
     if runtime is None or not runtime.active(26, actor):
         connection.send_error(msg["id"], "not_ready", "Live Quran Radio is uitgeschakeld")
         return
@@ -168,6 +194,41 @@ async def ws_radio(hass,connection,msg):
         connection.send_error(msg["id"], "unavailable", "Assabile is tijdelijk niet bereikbaar")
         return
     connection.send_result(msg["id"], guide)
+
+
+@websocket_api.websocket_command({"type": "noorhub/recitation_sample",
+                                 vol.Required("source"): str, vol.Required("number"): int,
+                                 vol.Required("at"): vol.Any(int, float)})
+@websocket_api.async_response
+async def ws_recitation_sample(hass, connection, msg):
+    """Resolve a public track from the active guide or Studio catalogue, never a client URL."""
+    from aiohttp import ClientError
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from .const import CHAPTER_TRACKS
+    from .radio import STATIONS
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    if not rt:
+        connection.send_result(msg["id"], None)
+        return
+    key, number = msg["source"], msg["number"]
+    try:
+        actor = _listening_actor(rt, connection)
+        if not rt.active(26 if key in STATIONS else 3, actor):
+            raise ValueError
+        if key in STATIONS:
+            track, _ = listening.current_track(rt, key)
+            if track["start"] != number:
+                raise ValueError
+            url = track["url"]
+        else:
+            path = CHAPTER_TRACKS.get(key, {}).get(number)
+            if not path:
+                raise ValueError
+            url = "https://media.assabile.com" + path if path.startswith("/") else path
+        result = await rt.radio.sample(async_get_clientsession(hass), url, msg["at"])
+    except (TimeoutError, ClientError, OSError, ValueError):
+        result = None
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({"type":"noorhub/dua_state"})
@@ -348,11 +409,15 @@ async def _profile_change(hass,connection,msg,runtime):
         account=access.account_for(runtime, connection, member)
         user=identity(account,member,runtime.families)
         access.check(runtime,connection,member,action,value)
+        if action == "admin_activity":
+            access.renew_admin(runtime, connection, member)
+            connection.send_result(msg["id"], True)
+            return
         if action == "private_pin":
             connection.send_result(msg["id"], await access.private_pin(runtime, connection, member, value))
             return
-        if action == "erase_profile" and isinstance(value, dict) and member in runtime.families.get(account, {}).get("private_pins", {}):
-            value = True  # The personal PIN and confirmation were verified above.
+        if action == "erase_profile" and isinstance(value, dict) and access.profile_pin(runtime.families.get(account, {}), member):
+            value = True  # The profile credential and confirmation were verified above.
         if action in ("family_share_drop", "family_relief"):
             value = {k:v for k,v in value.items() if k != "token"}
         if action=="billing":
@@ -372,6 +437,7 @@ async def _profile_change(hass,connection,msg,runtime):
             await access.recover_pin(runtime,connection,member,value)
         elif action=="profile_lock":
             access.session(runtime,connection)["grant"]=None
+            access.session(runtime,connection).pop("delegated", None)
         elif action=="profile_manage":
             await access.manage(runtime,connection,value)
         elif action=="profile_edit":
@@ -703,7 +769,9 @@ async def async_setup(hass,config):
     websocket_api.async_register_command(hass,ws_change)
     websocket_api.async_register_command(hass,ws_updates)
     websocket_api.async_register_command(hass,ws_release_info)
+    websocket_api.async_register_command(hass,ws_release_watch)
     websocket_api.async_register_command(hass,ws_radio)
+    websocket_api.async_register_command(hass,ws_recitation_sample)
     websocket_api.async_register_command(hass,ws_live_video)
     websocket_api.async_register_command(hass,ws_cast)
     websocket_api.async_register_command(hass,ws_quran_state)
@@ -749,6 +817,12 @@ async def async_setup_entry(hass,entry):
             for path in reversed(registered):
                 frontend.async_remove_panel(hass, path)
             raise
+        if getattr(entry, "data", {}).get("start_requested"):
+            try:
+                from .start_screen import installation_panel
+                await installation_panel(hass, entry)
+            except Exception:
+                logging.getLogger(__name__).warning("NoorHub kon niet als startscherm worden ingesteld", exc_info=True)
     except Exception:
         await runtime.close()
         hass.data[DOMAIN].pop("runtime",None)
@@ -766,6 +840,12 @@ async def async_unload_entry(hass,entry):
     return True
 
 async def async_remove_entry(hass,entry):
+    if getattr(entry, "data", {}).get("start_user"):
+        try:
+            from .start_screen import installation_panel
+            await installation_panel(hass, entry, remove=True)
+        except Exception:
+            logging.getLogger(__name__).warning("Vorig startscherm kon niet worden hersteld", exc_info=True)
     from homeassistant.helpers.storage import Store
     from .feedback import Feedback
     from .usage import Usage

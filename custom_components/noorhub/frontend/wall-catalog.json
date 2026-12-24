@@ -146,6 +146,27 @@
     "ur"
   ],
   "labels": {
+    "saver": ["Schermbeveiliging", "Screen saver", "شاشة التوقف", "Écran de veille", "Bildschirmschoner", "Ekran koruyucu", "Salvapantallas", "Penghemat layar", "اسکرین سیور"],
+    "saver_help": ["Na deze tijd zonder bediening verschijnt Wall Display op dit apparaat. Audio speelt door. Tik om terug te gaan.", "After this much idle time, this device shows Wall Display. Audio keeps playing. Tap to return.", "تظهر شاشة الحائط على هذا الجهاز بعد فترة الخمول ويستمر الصوت. اضغط للعودة.", "Après cette période sans interaction, cet appareil affiche Wall Display. Le son continue. Touchez pour revenir.", "Nach dieser Ruhezeit erscheint Wall Display auf diesem Gerät. Audio läuft weiter. Zum Zurückkehren tippen.", "Bu süre boyunca işlem yapılmazsa bu cihazda Wall Display açılır. Ses devam eder. Dönmek için dokunun.", "Tras este tiempo sin actividad, se muestra Wall Display en este dispositivo. El audio continúa. Toca para volver.", "Setelah waktu tanpa aktivitas ini, Wall Display muncul di perangkat ini. Audio tetap diputar. Ketuk untuk kembali.", "اس وقفے کے بعد وال ڈسپلے ظاہر ہو گا۔ آڈیو چلتی رہے گی۔ واپس جانے کے لیے ٹیپ کریں۔"],
+    "idle_off": ["Uit", "Off", "إيقاف", "Désactivé", "Aus", "Kapalı", "Desactivado", "Nonaktif", "بند"],
+    "wake_wall": ["Tik om terug te gaan", "Tap to return", "اضغط للعودة", "Touchez pour revenir", "Zum Zurückkehren tippen", "Dönmek için dokunun", "Toca para volver", "Ketuk untuk kembali", "واپس جانے کے لیے ٹیپ کریں"],
+    "save_failed": ["Alleen voor deze sessie opgeslagen", "Saved for this session only", "تم الحفظ لهذه الجلسة فقط", "Enregistré pour cette session seulement", "Nur für diese Sitzung gespeichert", "Yalnız bu oturum için kaydedildi", "Guardado solo para esta sesión", "Disimpan hanya untuk sesi ini", "صرف اس سیشن کے لیے محفوظ کیا گیا"],
+    "follow_hint": ["Verander je het thema bij Uiterlijk, dan verandert Wall Display mee. Je widgets blijven op hun plek.", "Wall Display follows theme changes in Appearance. Your widgets stay in place.", "يتبع العرض تغييرات السمة في المظهر وتبقى الأدوات في مكانها.", "Wall Display suit le thème choisi dans Apparence. Les widgets restent en place.", "Wall Display folgt dem Design unter Aussehen. Die Widgets bleiben an ihrem Platz.", "Wall Display görünümdeki temayı izler. Araçlar yerinde kalır.", "Wall Display sigue el tema de Apariencia. Los widgets permanecen en su sitio.", "Wall Display mengikuti tema Tampilan. Widget tetap di tempatnya.", "وال ڈسپلے ظاہری شکل کی تھیم کے ساتھ بدلتا ہے۔ ویجٹ اپنی جگہ رہتے ہیں۔"],
+    "analog": ["Wijzerklok", "Analog clock", "ساعة بعقارب", "Horloge à aiguilles", "Analoguhr", "Analog saat", "Reloj analógico", "Jam analog", "سوئیوں والی گھڑی"],
+    "makkah_time": ["Tijd in Makkah", "Makkah time", "توقيت مكة", "Heure de La Mecque", "Uhrzeit in Mekka", "Mekke saati", "Hora de La Meca", "Waktu Makkah", "مکہ کا وقت"],
+    "week_strip": ["Deze week", "This week", "هذا الأسبوع", "Cette semaine", "Diese Woche", "Bu hafta", "Esta semana", "Pekan ini", "اس ہفتے"],
+    "year_progress": ["Jaarvoortgang", "Year progress", "تقدّم السنة", "Progression de l’année", "Jahresfortschritt", "Yıl ilerlemesi", "Progreso del año", "Progres tahun", "سال کی پیش رفت"],
+    "daylight": ["Daglicht", "Daylight", "ضوء النهار", "Lumière du jour", "Tageslicht", "Gün ışığı", "Luz del día", "Cahaya siang", "دن کی روشنی"],
+    "fast_span": ["Van Fajr tot Maghrib", "Fajr to Maghrib", "من الفجر إلى المغرب", "Du Fajr au Maghrib", "Von Fajr bis Maghrib", "Fecr ile akşam arası", "De Fajr a Maghrib", "Dari Subuh ke Magrib", "فجر سے مغرب تک"],
+    "prayer_span": ["Tussen twee gebeden", "Between prayers", "بين صلاتين", "Entre deux prières", "Zwischen den Gebeten", "İki namaz arası", "Entre oraciones", "Antara dua salat", "دو نمازوں کے درمیان"],
+    "iqama_left": ["Tot de iqama", "Until iqama", "حتى الإقامة", "Avant l’iqama", "Bis zur Iqama", "Kamete kalan", "Hasta la iqama", "Menuju ikamah", "اقامت تک"],
+    "sunrise_left": ["Tot zonsopkomst", "Until sunrise", "حتى الشروق", "Avant le lever du soleil", "Bis Sonnenaufgang", "Gün doğumuna kalan", "Hasta el amanecer", "Menuju matahari terbit", "طلوع آفتاب تک"],
+    "kahf_left": ["Tot Al-Kahf", "Until Al-Kahf", "حتى الكهف", "Avant Al-Kahf", "Bis Al-Kahf", "Kehf’e kalan", "Hasta Al-Kahf", "Menuju Al-Kahfi", "الکہف تک"],
+    "night_left": ["Tot het laatste derde", "Until the last third", "حتى الثلث الأخير", "Avant le dernier tiers", "Bis zum letzten Drittel", "Son üçte bire kalan", "Hasta el último tercio", "Menuju sepertiga akhir", "آخری تہائی تک"],
+    "letters_three": ["Drie letters per dag", "Three letters a day", "ثلاثة أحرف يوميًا", "Trois lettres par jour", "Drei Buchstaben täglich", "Günde üç harf", "Tres letras al día", "Tiga huruf sehari", "روزانہ تین حروف"],
+    "dhikr_three": ["Dhikr om te herhalen", "Dhikr to repeat", "أذكار للتكرار", "Dhikr à répéter", "Dhikr zum Wiederholen", "Tekrarlanacak zikirler", "Dhikr para repetir", "Zikir untuk diulang", "دہرانے کے لیے ذکر"],
+    "verse_next": ["Volgende geplande recitatie", "Next scheduled recitation", "التلاوة المجدولة التالية", "Prochaine récitation prévue", "Nächste geplante Rezitation", "Sıradaki planlı tilavet", "Próxima recitación programada", "Tilawah terjadwal berikutnya", "اگلی طے شدہ تلاوت"],
+
     "time": [
       "Tijd en kalender",
       "Time and calendar",

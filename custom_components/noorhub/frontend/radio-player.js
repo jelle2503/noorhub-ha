@@ -1,4 +1,4 @@
-// Public schedule metadata only. Audio loads directly from Assabile after a click.
+// Playback uses Assabile directly. The optional spectrum follows the same recording.
 const stations = {all:'The great voices', warsh:'Warsh', mujawwad:'Mujawwad'};
 const channels = Object.keys(stations);
 const audioDelays = [2000,5000,10000,20000];
@@ -38,7 +38,7 @@ function radioSky(station){
   ['#131532','#3d5084','#cca5a2','#796d8c','#494b73','#262d51','#121c37']
  ][station];
  // Keep each station recognisable while following the active theme, including custom colours.
- const tint=(i,amount,token='primary')=>`color-mix(in srgb,${colors[i]} ${100-amount}%,var(--nh-${token}))`;
+ const tint=(i,amount,token='primary')=>`color-mix(in srgb,${colors[i]} var(--nh-scene-native,${100-amount}%),var(--nh-${token}))`;
  const zen=tint(0,78,'scene-shade'),mid=tint(1,70,'scene-tone'),horizon=tint(2,64,'scene-accent'),far=tint(3,65,'scene-haze');
  const hill=tint(4,73,'scene-light'),city=tint(5,76,'scene-dusk'),front=tint(6,81,'scene-shadow');
  const prefix='noor-radio-sky-'+station;
@@ -135,7 +135,7 @@ export class RadioPlayer {
       </article>`).join('')}</div>`;
   }
   preview(host,layout){
-    // No data-radio-root: tick() must keep any real session in the mini player.
+    // Design previews must never take ownership of an active stream.
     const windows=layout==='windows';
     host.innerHTML=windows?this.windowsMarkup():this.classicMarkup();
     const examples=[
@@ -280,24 +280,17 @@ export class RadioPlayer {
   }
   tick(){
     const root=by(this.panel.shadowRoot,'root');
-    const mini=by(this.panel.shadowRoot,'mini');
     if(!this.panel.enabled(26)){
       if(this.playing)this.stop();
-      if(mini)mini.hidden=true;
       return;
     }
-    if(mini)mini.hidden=!!root||!this.playing;
     if(!root){
       const key=this.playing;
       if(!key)return;
       if(Date.now()>=(this.retry.get(key)||0)&&!this.pending.has(key))this.load(key);
+      // Outside the module, the profile bubble owns transport controls.
+      // Keep following the live schedule, including title and track changes.
       const current=this.current(key);
-      if(mini){
-        mini.querySelector('bdi').textContent=[this.adhanStation&&this.t('Gepauzeerd'),stations[key],current.track?.title,current.track?.voice].filter(Boolean).join(' · ');
-        const close=mini.querySelector('button');
-        close.textContent=this.t('Stop');
-        close.onclick=()=>this.stop();
-      }
       this.synchronize(key,current);
       return;
     }
@@ -343,9 +336,25 @@ export class RadioPlayer {
         }));
       }
       displayProgress(slot,track,now);
-      this.panel.audioPlayer.meter(slot.querySelector('.nh-strip'),active&&!this.device?this.audio:null,!!(active&&!paused&&track&&!this.audioRetry&&!this.launching));
+      const audible=active&&!paused&&track&&!this.audioRetry&&!this.launching&&
+        (!this.device||remote.state==='playing'&&!remote.quiet&&(remote.start==null||remote.start===track.start));
+      let sample=null;
+      if(audible&&!this.panel.demo&&this.panel._hass?.callWS){
+        const updated=Date.parse(remote?.media_position_updated_at);
+        const at=Number.isFinite(remote?.media_position)?remote.media_position+
+          (Number.isFinite(updated)?Math.max(0,(Date.now()-updated)/1000):0):
+          remote?.direct?0:(now-track.start)/1000;
+        sample={key:[this.device,remote?.token,key,track.start].join(':'),at,
+          read:at=>this.panel._hass.callWS({type:'noorhub/recitation_sample',source:key,number:track.start,at})};
+      }
+      this.panel.audioPlayer.meter(slot.querySelector('.nh-strip'),active&&!this.device?this.audio:null,!!audible,sample);
       if(this.playing===key)this.synchronize(key,{track,now});
     }
+    const hint=root.querySelector('.radio-caption small');
+    if(hint)hint.textContent=remote?.direct?(this.panel.locale==='nl'?
+      'Deze speaker begint bij het begin van de opname en sluit bij de volgende soera weer live aan.':
+      'This speaker starts at the beginning of the recording and rejoins live at the next surah.'):
+      this.t('Bij hervatten luister je weer live.');
     by(root,'message').textContent=this.adhanStation?this.t('Gepauzeerd voor de adhan. Het afspelen gaat automatisch verder.'):this.note||'';
   }
   synchronize(key,{track,now}){
@@ -444,9 +453,8 @@ export class RadioPlayer {
   async remote(key,active){
     const target=this.device;
     if(this.stopping||!target)return;
-    if(!active&&(this.offline||!this.speakers().some(r=>r.id===target)||
-        !(this.panel._hass.states[target]?.attributes?.supported_features&2))){
-      this.note=this.t('Deze speaker kan niet live instappen. Kies een andere uitgang.');
+    if(!active&&(this.offline||!this.speakers().some(r=>r.id===target))){
+      this.note=this.t('Speaker niet beschikbaar');
       this.tick();return;
     }
     this.stopping=true;this.note='';this.tick();

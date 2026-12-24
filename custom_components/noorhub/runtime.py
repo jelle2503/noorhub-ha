@@ -182,6 +182,9 @@ class Runtime:
         except ValueError:
             self.settings["wall_layout"] = copy.deepcopy(DEFAULTS["wall_layout"])
         migrate_device_settings(self.settings,data.get("settings",{}))
+        if not data.get("amarna_seeded"):
+            from .engine import seed_adhan
+            seed_adhan(self.settings)
         if "speaker_menu" not in data.get("settings",{}):
             for route in ("suhoor","tahajjud"):
                 if not self.settings[route+"_speakers"]:
@@ -270,7 +273,7 @@ class Runtime:
         if self.license_sync.available:
             self.cancel.append(async_track_time_interval(self.hass,self.license_sync.refresh,timedelta(seconds=30)))
         self.cancel.append(async_track_time_interval(self.hass,self.refresh_system,timedelta(seconds=60)))
-
+        self.cancel.append(self.updates.start_beta_checks())
         self.cancel.append(self.hass.bus.async_listen("entity_registry_updated", self.speaker_registry_changed))
         await self.start_account_sync()
         await self.save()
@@ -499,6 +502,7 @@ class Runtime:
                                            selected or getattr(self, "primary_account", None),
                                            getattr(self, "previous_access", False))
         await self.store.async_save({
+            "amarna_seeded": True,
             "auto_license":self.license_sync.link,
             "marketplace_release":VERSION, "marketplace_upgraded":self.updates.news["updated"],
             "news_seen":self.news_seen if news_seen is None else news_seen,
@@ -668,7 +672,8 @@ class Runtime:
                     device=devices.async_get(entry.device_id) if entry and entry.device_id else None
                     area_id=(entry.area_id if entry else None) or (device.area_id if device else None)
                     area=areas.async_get_area(area_id) if area_id else None
-                    result["speakers"].append({**obj,"volume":attrs.get("volume_level"),"volume_supported":bool(features & 4),
+                    alias = self.settings.get("speaker_aliases", {}).get(s.entity_id)
+                    result["speakers"].append({**obj, "name":alias or s.name, "alias":alias, "volume":attrs.get("volume_level"),"volume_supported":bool(features & 4),
                                                "is_tv":speaker_class in ("tv","projector"),
                                                "group":group_members(s),"is_group":bool(platform=="group" or
                                                    (platform=="cast" and getattr(device,"model","") in ("Google Cast Group","Cast Group","Google Home Group")) or
@@ -934,6 +939,13 @@ class Runtime:
                 raise ValueError("Gebruik de wekdatumkiezer")
             base=self.settings_for_storage(actor)
             settings=validate_settings(base,patch,self.catalog())
+            if patch.get("wizard_done") and not old.get("wizard_done"):
+                source = settings.get("calendar")
+                if not source or source != old.get("calendar") or not self.fresh() or not any(
+                    row["id"] == source and row.get("platform") == "mawaqit"
+                    for row in self.catalog()["calendars"]
+                ):
+                    raise ValueError("Koppel eerst een MAWAQIT-moskee met actuele gebedstijden.")
             screen=getattr(self,"screen_time",None)
             if screen and screen.enabled and "tv_menu" in patch and settings["tv_menu"] is not None and screen.data["entity"] not in settings["tv_menu"]:
                 raise ValueError("Schakel eerst de schermtijd voor deze televisie uit")
@@ -1072,9 +1084,9 @@ class Runtime:
         info = result["household"]
         info.update(household.status_view(family, member, now.date()))
         info.pop("relief_day", None)
-        # PIN setup is available on every profile once management is secured.
+        # The primary profile already has a credential from initial setup.
         if family.get("pin") or member in family.get("private_pins", {}):
-            info["private_pin_set"] = member in family.get("private_pins", {})
+            info["private_pin_set"] = bool(access.profile_pin(family, member))
             info["start_pin_ready"] = not info["private_pin_set"] and member in family.get("start_pins", {})
             info["pin_offer"] = info["start_pin_ready"] and not family.get("pin_deferred", {}).get(member)
         # Never disclose the reason for daily credit, even after switching profiles.
@@ -1726,6 +1738,8 @@ class Runtime:
             url=((alarm or {}).get("fast_alarm_url") if kind=="fast_wake" else None) or {"fast_wake":s["fast_alarm_url"],"suhoor":s["suhoor_url"],"tahajjud":s["tahajjud_url"]}.get(kind,"")
         if kind in ("adhan","fajr"):
             validate_adhan_source(kind,url)
+            if url.startswith("/noorhub-static/adhan/"):
+                url=get_url(self.hass,prefer_external=False).rstrip("/")+url
             if not url: raise ValueError("Geen bron voor dit adhantype ingesteld")
         route="adhan" if kind in ("adhan","fajr","adhan_catalog") else "quran" if kind=="quran" else None
         if kind in ("suhoor","tahajjud","fast_wake"):

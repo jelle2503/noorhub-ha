@@ -2,7 +2,9 @@
 
 ![NoorHub](custom_components/noorhub/brand/icon.png)
 
-Bring prayer times, a prayer countdown, the Hijri calendar and optional audio to a shared home display. Choose your mosque or prayer source and the speakers to use. Audio starts disabled. Basic is free. See [plans and activation](#plans-and-activation) and [network connections](#network-connections) before installing.
+Bring prayer times, a prayer countdown, the Hijri calendar and optional audio to a shared home display. Connect a MAWAQIT mosque during setup and choose your speakers. Audio starts disabled. Basic is free. See [plans and activation](#plans-and-activation) and [network connections](#network-connections) before installing.
+
+[Nederlands](README.nl.md) · [English](README.en.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Bahasa Indonesia](README.id.md) · [Türkçe](README.tr.md) · [اردو](README.ur.md)
 
 ## Installation
 
@@ -12,17 +14,17 @@ Requires Home Assistant 2026.11 or newer and an administrator account. Create a 
 
 1. Open the link, confirm the repository if prompted, install NoorHub and restart Home Assistant when prompted.
 2. [Add the NoorHub integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=noorhub) or go to Settings → Devices & services → Add integration → NoorHub.
-3. Open NoorHub in the sidebar. Set your language and prayer source, check the times against your mosque, then select optional speakers. Test at low volume before enabling scheduled audio.
+3. Open NoorHub in the sidebar. Set your language, connect the required MAWAQIT calendar and check the times against your mosque, then select optional speakers. Test at low volume before enabling scheduled audio.
 
 No YAML, separate Manager app or additional updater is required. Every personal NoorHub inbox shows available updates and the changes in the installed version. An administrator with management unlocked can install the version offered by Marketplace from the inbox or Settings. Confirm the restart separately. Home Assistant manages packages and backups. If NoorHub is missing, verify installation, restart Home Assistant and refresh the browser. To uninstall, remove the integration entry, remove the package in Marketplace and restart.
 
-**Optional beta updates.** Stable is the default. Choose your channel under **NoorHub → Settings → Updates**. On older versions, use Home Assistant. For an installed Marketplace copy, open **Settings → Devices & services → Marketplace → NoorHub**, enable the disabled **Pre-release** entity and turn on its switch. Updates appear in **Settings → Updates**. Back up before installing. Turning the switch off stops future beta offers and does not roll back an installed version.
+**Optional beta updates.** Stable is the default. With early updates enabled, NoorHub checks every 30 minutes even when the dashboard is closed. Choose your channel under **NoorHub → Settings → Updates**. On older versions, use Home Assistant. For an installed Marketplace copy, open **Settings → Devices & services → Marketplace → NoorHub**, enable the disabled **Pre-release** entity and turn on its switch. Updates appear in **Settings → Updates**. Back up before installing. Turning the switch off stops future beta offers and does not roll back an installed version.
 
 ## Installatie in het Nederlands
 
-Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer NoorHub. Herstart Home Assistant als daarom wordt gevraagd. Ga naar **Instellingen → Apparaten & diensten → Integratie toevoegen → NoorHub**. Open daarna **NoorHub** in de zijbalk en kies je taal, moskee en eventueel je speakers. Controleer de tijden en test het geluid op laag volume. Je hebt geen aparte Manager nodig. Iedereen met een persoonlijke inbox ziet de beschikbare update en kan na installatie de wijzigingen teruglezen. Als beheerder met ontgrendeld beheer kun je de aangeboden Marketplace-versie installeren via Berichten of Instellingen. Bevestig de herstart apart. Home Assistant beheert de installatie en back-ups. Installeer deze versie nog niet over een bestaande privé-installatie. De overstap is alleen in een testomgeving gecontroleerd. Test eerst het terugzetten van je back-up op een aparte installatie. Gebruik de privé-updater en Marketplace niet naast elkaar.
+Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer NoorHub. Herstart Home Assistant als daarom wordt gevraagd. Ga naar **Instellingen → Apparaten & diensten → Integratie toevoegen → NoorHub**. Open daarna **NoorHub** in de zijbalk en kies je taal en eventueel je speakers. Koppel in de wizard de verplichte MAWAQIT-kalender van je moskee. Controleer de tijden en test het geluid op laag volume. Je hebt geen aparte Manager nodig. Iedereen met een persoonlijke inbox ziet de beschikbare update en kan na installatie de wijzigingen teruglezen. Als beheerder met ontgrendeld beheer kun je de aangeboden Marketplace-versie installeren via Berichten of Instellingen. Bevestig de herstart apart. Home Assistant beheert de installatie en back-ups. Installeer deze versie nog niet over een bestaande privé-installatie. De overstap is alleen in een testomgeving gecontroleerd. Test eerst het terugzetten van je back-up op een aparte installatie. Gebruik de privé-updater en Marketplace niet naast elkaar.
 
-**Optioneel bètakanaal.** Standaard ontvang je stabiele versies. Kies je kanaal bij **NoorHub → Instellingen → Updates**. Gebruik op oudere versies de instellingen van Home Assistant. Open bij een Marketplace-installatie **Instellingen → Apparaten en diensten → Marketplace → NoorHub**. Schakel eerst de uitgeschakelde entiteit **Pre-release** in en zet daarna de schakelaar aan. Nieuwe versies verschijnen onder **Instellingen → Updates**. Maak voor installatie een back-up. Uitschakelen stopt nieuwe bèta-aanbiedingen. De geïnstalleerde versie blijft staan.
+**Optioneel bètakanaal.** Standaard ontvang je stabiele versies. Met Vroege updates ingeschakeld controleert NoorHub ook bij een gesloten dashboard elke 30 minuten op nieuwe versies. Kies je kanaal bij **NoorHub → Instellingen → Updates**. Gebruik op oudere versies de instellingen van Home Assistant. Open bij een Marketplace-installatie **Instellingen → Apparaten en diensten → Marketplace → NoorHub**. Schakel eerst de uitgeschakelde entiteit **Pre-release** in en zet daarna de schakelaar aan. Nieuwe versies verschijnen onder **Instellingen → Updates**. Maak voor installatie een back-up. Uitschakelen stopt nieuwe bèta-aanbiedingen. De geïnstalleerde versie blijft staan.
 
 ## Plans and activation
 
@@ -41,7 +43,7 @@ Existing installations retain their earlier free access to Kennispaden, Gezinsco
 | Plan | Modules added | Appearance |
 | --- | --- | --- |
 | **Basic** | Prayer Journey, Live Quran Radio, Quran Studio, Dagelijkse Hadith, Islamitische kalender, Tasbih & Dhikr, Adhkar¹, Dua Library, Jumu'ah Experience, Zakat Center, Wall Display, Ayah of the Day, Control Center, Hadith-bibliotheek, Sadaqah | Six standard themes with light, dark or automatic mode, classic headers and card layouts |
-| **Plus** | All of Basic plus Ramadan Command Center, Quran Journey, Sierah, Hifz Academy, Tahajjud Planner, Sunnah Fasting Planner, Koranwekker, Kennispaden | Custom colours, four Signature themes, five additional header styles and optional layouts for the calendar, Prayer Journey, Tahajjud Planner, Sunnah Fasting Planner, Jumu’ah Experience, the Hadith Library and Live Quran Radio |
+| **Plus** | All of Basic plus Ramadan Command Center, Quran Journey, Sierah, Hifz Academy, Tahajjud Planner, Sunnah Fasting Planner, Koranwekker, Kennispaden | Custom colours, four Signature themes, five additional header styles and optional layouts for the calendar, Prayer Journey, Tahajjud Planner, Sunnah Fasting Planner, Jumu’ah Experience, Daily Hadith, the Hadith Library and Live Quran Radio |
 | **Family** | All of Plus plus TV-schermtijd, Family Focus, Prayer Atmosphere, Gezinsquiz², NoorHub Kids, Gezinscompetitie | Same as Plus |
 
 ¹ Basic includes the 245 duas (three daily texts and 242 more) and 85 Adhkar entries with eight guided Adhkar sessions. Texts are stored locally. Recordings use an internet connection when played.

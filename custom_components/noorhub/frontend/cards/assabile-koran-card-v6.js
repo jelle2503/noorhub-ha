@@ -146,7 +146,7 @@ class AssabileKoranCard extends HTMLElement {
     this.ui.audio.addEventListener('ended', () => {
       if (this.ui.speaker.value === LOCAL && !this.studio?.verseEnded()) this.advanceQueue();
     });
-    this.ui.play.addEventListener('click', () => {this.listPlayback = null; this.play();});
+    this.ui.play.addEventListener('click', () => this.playChapters());
     this.ui.pause.addEventListener('click', () => {
       const entity = this.ui.speaker.value;
       this.control(this.playerState(entity)?.state === 'paused' ? 'media_play' : 'media_pause', entity);
@@ -253,6 +253,7 @@ class AssabileKoranCard extends HTMLElement {
     this.fill(this.ui.reciter, matches.map(r => [r.path,r.name]),this.chosen?.path,'Geen reciteurs gevonden');
     const selected = matches.find(r => r.path === this.ui.reciter.value);
     if (selected !== this.chosen) {
+      this.listPlayback = null;
       this.chosen = selected;
       this.showReciter();
     }
@@ -360,10 +361,51 @@ class AssabileKoranCard extends HTMLElement {
     }
   }
 
+  async resumeChapter({ref,seconds}) {
+    const item=this.resolveTrack(ref);
+    if (!this.isConnected || this.busy || !item || item.reciter.sections || item.reciter.recording ||
+        !item.track[4] || !Number.isFinite(seconds) || seconds<0) return false;
+    this.ui.search.value='';
+    this.chosen=item.reciter;
+    this.listReciters();
+    this.showReciter();
+    this.ui.surah.value=String(item.track[0]);
+    // A personal dashboard must not start a speaker left selected by another listener.
+    this.ui.speaker.value=LOCAL;
+    this.explicitOutput=true;
+    await this.playChapters();
+    if (this.error || !this.isConnected || this.selectedTrack!==item.track) return false;
+    const audio=this.ui.audio;
+    if (seconds && seconds<(audio.duration || item.track[3])) audio.currentTime=seconds;
+    this.refresh();
+    return true;
+  }
+
+  async playChapters() {
+    const track=this.selectedTrack, entity=this.ui.speaker.value;
+    if (!track || !entity || this.busy) return;
+    this.listPlayback=null;
+    if (!this.chosen.sections && !this.chosen.recording && track[0]<114) {
+      this.listPlayback={chapters:this.chosen.path, number:track[0], entity,
+        url:audioUrl(track[4]), duration:track[3]};
+    }
+    await this.play();
+    if (this.error) this.listPlayback=null;
+  }
+
   async advanceQueue() {
     const playing = this.listPlayback;
     this.listPlayback=null;
-    if (!playing || !this.isConnected || this.collections?.busy || this.studio?.stopAfter(playing)) return;
+    if (!playing || !this.isConnected || this.ui.speaker.value!==playing.entity) return;
+    if (playing.chapters) {
+      if (this.chosen?.path!==playing.chapters || this.selectedTrack?.[0]!==playing.number ||
+          playing.entity===LOCAL && this.ui.audio.src!==playing.url) return;
+      const next=this.chosen.tracks.find(row=>row[0]===playing.number+1 && row[4]);
+      if (!next) return;
+      this.ui.surah.value=String(next[0]);
+      return this.playChapters();
+    }
+    if (this.collections?.busy || this.studio?.stopAfter(playing)) return;
     const data=structuredClone(this.libraryState());
     const list=data.lists.find(row=>row.name===playing.name);
     if (!list || list.cursor!==playing.ref || data.open!==playing.name || this.ui.speaker.value!==playing.entity) return;
@@ -415,6 +457,7 @@ class AssabileKoranCard extends HTMLElement {
 
   async play(clip = null) {
     if (!clip) this.studio?.leaveVerse();
+    else this.listPlayback=null;
     this.playbackGeneration++;
     const track = this.selectedTrack;
     const entity = this.ui.speaker.value;
@@ -564,17 +607,6 @@ class AssabileKoranCard extends HTMLElement {
     const matchingRequest = requested && (mediaUrl === requested.url ||
       (anonymous && entity!==LOCAL && requested.idleBefore && (requested.anonymous || Date.now()-requested.requested<30000)) ||
       (attrs.media_title === requested.track[1] && attrs.media_artist === requested.reciter));
-    const queue=this.listPlayback;
-    if (queue && entity!==LOCAL && queue.entity===entity) {
-      if (state?.state==='playing' && mediaUrl===queue.url) {
-        const duration=Number(attrs.media_duration);
-        queue.nearEnd=duration>0 && Number(attrs.media_position)>=duration-2;
-      } else if (state?.state==='idle' && queue.nearEnd) {
-        this.advanceQueue();
-      } else if ((playing && mediaUrl && mediaUrl!==queue.url) || state?.state==='unavailable') {
-        this.listPlayback=null;
-      }
-    }
     let session;
     if (playing && matchingRequest) {
       requested.seen = true;requested.anonymous=anonymous;
@@ -591,6 +623,29 @@ class AssabileKoranCard extends HTMLElement {
     const stamp = Date.parse(attrs.media_position_updated_at ?? '');
     const delta = position && state.state === 'playing' && Number.isFinite(stamp) ? Math.max(0,(Date.now()-stamp)/1000) : 0;
     const elapsed = position ? Math.max(0,Math.min(duration || Infinity,attrs.media_position+delta)) : 0;
+    // An empty NoorHub session alone can also mean another source took over.
+    // Only advance after a confirmed track ran to its end and the player went idle.
+    const queue=this.listPlayback;
+    if (queue && entity!==LOCAL && queue.entity===entity && !this.busy) {
+      if (playing && mediaUrl===queue.url) {
+        const now=performance.now();
+        const total=Number(attrs.media_duration)||queue.duration||0;
+        const at=position?elapsed:(queue.at||0)+(queue.since==null?0:(now-queue.since)/1000);
+        queue.at=at;
+        queue.since=state.state==='playing'?now:null;
+        queue.remaining=total>0?total-at:Infinity;
+      } else if (state?.state==='idle' && queue.since!=null) {
+        const actual=this._hass?.states?.[entity]?.state;
+        const gap=(performance.now()-queue.since)/1000;
+        if ((!actual || actual==='idle') && gap<8 && queue.remaining-gap<=2) {
+          this.advanceQueue();
+          return;
+        }
+        this.listPlayback=null;
+      } else if (queue.remaining!=null || state?.state==='unavailable') {
+        this.listPlayback=null;
+      }
+    }
     ui.play.disabled = !available || !track || this.busy;
     const features = attrs.supported_features ?? 0;
     // A matched remote session supplies transport state. Volume follows the
@@ -628,7 +683,22 @@ class AssabileKoranCard extends HTMLElement {
     else ui.progress.value = elapsed;
     if (!this.scrubbing && !this.seeking) ui.elapsed.textContent = active && !position ? '—' : formatTime(elapsed);
     ui.duration.textContent = duration ? formatTime(duration) : '—';
-    this.wave?.studio(state?.state==='paused',active&&shown[4]===track?.[4],elapsed,duration);
+    const sameTrack=active&&shown[4]===track?.[4];
+    const ref=this.chosen?.path, number=shown?.[0];
+    if (this.config?.rememberChapter && sameTrack && session===requested && !session.clip &&
+        !this.chosen.sections && !this.chosen.recording && ['playing','paused'].includes(state.state) &&
+        (state.state==='playing' || session.bookmark!=null) && this.isConnected) {
+      const seconds=Math.floor(elapsed);
+      if (session.bookmark==null || Math.abs(session.bookmark-seconds)>=3 ||
+          (state.state==='paused' && session.bookmark!==seconds)) {
+        session.bookmark=seconds;
+        this.config.rememberChapter({ref:ref+'#'+number,seconds,title:shown[1]+' · '+this.chosen.name});
+      }
+    }
+    const sample=sameTrack&&!session.clip&&!this.chosen.sections&&!this.chosen.recording&&this.config?.recitationSample?
+      {key:entity+':'+shown[4],at:position?elapsed:queue?.at,
+       read:at=>this.config.recitationSample(ref,number,at)}:null;
+    this.wave?.studio(state?.state==='paused',sameTrack,elapsed,duration,sample,state?.state==='buffering');
     const status = this.error || (!state ? 'Kies een beschikbare mediaspeler.' :
       !available ? 'Deze speaker is momenteel niet beschikbaar.' :
       active ? (state.state === 'paused' ? 'Gepauzeerd' : state.state === 'buffering' ? 'Audio laden…' : !position ? 'Deze speaker geeft geen afspeelpositie door.' : 'Speelt af') :

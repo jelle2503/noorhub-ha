@@ -1,12 +1,15 @@
 # NoorHub · Türkçe
 
-## Yenilikler · 1.0.2
+## Yenilikler · 1.0.3
 
-- **Kurulum** — Home Assistant’ı yedekleyin ve güncellemeden sonra yeniden başlatın. Eski kurulumlarda panoların veya otomasyonların kaldırılmış sensörlere ya da eski NoorHub Core güncelleme varlığına başvurup başvurmadığını kontrol edin.
-- **Wall Display 2.0** — Beş düzenden birini seçin, bileşenleri taşıyın veya boyutlarını değiştirin. Hijaz Sands, Madinah Serenity, Makkah Gold ve Ramadan Nights gündüz ve gece görünümleri sunar. Namaz yayını ve dinamik gökyüzünü ayrı ayrı ayarlayın.
-- **Profiller** — 39 durumdan birini seçin veya etkinliğinizi otomatik paylaşın. Paylaşım isteğe bağlıdır. Başlangıç koduyla özel alan ve televizyon süresi için tek bir kişisel PIN oluşturun. Film gecesi yönetici PIN’i gerektirir.
-- **Ses ve namaz** — Kimin nerede dinlediğini görün, hoparlörü test edin ve sesini ayarlayın. Her 15 dakikalık dinleme için çeyrek puan kazanırsınız. Prayer Journey güncel saati ve cuma günleri cuma namazını gösterir.
-- **Dokuz dilde 2.500 soruluk aile bilgi yarışması** — Her cihazda bir dil seçin. NoorHub Kids 155 ders ve on bitirme sınavı sunar. Çeviriler ve dersler için bağımsız inceleme bekleniyor.
+- **Güncellemeler** — Yedek alın ve kurulumdan sonra Home Assistant’ı yeniden başlatın. Erken güncellemeler açıksa panel kapalıyken bile NoorHub her 30 dakikada bir sürüm kontrolü yapar. Yeni sürümler gelen kutusunda görünür. Yönetici kurulumu ve yeniden başlatmayı ayrı ayrı onaylar.
+- **Wall Display 2.0** — Mevcut düzeniniz artık bileşenlerden oluşur. 14 yeni bileşenden seçim yapın veya duvar ekranını ekran koruyucu olarak kullanın. Ses devam eder. Dönmek için ekrana dokunun.
+- **Görünüm** — Her profil için açık ya da koyu modül başlıkları seçin, temayı izleyin veya otomatik ya da güneşe göre geçiş yapın. Renkleri ve yeni arka planları Görünüm’de önizleyin.
+- **Kurulum ve profiller** — Sihirbaz zorunlu MAWAQIT takvimini bağlarken kaldığınız adımı hatırlar. Günlük özetiniz için cihazınızda sabit bir profil seçin. Ana yönetici, özel alan ve kendi TV süresi için de yönetim kodunu kullanabilir.
+- **Dinleme** — Quran Studio aynı okuyucunun bir sonraki suresine geçer. Sayfa değiştirdiğinizde Live Quran Radio ve NoorHub Live çalmaya devam eder. Hoparlörlere oda adları verin ve radyoyu profilinizden yönetin.
+- **Ezan** — Ezzedine Amarna’nın sabah namazı ve diğer namazlar için iki ayrı ezan kaydı eklendi. Kendi çalma listeleriniz korunur.
+- **Aile** — Herkes kalan TV süresini ve film gecesini görür. Yalnızca izleyenin süresi azalır. Yetki verilen aile üyesi alarm hoparlörlerini ve modül erişimini yönetebilir. Ödemeleri yalnızca hesap sahibi yapar.
+- **Abonelikler** — Kurulumdan sonra NoorHub’da Abonelik’i açın. Geçerli bir %50 indirim kodu yalnızca yıllık Plus veya Family aboneliğinin ilk yılında kullanılabilir ve deneme ayıyla birleştirilemez.
 
 ## Kurulum
 
@@ -14,7 +17,7 @@ Yönetici olarak önce yedek alın. Marketplace üzerinden NoorHub’ı yükleyi
 
 ### NoorHub’ı nasıl güncellerim?
 
-Güncellemeleri kişisel gelen kutunuzda görebilirsiniz. Önce yedek alın. Yönetici olarak NoorHub yönetim kilidini açın ve güncellemeyi Mesajlar veya Ayarlar üzerinden yükleyin. Ardından Home Assistant’ın yeniden başlatılmasını ayrıca onaylayın.
+Yedek alın ve kurulumdan sonra Home Assistant’ı yeniden başlatın. Erken güncellemeler açıksa panel kapalıyken bile NoorHub her 30 dakikada bir sürüm kontrolü yapar. Yeni sürümler gelen kutusunda görünür. Yönetici kurulumu ve yeniden başlatmayı ayrı ayrı onaylar.
 
 ## Abonelikler
 
@@ -52,7 +55,7 @@ Home Assistant sahibi olarak kendi profilinizi açıp NoorHub → Abonelik böl�
 
 - **Namaz Yolculuğu** — Namaz vakitleri, kamet, geri sayım ve ezan. Sabah namazı ve diğer vakitler için ayrı favoriler.
 - **Canlı Kur'an Radyosu** — Üç canlı istasyonu dinleyin; mevcut ve yaklaşan tilavetleri görün.
-- **Kur'an Stüdyosu** — Kâri ve hoparlör seçimiyle Kur'an tilaveti.
+- **Kur'an Stüdyosu** — Quran Studio aynı okuyucunun bir sonraki suresine geçer.
 - **Günün Hadisi** — Günün hadisini açıklaması ve kaynak bilgisiyle okuyun.
 - **Hicri takvim** — MAWAQIT'ten hicri tarih ve takvim bilgileri; gelecek tarihler kaynağa ve bölgeye göre değişebilir.
 - **Tesbih ve Zikir** — Kişisel hedef ve isteğe bağlı geçmiş içeren yerel sayaç.
@@ -60,9 +63,9 @@ Home Assistant sahibi olarak kendi profilinizi açıp NoorHub → Abonelik böl�
 - **Dua Kütüphanesi** — 245 dua içinde arama yapın, kaynaklara bakın ve favorilerinizi kaydedin.
 - **Cuma Deneyimi** — Cuma namazı vaktini görün ve Kehf suresini açın. Plus veya Family ile tilavetin otomatik olarak çalınmasını planlayabilirsiniz.
 - **Zekât Merkezi** — Kendi nisabınıza dayalı yaklaşık hesaplama; kapsamlı zekât danışmanlığı değildir.
-- **Duvar Ekranı** — Saat ve namaz vakitlerini gösteren sakin tablet ekranı.
+- **Wall Display 2.0** — Mevcut düzeniniz artık bileşenlerden oluşur. 14 yeni bileşenden seçim yapın veya duvar ekranını ekran koruyucu olarak kullanın. Ses devam eder. Dönmek için ekrana dokunun.
 - **Günün Ayeti** — Çeviri ve tilavet içeren Kur'an ayeti kartı.
-- **Kontrol Merkezi** — Modülleri ve ayarları yönetin. Yöneticiler yönetim kilidini açtıktan sonra Mesajlar veya Ayarlar üzerinden güncellemeleri yükleyebilir.
+- **Kontrol Merkezi** — Yedek alın ve kurulumdan sonra Home Assistant’ı yeniden başlatın. Erken güncellemeler açıksa panel kapalıyken bile NoorHub her 30 dakikada bir sürüm kontrolü yapar. Yeni sürümler gelen kutusunda görünür. Yönetici kurulumu ve yeniden başlatmayı ayrı ayrı onaylar.
 - **Hadis Kütüphanesi** — Konuya göre arayın, kaynakları inceleyin ve favorilerinizi kaydedin.
 - **Sadaka** — Basic'te resmî IHH Hollanda bağış bağlantıları ve QR kodu; NoorHub içinde bağış ödemesi yoktur.
 
