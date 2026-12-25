@@ -11,11 +11,11 @@ import uuid
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from .const import DEFAULTS, INCLUDED_LAYOUTS, VISUAL_OPTIONS, PLANS, FREE_THEMES, STANDARD_PALETTES, THEME_FIELDS
+from .const import DEFAULTS, FAMILY_MODULES, INCLUDED_LAYOUTS, VISUAL_OPTIONS, PLANS, FREE_THEMES, STANDARD_PALETTES, THEME_FIELDS
 
 ISSUER = "noorhub"
 MAX_LIFETIME = 366 * 86400
-FLAGS = {1:("adhan_enabled",),2:("suhoor_enabled",),5:("tv_manual","tv_prayer"),10:("tahajjud_enabled",),11:("scene_enabled",),15:("fast_alarm_enabled",),14:("kahf_enabled",)}
+FLAGS = {1:("adhan_enabled",),2:("suhoor_enabled",),10:("tahajjud_enabled",),15:("fast_alarm_enabled",),14:("kahf_enabled",)}
 
 
 def encode(data):
@@ -82,34 +82,27 @@ def has_previous_access(data):
             and data.get("previous_access", True) is True)
 
 
-def profile_access(info, user, selected, previous=False):
-    """Keep billing state separate from the rights of the active local profile."""
+def profile_access(info, previous=False):
+    """The installation's plan covers every profile, regardless of who paid."""
     from .const import FORMERLY_FREE
     plan = info["plan"]
-    personal = plan == "family" or (plan == "plus" and user == selected)
-    level = plan if personal else "basic"
-    modules = set(PLANS[level]["modules"])
+    paid = plan in ("plus", "family")
+    modules = set(PLANS[plan]["modules"])
     if previous:
         modules.update(FORMERLY_FREE)
-    return {**info, "plan": level, "installation_plan": plan, "previous_access": previous,
-            "allowed_modules": sorted(modules), "allowed_themes": list(PLANS[level]["themes"]),
-            "advanced_audio": previous or personal, "house_audio": previous or plan != "basic",
-            "personal_alarm": personal}
+    return {**info, "installation_plan": plan, "previous_access": previous,
+            "allowed_modules": sorted(modules), "allowed_themes": list(PLANS[plan]["themes"]),
+            "advanced_audio": previous or paid, "house_audio": previous or paid,
+            "personal_alarm": paid}
 
 
-def pause_profile_jobs(families, installation, anchor, previous=False):
-    """Suspend disallowed jobs per member without copying progress to a new assignee."""
+def pause_profile_jobs(families, installation, previous=False):
+    """Suspend jobs on expiry without mixing settings or progress across profiles."""
     changes = {}
-    home = (anchor or "").partition("/")[0]
+    rights = profile_access(installation, previous)
+    allowed = rights["allowed_modules"]
     for account, family in families.items():
-        member = family.get("plus_member")
-        if member != "self" and member not in family.get("members", {}):
-            member = (anchor or "").partition("/")[2] or "self"
-        selected = home if member == "self" else home + "/" + member
         for key in ["self", *family.get("members", {})]:
-            user = account if key == "self" else account + "/" + key
-            rights = profile_access(installation, user, selected, previous)
-            allowed = rights["allowed_modules"]
             prefs = family.get("preferences", {}).get(key, {})
             setup = family.get("setups", {}).get(key, {})
             disarm = [name for module, name in ((2, "suhoor_enabled"), (15, "fast_alarm_enabled"),
@@ -174,11 +167,13 @@ def restrict_settings(settings, allowed, allowed_themes=FREE_THEMES, *, paid_vis
         theme["preset"] = "emerald"
     if theme["preset"] in STANDARD_PALETTES:
         theme.update(zip(THEME_FIELDS, STANDARD_PALETTES[theme["preset"]]))
-    result["modules"]=sorted(set(result["modules"]) & set(allowed) | {20})
+    result["modules"]=sorted(set(result["modules"]) & set(allowed))
     for rule in result.get("verse_schedule",[]):
         menu=result.get("speaker_menu")
         if 3 not in result["modules"] or (menu is not None and rule.get("speaker") not in menu):
             rule["enabled"]=False
+    if not set(FAMILY_MODULES).issubset(allowed):
+        result["tv_manual"] = result["tv_prayer"] = False
     for module,keys in FLAGS.items():
         if module not in result["modules"]:
             for key in keys: result[key]=False
@@ -211,6 +206,10 @@ def validate_entitlement_patch(patch, allowed, allowed_themes=FREE_THEMES, *, pa
         ids=patch["modules"]
         if not isinstance(ids,list) or any(type(i) is not int for i in ids): raise ValueError("Ongeldige modules")
         if any(i not in allowed for i in ids): raise ValueError("Voor deze module is een hoger NoorHub-abonnement vereist")
+    if not set(FAMILY_MODULES).issubset(allowed) and any(
+        key in patch and patch[key] is not False for key in ("tv_manual", "tv_prayer", "prayer_minutes")
+    ):
+        raise ValueError("Voor Family Focus is Family vereist")
     for module,keys in FLAGS.items():
         if module not in allowed and any(patch.get(key) is True for key in keys):
             raise ValueError("Voor deze functie is een hoger NoorHub-abonnement vereist")

@@ -16,6 +16,10 @@ function releaseParts(text,marketplace){
  return [Number(match[1]),Number(match[2]),Number(match[3]),Number(match[4]||Infinity)];
 }
 
+const releaseLanguages=new Map([
+ ['english','en'],['nederlands','nl'],['العربية','ar'],['deutsch','de'],['español','es'],
+ ['français','fr'],['bahasa indonesia','id'],['türkçe','tr'],['اردو','ur']
+]);
 function localizedChanges(notes,locale){
  const lines=lang=>Array.isArray(notes?.[lang])?notes[lang].filter(s=>typeof s==='string'&&s.trim()):[];
  const dutch=lines('nl'),english=lines('en'),chosen=lines(locale);
@@ -520,14 +524,14 @@ export class Mailbox{
   }catch{ /* The regular dashboard and reader polls also work on older servers. */ }
  }
  // Home Assistant supplies the release bodies for all versions being installed.
- // Keep only plain text, in release order, with Dutch and English notes separated.
+ // Keep each translation separate, including the subheadings used for older inboxes.
  static marketplaceNotes(markdown,version){
   if(typeof markdown!=='string'||markdown.length>262144)return {};
   const notes={nl:[],en:[]}, warnings={};
   let lang='en',found=false,tag='',heading='';
   for(const row of markdown.split(/\r?\n/)){
    const line=row.trim();
-   if(!line||/^---+$/.test(line))continue;
+   if(!line||/^---+$/.test(line)||line.endsWith('<!-- NoorHub languages -->'))continue;
    // The beta publisher prefixes both languages before the English bullet list.
    if(line.startsWith('**Pre-release** · ')){warnings.en=line.slice('**Pre-release** · '.length);continue;}
    if(line.startsWith('**Bèta** · ')){warnings.nl=line.slice('**Bèta** · '.length);continue;}
@@ -536,10 +540,16 @@ export class Mailbox{
     if(!found&&header[1]!==version)return {};
     found=true;tag=header[1];lang='en';heading='';continue;
    }
-   if(/^#+\s+Nederlands$/i.test(line)){lang='nl';heading='';continue;}
-   if(/^#+\s+English$/i.test(line)){lang='en';heading='';continue;}
-   if(/^#+\s/.test(line)){heading=line.replace(/^#+\s+/,'');continue;}
-   const text=line.replace(/^[-*+]\s+/,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1');
+   const subheading=line.startsWith('#### **')&&lang!=='en'&&lang!=='nl';
+   if(!subheading&&/^#+\s/.test(line)){
+    heading=line.replace(/^#+\s+/,'');
+    const language=releaseLanguages.get(heading.toLowerCase());
+    if(language){
+     lang=language;heading='';notes[lang]??=[];
+    }
+    continue;
+   }
+   const text=line.replace(/^(?:[-*+]|####)\s+/,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1');
    const label=[tag&&tag!==version?tag:'',heading].filter(Boolean).join(' · ');
    notes[lang].push(label?label+' — '+text:text);
   }

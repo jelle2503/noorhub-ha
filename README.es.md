@@ -1,15 +1,102 @@
 # NoorHub · Español
 
-## Novedades de 1.0.3
+## Novedades de 1.0.4
 
-- **Actualizaciones** — Haz una copia de seguridad y reinicia Home Assistant tras la instalación. Si activas las versiones beta, NoorHub busca actualizaciones cada 30 minutos, incluso con el panel cerrado. Aparecen en el buzón. El administrador confirma por separado la instalación y el reinicio.
-- **Wall Display 2.0** — Tu diseño actual se muestra como widgets. Elige entre 14 widgets adicionales o usa la pantalla mural como salvapantallas. El audio sigue sonando. Toca la pantalla para volver.
-- **Apariencia** — Elige encabezados claros u oscuros para cada perfil, sigue el tema o cambia automáticamente o según el sol. Previsualiza los colores y los nuevos fondos en Apariencia.
-- **Configuración y perfiles** — El asistente recuerda el paso mientras conectas el calendario obligatorio de MAWAQIT. Elige un perfil fijo en tu dispositivo para ver tu resumen diario. El administrador principal puede usar su PIN de gestión para las funciones privadas y su tiempo de televisión.
-- **Audio** — Quran Studio continúa con la siguiente sura del mismo recitador. Live Quran Radio y NoorHub Live siguen sonando al cambiar de página. Nombra los altavoces por habitación y controla la radio desde tu perfil.
-- **Adhan** — Se incluyen dos grabaciones de Ezzedine Amarna, una para el Fajr y otra para las demás oraciones. Se conservan tus listas de reproducción.
-- **Familia** — Todos ven el tiempo de televisión restante y la noche de cine. Solo se descuenta el tiempo de quien mira. Un familiar designado puede gestionar los altavoces del despertador y el acceso a los módulos. Solo el propietario gestiona los pagos.
-- **Suscripciones** — Abre Suscripción en NoorHub tras la configuración. Un código válido del 50 % solo se aplica al primer año de una suscripción anual Plus o Family y no se puede combinar con el mes de prueba.
+- **99 nombres de Alá** — Desde Basic busca por nombre, sonido o sentido.
+- **Plus** — Una suscripción cubre todos los perfiles del hogar.
+- **Quran Studio** — Al actualizar se conservan sura y posición.
+- **Suscripción** — Cada perfil puede pagar sin PIN de administrador.
+- **Mollie** — Solo quien inició el pago puede retomarlo.
+- **Basic · Plus · Family** — 15, 23 y 27 tarjetas.
+- **Módulos** — Todas activas de inicio.
+- **Módulos** — Oculta tus tarjetas en Ajustes sin PIN.
+- **99 nombres** — Aleya por nombre.
+- **99 nombres** — Cinco vistas en ⚙.
+- **99 nombres** — Favoritos y fichas.
+- **99 nombres** — Cabecera a tu color.
+- **99 nombres** — Tus colores con bronce.
+- **Zakat Center** — Revisa tu año de zakat rápido o paso a paso.
+- **Zakat Center** — Compara el nisab de oro y plata o introdúcelo.
+- **Zakat Center** — Oculta importes. Se borran al salir.
+- **Sadaqah** — Elige una buena obra en el jardín a solas o en familia.
+- **Sadaqah** — Flor diaria sin importe.
+- **Rutas** — 10 rutas, 24 capítulos.
+- **Rutas** — 5 prácticas en neerlandés, 115 previstas.
+- **Rutas** — Retoma en privado y repasa al día y a la semana.
+- **Rutas** — Se guardan las marcas.
+- **Gestión** — Abre Gestión en Ajustes con tu PIN de administrador.
+- **Gestión** — Un botón por sección.
+- **Perfil** — Ajustes en Personal.
+- **Perfil** — ⚙ solo cambia tu tarjeta.
+- **Control Center** — Configuración y actividad pasan a Gestión.
+- **Control Center** — Admin ve CPU, RAM, disco y °C.
+- **Control Center** — Máximos de 7 días.
+- **Family Focus** — Bloqueos de TV solo en Gestión.
+- **TV** — Gestión fija límites y acceso al cine en casa.
+- **TV** — Todos ven los tiempos y la noche de cine.
+- **Calendario** — Gestión elige la fuente. Avisos personales.
+- **Ramadan** — Gestión elige altavoces de suhur, tú la hora.
+- **Sunnah Fasting Planner** — Gestión elige altavoces, tú los días de ayuno.
+- **Reto familiar** — Gestión controla metas y puntos comunes.
+- **Sadaqah** — Gestión elige los proyectos IHH visibles.
+- **Adhan** — Las escenas de luz quedan en HA sin automatismo.
+- **Jumu’ah** — Gestión elige horas, recitador, altavoces e inicio.
+- **Adhan** — Gestión configura listas, altavoces y volumen.
+- **Prayer Journey** — Tu diseño en ⚙.
+- **Iqama** — Gestión decide en Adhan si mostrar la iqama.
+- **Ramadan** — La cabecera sigue al girar y reabrir.
+- **Reto familiar** — Gestión puede dar a hombres dos puntos por rezo en mezquita.
+- **Reto** — Dua y dhikr el mismo día +2.
+- **Reto** — Practicar ablución y oración el mismo día +2.
+- **Quran Studio** — Escuchar el 95 % de Al-Kahf aquí el viernes puntúa.
+- **Reto familiar** — Confirma el reinicio en Gestión → Perfiles.
+- **PIN** — TV y Privado comparten PIN. Titular usa PIN de gestión.
+- **Quiz** — Cerrar y audio bajo la barra.
+- **Quiz** — Salida bajo la puntuación.
+- **Wall Display** — Sin 2.0 en el menú.
+- **Wall Display** — Edita widgets y fondo en cualquier dispositivo.
+- **Wall Display** — Los perfiles actuales reciben copia, los nuevos Panorama.
+- **Wall Display** — Los widgets conservan su sitio en vertical.
+- **Wall Display** — Usa tu perfil en la tableta sin código de enlace.
+- **NoorHub TV** — Gestión activa la recepción en Transmitir.
+- **Salvapantallas** — Gestión → General ofrece apagado, cuenta atrás o Wall Display.
+- **Reposo** — Gestión elige perfil fijo o activo.
+- **Reposo** — Admin elige 1–60 min por equipo.
+- **Reposo** — Vista admin en General.
+- **Wall Display** — El protector ocupa la pantalla y sigue el audio.
+- **Aspecto** — Colores de tarjeta propios.
+- **Aspecto** — Color de cabecera propio.
+- **Aspecto** — Las cabeceras clásicas cambian con el tema.
+- **Aspecto** — Conserva colores o sigue el modo claro y oscuro.
+- **Aspecto** — Tarjetas claras u oscuras. El cielo sigue dinámico.
+- **Aspecto** — Las tarjetas siguen al dispositivo o al sol.
+- **Aspecto** — Pulsa Automático o Sol para ver la explicación.
+- **Calendario** — Fechas y flechas legibles en la rueda lunar.
+- **Calendario** — La luna luce cráteres y un brillo cálido.
+- **Quran Journey** — El abanico adopta el color de la tarjeta.
+- **Quran Studio** — El mushaf adopta el color de la tarjeta.
+- **Ayah of the Day** — Aleya y pronunciación cambian de color juntas.
+- **Hadith** — Mesa e índice adoptan el color de la tarjeta.
+- **Hifz Academy** — El patio toma los tonos del cielo.
+- **NoorHub Live** — Tarjetas claras con títulos oscuros.
+- **TV** — Temporizador y aro usan tu color.
+- **Reto** — Pista y copa usan el color de la tarjeta.
+- **Tailscale** — El titular instala desde Gestión en HA OS.
+- **Tailscale** — Vincula el móvil con el código de Gestión.
+- **Tailscale** — Prueba el acceso móvil en Gestión.
+- **Tailscale** — El titular vincula una cuenta HA por perfil.
+- **Tailscale** — Comparte un equipo por QR o enlace y revisa quién acepta.
+- **Tailscale** — Revoca invitaciones por persona en Gestión.
+- **Support** — El titular comparte estado hasta 30 min en Gestión.
+- **Support** — Permiso aparte para ver y controlar NoorHub y HA.
+- **Support** — Soporte puede guardar ajustes con permiso.
+- **Support** — Oculta datos privados antes de compartir HA.
+- **Support** — Detén el control o la ayuda desde HA.
+- **Uso** — Se comparte el ID de instalación. Desactiva en General.
+- **Uso** — El titular ve la última confirmación en General.
+- **Plus** — Prueba con cupón por invitación. Dos días por 0,01 €, después 4,99 €/mes hasta cancelar.
+- **Buzón** — Lee los cambios en tu idioma incluso tras instalar.
+- **Buzón** — Los 24 puntos de 1.0.3b1.
 
 ## Instalación
 
@@ -17,11 +104,11 @@ Como administrador, haz primero una copia de seguridad. Instala NoorHub desde Ma
 
 ### ¿Cómo actualizo NoorHub?
 
-Haz una copia de seguridad y reinicia Home Assistant tras la instalación. Si activas las versiones beta, NoorHub busca actualizaciones cada 30 minutos, incluso con el panel cerrado. Aparecen en el buzón. El administrador confirma por separado la instalación y el reinicio.
+Las actualizaciones disponibles aparecen en tu bandeja de entrada personal. Primero haz una copia de seguridad. Como administrador, desbloquea la gestión en NoorHub e instala la actualización desde Mensajes o Ajustes. Confirma por separado el reinicio de Home Assistant.
 
 ## Suscripciones
 
-Empieza gratis con Basic. Elige Plus para un perfil o Family para toda la familia. Esta comparación corresponde a instalaciones nuevas. Si ya tenías acceso a los seis módulos que antes eran gratuitos, lo conservas.
+Basic es gratis. Plus y Family incluyen todos los perfiles del hogar.
 
 ### Basic · 15 módulos gratuitos
 
@@ -29,21 +116,21 @@ Empieza gratis con Basic. Elige Plus para un perfil o Family para toda la famili
 - Quran Studio y Live Quran Radio
 - 245 súplicas y 85 adhkar en ocho sesiones
 
-### Plus · 23 módulos para un perfil elegido
+### Plus · 23 módulos para todos los perfiles
 
 - Todo lo de Basic y ocho módulos más
 - Tahajjud y Sunnah Fasting Planner
 - Colores personalizados y temas Signature
 
-### Family · 29 módulos para todos los perfiles familiares
+### Family · 27 módulos para todos los perfiles
 
-- Todas las funciones de Plus
-- Family Focus y tiempo de pantalla individual
-- Cuestionario familiar con 2500 preguntas en nueve idiomas
+- Plus y 4 módulos familiares más
+- Todos ven los tiempos y la noche de cine.
+- Cuestionario familiar con 2500 preguntas en neerlandés
 
 ### Solo en NoorHub
 
-Como propietario de Home Assistant, abre tu perfil y selecciona NoorHub → Suscripción. Elige Plus o Family y el pago mensual o anual. Comprueba el precio y la renovación automática y paga a través de Mollie.
+Abre NoorHub → Suscripción en cualquier perfil. Elige Plus o Family mensual o anual. Revisa el precio y la renovación automática y paga por Mollie. Solo el titular de Home Assistant puede cancelar con la gestión desbloqueada.
 
 NoorHub activa tu licencia automáticamente al confirmarse el pago, también en las renovaciones. No necesitas ningún código.
 
@@ -56,18 +143,18 @@ NoorHub activa tu licencia automáticamente al confirmarse el pago, también en 
 - **Prayer Journey** — Horarios, iqama, cuenta atrás y adhan. Favoritos distintos para el Fajr y las demás oraciones.
 - **Radio del Corán en directo** — Escucha tres emisoras en directo y consulta las recitaciones actuales y las próximas.
 - **Quran Studio** — Quran Studio continúa con la siguiente sura del mismo recitador.
+- **99 nombres de Alá** — Desde Basic busca por nombre, sonido o sentido. Aleya por nombre. Cinco vistas en ⚙. Favoritos y fichas.
 - **Daily Hadith** — Lee el hadiz diario con una explicación y una referencia a la fuente.
 - **Calendario islámico** — Fecha de la Hégira de MAWAQIT e indicaciones del calendario; las fechas futuras pueden variar según la fuente y la región.
 - **Tasbih & Dhikr** — Contador local con meta personal e historial opcional.
 - **Adhkar** — Elige entre 85 adhkar en ocho sesiones guiadas. Las grabaciones requieren conexión a internet.
 - **Dua Library** — Busca entre 245 súplicas, consulta las fuentes y guarda tus favoritas.
 - **Jumu'ah Experience** — Consulta la hora de la oración del viernes y abre Al-Kahf. Con Plus o Family puedes programar la recitación automática.
-- **Zakat Center** — Cálculo orientativo basado en tu propio nisab; no constituye un asesoramiento completo sobre zakat.
-- **Wall Display 2.0** — Tu diseño actual se muestra como widgets. Elige entre 14 widgets adicionales o usa la pantalla mural como salvapantallas. El audio sigue sonando. Toca la pantalla para volver.
+- **Zakat Center** — Revisa tu año de zakat rápido o paso a paso. Compara el nisab de oro y plata o introdúcelo. Oculta importes. Se borran al salir.
+- **Wall Display** — Edita widgets y fondo en cualquier dispositivo. El protector ocupa la pantalla y sigue el audio.
 - **Ayah of the Day** — Tarjeta de versículo del Corán con traducción y recitación.
-- **Control Center** — Haz una copia de seguridad y reinicia Home Assistant tras la instalación. Si activas las versiones beta, NoorHub busca actualizaciones cada 30 minutos, incluso con el panel cerrado. Aparecen en el buzón. El administrador confirma por separado la instalación y el reinicio.
 - **Biblioteca de hadices** — Busca por tema, consulta las fuentes y guarda tus favoritos.
-- **Sadaqah** — Enlaces oficiales y QR de donaciones de IHH Países Bajos en Basic; no se realizan donaciones dentro de NoorHub.
+- **Sadaqah** — Elige una buena obra en el jardín a solas o en familia. Flor diaria sin importe.
 
 ### Además con Plus
 
@@ -78,13 +165,11 @@ NoorHub activa tu licencia automáticamente al confirmarse el pago, también en 
 - **Hifz Academy** — Escucha, recita de memoria y programa tu próximo repaso.
 - **Sunnah Fasting Planner** — Planifica los días de ayuno voluntario y pon una alarma para el suhoor.
 - **Despertador coránico** — Despierta con versículos elegidos y un aumento gradual opcional del volumen.
-- **Itinerarios de aprendizaje** — Explora la Sunnah y los buenos modales cotidianos con referencias a las fuentes.
+- **Itinerarios de aprendizaje** — 10 rutas, 24 capítulos. 5 prácticas en neerlandés, 115 previstas. Retoma en privado y repasa al día y a la semana.
 
 ### Además con Family
 
 - **Tiempo de televisión** — Asigna un código personal y un tiempo diario por familiar en un televisor compatible.
-- **Family Focus** — Apaga uno o varios televisores elegidos manualmente o durante la oración. Internet y el router siguen activos.
-- **Prayer Atmosphere** — Elige una escena de luz para el adhan de cada oración. La escena anterior no se restaura automáticamente.
 - **Concurso familiar** — Cuestionario familiar con 2500 preguntas en nueve idiomas.
 - **NoorHub Kids** — NoorHub Kids ofrece 155 lecciones y diez pruebas finales. Las traducciones y las lecciones están pendientes de revisión independiente.
 - **Competición familiar** — Elige si deseas participar y consulta las puntuaciones en un marcador local.

@@ -90,7 +90,7 @@ class WallBoard extends HTMLElement {
   this.last=signature;
   this.state={...state,values:state.values||{},theme:state.theme||{},display:state.display?.widgets?state.display:initialDesign(state)};
   if(!this.state.available)this.state.available=kinds;
-  this.toggleAttribute('paired',!!state.paired||this.hasAttribute('data-saver')||this.hasAttribute('data-tv')||!this.saveDesign);
+  this.toggleAttribute('data-passive',!this.saveDesign);
   this.lang=Object.hasOwn(phrases,state.language)?state.language:'en';
   this.words=phrases[this.lang].split('|');
   this.setAttribute('dir',['ar','ur'].includes(this.lang)?'rtl':'ltr');this.setAttribute('lang',this.lang);

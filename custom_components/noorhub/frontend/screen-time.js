@@ -3,6 +3,7 @@ export function screenCard(panel, edit, esc, t){
  const d=panel.data,info=d.screen_time;
  if(!info?.visible)return '';
  const family=d.household,admin=panel.profilesUI.admin;
+ if(edit&&!panel.canManageModule(28))return '';
  if(edit&&admin){
   const devices=info.devices||[];
   const enabled=info.enabled,managers=family.pin_admins||[];
@@ -18,7 +19,7 @@ export function screenCard(panel, edit, esc, t){
     ${!managers.includes(approver)?`<option value="">${t('Kies een beheerder met een eigen pincode')}</option>`:''}
     ${managers.map(key=>`<option value="${esc(key)}" ${key===approver?'selected':''} data-i18n-skip>${esc(panel.profilesUI.name(key))}</option>`).join('')}
     ${!managers.length?'<option value="self" selected>'+t('Hoofdprofiel')+'</option>':''}</select></label>
-   <small>${t('Beheerders wijs je toe bij Instellingen → Gezinsprofielen.')}</small>
+   <small>${t('Beheerders wijs je toe bij Instellingen → Beheer → Gezinsprofielen.')}</small>
    <small>${t(panel.demo?'Bij inschakelen of opslaan stopt een lopende kijksessie. Gebruik voor elk gezinslid een andere tv-code van 4 tot 8 cijfers.':'Opslaan stopt een lopende kijksessie. Elk gezinslid stelt de eigen pincode in bij Instellingen.')}</small>
    ${panel.demo?'<p class="note">'+t('Gebruik in de demo alleen verzonnen codes.')+'</p>':''}
    ${Object.keys(family.members).map(key=>{
@@ -31,7 +32,7 @@ export function screenCard(panel, edit, esc, t){
    }).join('')}
    <p role="alert"></p><button class="btn primary" type="submit">${t('Opslaan')}</button></form>`;
  }
- if(!info.enabled)return admin?panel.button('Schermtijd instellen','module_settings',28,'primary'):'';
+ if(!info.enabled)return admin?'<p>'+t('Uit')+'</p>':'';
  const movie=info.movie,canStart=info.movie_ready&&!movie&&info.available&&!info.blocked&&!info.problem;
  const status=info.problem?'Uitschakelen mislukt':!info.available?'Televisie niet bereikbaar':info.blocked?'Family Focus is actief':movie?'Filmavond actief':info.watching?'Kijktijd loopt':info.unlocked?'Zet de tv binnen twee minuten aan':'Televisie vergrendeld';
  const remaining=info.unlocked?info.seconds:info.mine;
@@ -63,7 +64,7 @@ export function screenCard(panel, edit, esc, t){
    <small class="muted">${t('Nieuw dagtegoed om 06:00')}</small>
    ${family?.linked&&!info.own_control?'':info.unlocked?panel.button(movie?'Filmavond beëindigen':'Kijken beëindigen','screen_lock','','primary'):
     info.available&&!info.blocked?`<form data-screen-code class="row">
-     <label class="field">${t(panel.demo?'Persoonlijke tv-code':family?.active==='self'&&family.pin_set?'Beheercode':'Persoonlijke pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>
+     <label class="field">${t('Pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>
      <button type="submit" class="btn primary">${t('Tv vrijgeven')}</button></form>`:''}
    ${!movie?`<details class="tv-movie" data-editor="tv-movie"><summary>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 4v16M17 4v16M2 9h5m-5 6h5M17 9h5m-5 6h5M10 9l4 3-4 3z"/></svg>
@@ -119,7 +120,7 @@ export function bindScreen(panel, t){
  };
  if(config)config.onsubmit=async event=>{
   event.preventDefault();
-  if(panel.busy)return;
+  if(panel.busy||!panel.canManageModule(28)||panel.managedModule!==28)return;
   const entity=config.elements.entity.value,enabled=config.elements.enabled.checked;
   const alert=config.querySelector('[role=alert]');
   if(enabled&&!entity){alert.textContent=t('Kies een beschikbare televisie in Home Assistant');return;}
@@ -133,9 +134,6 @@ export function bindScreen(panel, t){
    limits[id]=panel.demo?{minutes,code}:{minutes};
   }
   for(const field of config.querySelectorAll('input[type=password]'))field.value='';
-  if(await panel.change('screen_config',{entity,enabled,limits,movie_admin:config.elements.movie_admin.value})&&enabled){
-   panel.page='family';panel.render();
-   panel.shadowRoot.querySelector('[data-module="28"]')?.scrollIntoView({block:'center'});
-  }
+  await panel.change('screen_config',{entity,enabled,limits,movie_admin:config.elements.movie_admin.value});
  };
 }

@@ -3,7 +3,7 @@ from copy import deepcopy
 from datetime import date, timedelta
 from uuid import uuid4
 
-from .const import DEFAULTS, VISUAL_OPTIONS
+from .const import DEFAULTS, VISUAL_OPTIONS, WALL_PANORAMA
 
 ACTIVITIES = {"fajr": 1, "dhuhr": 1, "asr": 1, "maghrib": 1, "isha": 1,
               "ramadan": 2, "tahajjud": 10, "kahf": 14, "khutbah": 14, "fast": 15}
@@ -22,22 +22,24 @@ ALARM_DEFAULTS = {"fast_alarm_program": {}, "fast_alarm_dates": [], "fast_alarm_
 
 # These belong to the installation. Keep one list of devices, one wizard and
 # one set of locally recorded audio files even when the dashboard changes.
-SHARED_MODULES = {17, 20, 25, 28}
-SHARED_SETTINGS = {"wall_layout", "wall_display", "wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_projects", "kahf_track"}
+SHARED_MODULES = {25, 28}
+SHARED_SETTINGS = {"wizard_done", "name", "speaker_menu", "tv_menu", "sadaqah_projects", "kahf_track"}
 AVATAR_COUNT = 40
 MAX_PROFILES = 16
 MAX_NAME = 45
 
 
 def personal_key(key):
-    return key in VISUAL_OPTIONS or key in {"modules", "theme", "header_mode", "wall_share", "card_motion", "card_colors", "language", "currency",
-                   "iqama_visible", "verse_schedule"} or key.startswith(("suhoor_", "tahajjud_", "fast_alarm_"))
+    return key in VISUAL_OPTIONS or key in {"modules", "theme", "header_mode", "wall_layout", "wall_display", "wall_share", "card_motion", "card_colors", "language", "currency",
+                   "verse_schedule"} or key.startswith(("suhoor_", "tahajjud_", "fast_alarm_"))
 
 
 def personal_setup(settings, saved):
     # Old snapshots included a copy of every house setting. Never restore that copy.
     result = {**settings, **{k: v for k, v in saved.items() if personal_key(k)}}
     result["wall_share"] = saved.get("wall_share", False)
+    result["wall_display"] = saved.get("wall_display", WALL_PANORAMA)
+    result["wall_layout"] = saved.get("wall_layout", DEFAULTS["wall_layout"])
     # An older profile may have no preference yet. Do not copy the owner's choices.
     for key in VISUAL_OPTIONS:
         result[key] = saved.get(key, DEFAULTS[key])
@@ -61,12 +63,14 @@ def setup(settings):
     return {k: deepcopy(v) for k, v in settings.items() if k not in SHARED_SETTINGS}
 
 
-def initialise(family, settings):
+def initialise(family, settings, *, migrate_wall=False):
     """Provide existing members an independent starting point, without touching scores."""
     saved = family.setdefault("setups", {})
     for key in [BASE, *family.get("members", {})]:
         if key not in saved:
             saved[key] = setup(settings)
+            saved[key]["wall_display"] = deepcopy(WALL_PANORAMA)
+            saved[key]["wall_layout"] = deepcopy(DEFAULTS["wall_layout"])
             saved[key]["wall_share"] = False
             saved[key]["card_motion"] = DEFAULTS["card_motion"]
             if key != BASE:
@@ -77,6 +81,18 @@ def initialise(family, settings):
                 for kind, sound in (("suhoor","alarm:01"),("tahajjud","alarm:02"),("fast_alarm","alarm:03")):
                     saved[key].update({kind+"_enabled": False, kind+"_speakers": [], kind+"_url": sound})
                 saved[key].update(fast_alarm_dates=[], fast_alarm_speaker="", tahajjud_plan={})
+        if migrate_wall:
+            # Old snapshots could hold stale widget copies. Use the actual shared
+            # design (including an empty design with a legacy grid) exactly once.
+            profile = saved[key]
+            # Custom module lists previously could not include Wall Display.
+            permissions = family.get("module_permissions", {})
+            if key in permissions:
+                permissions[key] = sorted(set(permissions[key]) | {17})
+            for field in ("wall_display", "wall_layout"):
+                profile[field] = deepcopy(settings[field])
+            modules = set(profile.get("modules", settings["modules"]))
+            profile["modules"] = sorted((modules - {17}) | (set(settings["modules"]) & {17}))
 
 
 def selected_member(account, selected):
@@ -179,6 +195,8 @@ def status_view(family, member, today):
              and 0 <= (today - date.fromisoformat(start)).days < 7]
     if drops:
         info["shared_drops"] = drops
+    if family.get("mosque_profiles", {}).get(member):
+        info["mosque_bonus"] = True
     if family.get("women", {}).get(member):
         info["woman"] = True
         start = family.get("relief", {}).get(member)
@@ -195,12 +213,12 @@ def discreet_totals(summary, active):
         for row in periods.values():
             if member == active and "daily_credit" not in row:
                 continue
-            total = sum(row.pop(key, 0) for key in ("fard", "sunnah", "prayer_bonus", "daily_credit"))
+            total = sum(row.pop(key, 0) for key in ("fard", "sunnah", "prayer_bonus", "mosque_bonus", "daily_credit"))
             if total:
                 row["day_points"] = total
     for row in summary.get("score_history", {}).values():
         if "daily_credit" in row:
-            row["day_points"] = sum(row.pop(k, 0) for k in ("fard", "sunnah", "prayer_bonus", "daily_credit"))
+            row["day_points"] = sum(row.pop(k, 0) for k in ("fard", "sunnah", "prayer_bonus", "mosque_bonus", "daily_credit"))
     for members in summary["family_activity"].values():
         for row in members.values():
             row["activities"] = ["day_points" if key == "prayer" else key for key in row["activities"]]
@@ -217,6 +235,8 @@ def daily_breakdown(days, stamp):
             result[key] = (value // 900) / 4
         elif key in PRAYERS:
             if isinstance(value, dict):
+                if value.get("fard") and value.get("mosque"):
+                    result["mosque_bonus"] = result.get("mosque_bonus", 0) + 2
                 for kind, checked in prayer_marks(value).items():
                     if checked:
                         result[kind] = result.get(kind, 0) + 1
@@ -436,6 +456,20 @@ def add_member(family, name, icon=None):
 
 
 def update(family, member, action, value, today, active):
+    if action == "family_module":
+        # A dashboard preference, never a request to change house automation.
+        if (not isinstance(value, dict) or set(value) != {"id", "visible"}
+                or type(value["id"]) is not int or type(value["visible"]) is not bool
+                or not active(value["id"])):
+            raise ValueError("Module niet beschikbaar")
+        prefs = family.setdefault("preferences", {}).setdefault(member, {})
+        hidden = set(prefs.get("hidden_modules", []))
+        if value["visible"]:
+            hidden.discard(value["id"])
+        else:
+            hidden.add(value["id"])
+        prefs["hidden_modules"] = sorted(hidden)
+        return
     if action == "family_status":
         if (not isinstance(value, dict) or set(value) != {"day", "id"} or value["day"] != today.isoformat()
                 or not isinstance(value["id"], str) or value["id"] not in ("", "auto") and value["id"] not in STATUSES):
@@ -450,6 +484,29 @@ def update(family, member, action, value, today, active):
         else:
             statuses.pop(member, None)
         return
+    if action == "family_saver":
+        device, mode, minutes, target = (value.get(k) for k in ("device", "mode", "minutes", "profile"))
+        if (not isinstance(device, str) or len(device) != 32 or any(ch not in "0123456789abcdef" for ch in device)
+                or mode not in ("off", "clock", "wall") or type(minutes) is not int
+                or minutes not in (1, 2, 3, 5, 10, 15, 30, 60)
+                or not isinstance(target, str) or target not in {"", BASE, *family.get("members", {})}
+                or (mode == "wall" and not active(17)) or (mode != "wall" and target)):
+            raise ValueError("Ongeldige schermbeveiliging")
+        savers = family.setdefault("device_savers", {})
+        savers[device] = {"mode": mode, "minutes": minutes, "profile": target}
+        return
+    if action == "family_mosque":
+        if (not isinstance(value, dict) or set(value) != {"member", "enabled"} or type(value["enabled"]) is not bool
+                or not isinstance(value["member"], str) or value["member"] not in {BASE, *family.get("members", {})}):
+            raise ValueError("Onbekend gezinsprofiel")
+        target = value["member"]
+        if value["enabled"]:
+            if family.get("women", {}).get(target):
+                raise ValueError("Kies een mannenprofiel")
+            family.setdefault("mosque_profiles", {})[target] = True
+        else:
+            family.get("mosque_profiles", {}).pop(target, None)
+        return
     if action == "family_woman":
         if (not isinstance(value, dict) or set(value) != {"member", "enabled"} or type(value["enabled"]) is not bool
                 or not isinstance(value["member"], str) or value["member"] not in {BASE, *family.get("members", {})}):
@@ -457,6 +514,7 @@ def update(family, member, action, value, today, active):
         target = value["member"]
         if value["enabled"]:
             family.setdefault("women", {})[target] = True
+            family.get("mosque_profiles", {}).pop(target, None)
         else:
             family.get("women", {}).pop(target, None)
             family.get("relief", {}).pop(target, None)
@@ -557,8 +615,11 @@ def update(family, member, action, value, today, active):
         units=value.get("units",0)
         if type(units) is not int or not 0<=units<=100 or (event not in PRAYERS and units):
             raise ValueError("Ongeldige registratie")
-        if kind is not None and (event not in PRAYERS or kind not in ("fard","sunnah") or "units" in value):
+        if kind is not None and (event not in PRAYERS or kind not in ("fard","sunnah","mosque") or "units" in value):
             raise ValueError("Kies Fard of Sunnah.")
+        if kind == "mosque" and (not family.get("mosque_profiles", {}).get(member)
+                                  or family.get("women", {}).get(member) or value.get("automatic")):
+            raise ValueError("Geen moskeebonus voor dit profiel")
         milestone = value.get("milestone")
         if milestone is not None and (not isinstance(milestone, str) or not enabled
                                       or MILESTONES.get(milestone) != event):
@@ -580,7 +641,13 @@ def update(family, member, action, value, today, active):
                 marks={"fard":enabled,"sunnah":enabled and units>0}
             else:
                 marks=prayer_marks(events.get(event))
+                if isinstance(events.get(event), dict) and events[event].get("mosque"):
+                    marks["mosque"] = True
+                if kind == "mosque" and enabled:
+                    marks["fard"] = True
                 marks[kind]=enabled
+                if not marks["fard"] or not marks.get("mosque"):
+                    marks.pop("mosque", None)
             if any(marks.values()): events[event]=marks
             else: events.pop(event,None)
         elif enabled: events[event]=0
@@ -590,6 +657,13 @@ def update(family, member, action, value, today, active):
         if not enabled:
             for bonus, base in MILESTONES.items():
                 if base == event:
+                    events.pop(bonus, None)
+        # Store combinations only on the day of an actual registration. Past rounds stay unchanged.
+        for pair, bonus in ((("dua", "dhikr"), "dua_dhikr"), (("wudu_lesson", "salah_lesson"), "practice_pair")):
+            if event in pair:
+                if all(key in events for key in pair):
+                    events[bonus] = 1
+                else:
                     events.pop(bonus, None)
         # Keep provenance separate from the point totals. Only the current
         # profile sees it, and only the latest day is needed for the card.
@@ -624,7 +698,7 @@ def update(family, member, action, value, today, active):
                 raise ValueError("Ongeldige selectie voor Overzicht")
             order = value["order"]
         if (not isinstance(order, list) or len(order) > 32 or
-                any(key != "live" and (type(key) is not int or key in (17, 20, 25) or not active(key)) for key in order)
+                any(key != "live" and (type(key) is not int or key in (17, 25) or not active(key)) for key in order)
                 or len(set(order)) != len(order)):
             raise ValueError("Ongeldige selectie voor Overzicht")
         prefs = family.setdefault("preferences", {}).setdefault(member, {})

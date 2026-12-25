@@ -161,7 +161,7 @@ function tree(ink){
 const olive=(x,y,k,ink)=>`<g transform="${T(x,y,k)}"><use class="jo-tree" style="--gust:-${(x%9)*.6}s" href="#jo-tree-${ink===deep?'near':'far'}"/></g>`;
 function road(){
  const curve='M-10 334C92 330 274 307 167 250S330 180 401 192 511 171 524 136Q536 113 594 109';
- return svg('0 0 730 350',`<defs>${linear('jo-morning',[deep,fir,tile,gold,sun])}${glow('jo-sunrise',gold)}
+ return svg('0 0 730 350',`<defs>${linear('jo-morning',['var(--nh-art-day-shade,'+deep+')','var(--nh-art-day-bg,'+fir+')',tile,gold,sun])}${glow('jo-sunrise',gold)}
  <g id="jo-tree-far">${tree(fir)}</g><g id="jo-tree-near">${tree(deep)}</g>
  ${linear('jo-field',[tile,palm,fir])}${linear('jo-lane',[gold,sun,dust],1,0)}</defs>
  <rect width="730" height="250" fill="url(#jo-morning)"/>
@@ -192,7 +192,6 @@ const waves=`<span class="jo-sound" aria-hidden="true">${repeat(27,i=>`<i style=
 
 const styles=`
 .jo-stage{container-type:inline-size;min-width:0}
-.module-card[data-module="14"] .jo-stage+.toggle{margin-top:12px}
 .jo-route{
  --pad:clamp(18px,4cqw,32px);--serif:Georgia,"Times New Roman",serif;
  --deep:color-mix(in srgb,var(--nh-hero-end) 63%,#051020);--fir:color-mix(in srgb,var(--nh-hero-end) 90%,#153432);
@@ -206,15 +205,23 @@ const styles=`
  isolation:isolate;font:400 14px/1.35 "Segoe UI",Arial,sans-serif;letter-spacing:normal;text-align:start
 }
 :host([data-nh-decoration=hijaz]) .jo-route{
- --deep:var(--nh-scene-shade);--pen:var(--nh-scene-shadow);
- --fir:var(--nh-scene-bg);--gold:var(--nh-scene-accent)
+ --deep:var(--nh-art-shade);--pen:var(--nh-art-shadow);
+ --fir:var(--nh-art-bg);--gold:var(--nh-art-accent)
 }
-:host([data-nh-colors=theme]) .jo-route{
- --deep:var(--nh-scene-shade);--fir:var(--nh-scene-bg);--palm:var(--nh-scene-tone);
- --tile:var(--nh-scene-ridge);--haze:var(--nh-scene-haze);--gold:var(--nh-scene-accent);
- --sun:var(--nh-scene-glow);--pen:var(--nh-scene-shadow);--dust:var(--nh-scene-ridge);
+:host(:not([data-nh-colors=original])) .jo-route{
+ --deep:var(--nh-art-shade);--fir:var(--nh-art-bg);--palm:var(--nh-art-tone);
+ --tile:var(--nh-art-ridge);--haze:var(--nh-art-haze);--gold:var(--nh-art-accent);
+ --sun:var(--nh-art-glow);--pen:var(--nh-art-shadow);--dust:var(--nh-art-ridge);
 }
 .jo-route *{box-sizing:border-box;min-width:0}
+:host([data-nh-art=light]) .jo-route{--gold:var(--nh-art-gold)}
+:host([data-nh-art=light]) .jo-hills{
+ --deep:var(--nh-art-shadow);--fir:color-mix(in srgb,var(--nh-art-shadow) 62%,var(--nh-art-ridge));
+ --palm:var(--nh-art-dusk);--dust:var(--nh-art-glow)}
+:host([data-nh-art=light]) .jo-route .jo-way[data-off]{opacity:1;--sun:var(--nh-art-muted)}
+:host([data-nh-art=light]) .jo-route :is(.jo-date-label,.jo-narrator,.jo-way){
+ --sun:var(--nh-art-accent);--ice:var(--nh-art-ink);--gold:var(--nh-art-accent);
+ --pen:var(--nh-art-on-accent);color:var(--ice);text-shadow:none}
 .jo-route button{font:inherit;letter-spacing:normal;text-align:inherit;background:transparent;cursor:pointer;color:inherit;border:none;margin:0;padding:0}
 .jo-route svg{display:block;flex-shrink:0}
 .jo-route strong{display:block;font-family:var(--serif);font-weight:400;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.043em;line-height:1.04}

@@ -70,7 +70,7 @@ function terrace(id,w,h,theme){
    minaret(107,-25,1.15)+minaret(166,-15,.77)+minaret(72,-30,1.14)+
    group(73,-23,.62,domeHall(1,wall,turq))+group(138,-20,.4,domeHall(1,wall,goldInk))))
  if(theme==='makkah')city+=frieze(-75,0,150,56,wall,sky,13)+path('M-46-7V-91L16-109 52-94V-17L-8-4Z',night,goldInk,1.2)+path('M-46-91L-8-78 52-94 16-109Z',sky)+path('M-46-80L-8-66 52-82V-73L-8-57-46-71Z',goldInk)+path('M-8-78V-4L-46-7V-91Z',dark,'none',0,.4)+rect(3,-48,13,28,goldInk)
- else city+=domeHall(1.2,wall,theme==='madinah'?'#148165':turq)
+ else city+=domeHall(1.2,wall,theme==='madinah'?'var(--nh-page-accent,#148165)':turq)
  const structure=group(cx,base,k,city)
  const shadow=transform(cx,base+1,k,-k*.68,city)
  let water=rect(0,base,w,h-base,fill(id+'-sea'))+`<g opacity=".14">${shadow}</g>`+
@@ -94,7 +94,7 @@ function bird(x,y,k,o=1){return group(x,y,k,path('M-9-3Q-3-4 0 0Q5-5 11-2Q4-2 0 
 function bay(w,h,theme){
  const id='qs-bay',k=clamp(w/660,.6,1.12),cx=w*(w<480?.72:.69),cy=h*.665,small=w<480
  let out='<defs>'+grad(id+'-dawn',[night,sky,'var(--haze)',sunset,glow])+grad(id+'-sea',[mist,turq,sky,night])+
- grad(id+'-sun',[[solar,.95],[sunset,.36],[solar,0]],'r')+grad(id+'-fog',[[dark,.98],[sky,.96],[sky,.82],[sky,.06],[sky,.02]],'h')+
+ grad(id+'-sun',[[solar,.95],[sunset,.36],[solar,0]],'r')+grad(id+'-fog',[['var(--nh-art-day-bg,var(--shade))',.98],[sky,.96],[sky,.82],[sky,.06],[sky,.02]],'h')+
  grad(id+'-arch',[goldInk,copper,wall,wood,goldInk],'h')+lace('qs-knit',night,goldInk,14)+'</defs>'+
  rect(0,0,w,h*.7,fill(id+'-dawn'))+
  each(76,j=>dot(grain(j+62)*w,grain(372+j)*h*.41,grain(782+j)*.85+.22,glow,.42+grain(137+j)*.5))+
@@ -150,23 +150,32 @@ function route(w,h,theme,n,at){
 
 const style=`
 .qs-studio {
-  --gold:var(--nh-scene-accent); --sky:var(--nh-scene-bg);
-  --haze:var(--nh-scene-ridge); --glow:color-mix(in srgb,var(--gold) 32%,#fff2cb);
-  --deep:color-mix(in srgb,var(--sky) 64%,#060b1e); --shade:color-mix(in srgb,var(--sky) 40%,#020915);
-  --olive:color-mix(in srgb,var(--haze) 30%,#b4b363);
-  --light:#fff1b8; --sunset:color-mix(in srgb,var(--gold) 46%,#ff9855);
-  --paper:color-mix(in srgb,var(--glow) 49%,#fffbef); --stone:color-mix(in srgb,var(--gold) 28%,#ecc899);
-  --wood:color-mix(in srgb,#633221 73%,var(--sky)); --copper:color-mix(in srgb,var(--gold) 37%,#a66334);
-  --turq:color-mix(in srgb,var(--haze) 71%,#008a8b); --foliage:color-mix(in srgb,var(--haze) 55%,#3d7138);
+  --gold:var(--nh-art-accent); --sky:var(--nh-art-bg);
+  --haze:var(--nh-art-ridge); --glow:var(--nh-page-glow,color-mix(in srgb,var(--gold) 32%,#fff2cb));
+  --deep:var(--nh-page-shade,color-mix(in srgb,var(--sky) 64%,#060b1e)); --shade:var(--nh-page-shadow,color-mix(in srgb,var(--sky) 40%,#020915));
+  --olive:var(--nh-page-haze,color-mix(in srgb,var(--haze) 30%,#b4b363));
+  --light:var(--nh-page-glow,#fff1b8); --sunset:var(--nh-page-gold,color-mix(in srgb,var(--gold) 46%,#ff9855));
+  --paper:var(--nh-page-glow,color-mix(in srgb,var(--glow) 49%,#fffbef)); --stone:var(--nh-page-haze,color-mix(in srgb,var(--gold) 28%,#ecc899));
+  --wood:var(--nh-page-dusk,color-mix(in srgb,#633221 73%,var(--sky))); --copper:var(--nh-page-accent,color-mix(in srgb,var(--gold) 37%,#a66334));
+  --turq:var(--nh-page-ridge,color-mix(in srgb,var(--haze) 71%,#008a8b)); --foliage:var(--nh-page-dusk,color-mix(in srgb,var(--haze) 55%,#3d7138));
   --mist:color-mix(in srgb,var(--haze) 49%,var(--glow));
   container:qs / inline-size; min-width:0; color:var(--nh-card-text); overflow-wrap:anywhere;
+}
+.qs-studio .qs-bay {
+  --deep:var(--nh-page-shade,color-mix(in srgb,var(--sky) 64%,#060b1e));
+  --gold:var(--nh-art-day-accent,var(--nh-art-accent));
+  --glow:var(--nh-page-accent,color-mix(in srgb,var(--gold) 32%,#fff2cb));
+}
+.qs-studio .qs-art {
+  --glow:var(--nh-page-glow,color-mix(in srgb,var(--gold) 32%,#fff2cb));
+  --shade:var(--nh-page-shadow,color-mix(in srgb,var(--sky) 40%,#020915));
 }
 .qs-studio * {box-sizing:border-box;min-width:0}
 .qs-studio [hidden] {display:none!important}
 .qs-studio .qs-bay {
   position:relative; isolation:isolate; display:grid; justify-items:start; align-content:center; gap:0;
   padding:clamp(16px,4cqw,29px); min-height:228px; background:var(--deep); border:0;
-  border-radius:16px; overflow:hidden; color:#fff9ed; text-align:left; direction:ltr;
+  border-radius:16px; overflow:hidden; color:var(--nh-art-day-ink,#fff9ed); text-align:left; direction:ltr;
 }
 .qs-studio .qs-bay:has(#libraryToggle){padding-inline:clamp(14px,4cqw,29px);gap:0;container-type:normal}
 .qs-studio .qs-bay .portrait #initials{color:var(--nh-card-text);text-shadow:none}
@@ -225,13 +234,13 @@ const style=`
 .qs-book:after{content:'';position:absolute;width:15px;height:32px;left:calc(50% - 7.5px);top:0;background:var(--copper);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
 .qs-book .qs-leaf{
   display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;
-  background:color-mix(in srgb,var(--nh-card) 94%,var(--glow));padding:23px 20px;
+  background:var(--nh-page-bg,color-mix(in srgb,var(--nh-card) 94%,var(--glow)));color:var(--nh-page-ink,var(--nh-card-text));padding:23px 20px;
   outline:1px solid var(--gold);outline-offset:-7px;box-shadow:inset -12px 0 14px -10px #38281955,0 3px var(--stone);
   border-radius:6px 4% 3% 6px;font-size:16px;line-height:1.5
 }
 .qs-book .qs-page-ar{grid-column:2;grid-row:1;box-shadow:inset 12px 0 14px -10px #38281955,0 3px var(--stone);border-radius:4% 6px 6px 3%}
-.qs-book .qs-script {font:400 clamp(25px,4.2cqw,32px)/1.84 var(--nh-arabic-font,serif);color:var(--nh-card-text)}
-.qs-book .qs-ref,.qs-book .qs-roman {color:var(--nh-card-accent-ink)}
+.qs-book .qs-script {font:400 clamp(25px,4.2cqw,32px)/1.84 var(--nh-arabic-font,serif);color:inherit}
+.qs-book .qs-ref,.qs-book .qs-roman {color:var(--nh-page-accent,var(--nh-card-accent-ink))}
 .qs-book .qs-ref{font-weight:600;font-size:13px}
 .qs-book .qs-roman{font-style:italic;line-height:1.55}
 .qs-book .qs-text{white-space:pre-wrap}

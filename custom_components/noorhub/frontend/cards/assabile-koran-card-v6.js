@@ -223,15 +223,22 @@ class AssabileKoranCard extends HTMLElement {
   getGridOptions() { return { columns:12, min_columns:6 }; }
 
   connectedCallback() {
+    if (this.timer != null) return;
     this.timer = setInterval(() => this.refresh(), 500);
     this.studio?.connect();
   }
   disconnectedCallback() {
-    this.listPlayback = null;
-    clearInterval(this.timer);
-    this.playbackGeneration++;
-    this.studio?.disconnect();
-    this.stopLocal();
+    // The panel can reinsert this exact card during the same synchronous render.
+    // Keep its media, queue and verse in that case, without calling play() again.
+    queueMicrotask(() => {
+      if (this.isConnected || this.timer == null) return;
+      clearInterval(this.timer);
+      this.timer = null;
+      this.listPlayback = null;
+      this.playbackGeneration++;
+      this.studio?.disconnect();
+      this.stopLocal();
+    });
   }
 
   set hass(hass) {

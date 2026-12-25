@@ -132,9 +132,8 @@ function clockFace(){
   <button type="button" class="nc-close" autofocus><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
 }
 
-const IDLE_MINUTES=[1,2,5,10,15,30];
-
 export class PrayerClock {
+ static delays=[1,2,3,5,10,15,30,60];
  constructor(host, storageKey, refresh) {
   this.host=host;
   this.key=storageKey;
@@ -143,7 +142,7 @@ export class PrayerClock {
   try {
    const saved=JSON.parse(localStorage.getItem(this.key));
    this.enabled=saved?.enabled===true;
-   if(IDLE_MINUTES.includes(saved?.minutes)) this.delay=saved.minutes;
+   if(PrayerClock.delays.includes(saved?.minutes)) this.delay=saved.minutes;
   } catch { /* A private browser may allow preferences only for this visit. */ }
   this.lastInput=performance.now();
   this.listeners=new AbortController();
@@ -160,26 +159,11 @@ export class PrayerClock {
  }
 
  save(enabled,minutes=this.delay) {
-  if(!IDLE_MINUTES.includes(minutes))return;
+  if(!PrayerClock.delays.includes(minutes))return;
   this.enabled=enabled;
   this.delay=minutes;
   this.lastInput=performance.now();
   try { localStorage.setItem(this.key,JSON.stringify({enabled,minutes})); } catch {}
- }
-
- settings() {
-  const panel=this.host;
-  const title='Schermbeveiliging';
-  const subtitle='Toon de aftelklok na een periode zonder bediening op dit scherm.';
-  return `<section class="clock-options">
-   ${panel.toggle(title,subtitle,'clock_idle',this.enabled)}
-   <div data-clock-delay ${this.enabled?'':'hidden'}>
-    ${panel.select('clock_delay','Wachttijd in minuten',IDLE_MINUTES.map(value=>({id:String(value),name:String(value)})),String(this.delay),null)}
-   </div>
-   ${panel.enabled(17)?panel.wallSleepControl():''}
-   <p class="muted">De laatste 60 seconden vóór elk gebed verschijnt de klok altijd. Tik om terug te gaan.</p>
-   ${panel.button('Aftelklok bekijken','clock_preview','','small')}
-  </section>`;
  }
 
  createDialog(){

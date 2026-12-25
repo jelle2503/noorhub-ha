@@ -1,4 +1,4 @@
-"""Optional dashboard use, independent from licences and support accounts."""
+"""Optional dashboard use. Only the activity signal includes the installation ID."""
 import asyncio
 import secrets
 import time
@@ -81,7 +81,7 @@ class Usage:
             # Offline. The persisted request and normal retry delay survive reloads.
             pass
 
-    async def update(self, enabled=None, *, erase_only=False, modules=None):
+    async def update(self, enabled=None, *, erase_only=False, modules=None, installation_id=None):
         """One successful activity signal per 24 hours, only after the sharing setting was saved."""
         async with self.lock:
             if erase_only and not self.data.get("forget"):
@@ -112,7 +112,12 @@ class Usage:
             if not self.enabled or now < max(self.retry_after,self.data.get("last",0)+86400):
                 return
             self.retry_after = now + 900
-            await self.relay.send(self.data["key"], {"op":"usage","event":"active"}, timeout=5)
+            # The random usage key still owns the record and authorizes erasure.
+            # Keep the ID out of removal, opt-out and daily module messages.
+            signal = {"op":"usage","event":"active"}
+            if installation_id:
+                signal["installation_id"] = installation_id
+            await self.relay.send(self.data["key"], signal, timeout=5)
             self.data["last"] = now
             await self.store.async_save(self.data)
 

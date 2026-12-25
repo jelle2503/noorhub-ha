@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "1.0.3b1"
+VERSION = "1.0.4b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 LOCAL_ADHAN = {
@@ -62,26 +62,24 @@ MODULES = [
  (26,"Live Quran Radio","Koran","basis","Drie livezenders met de huidige en volgende recitaties van Assabile"),
  (3,"Quran Studio","Koran","basis","Bestaande recitatiekaart, reciteurs en speakers"),
  (29,"Quran Journey","Koran","basis","Een persoonlijk leesplan voor Ramadan of het hele jaar"),
+ (33,"99 Namen van Allah","Kennis","basis","Ontdek de Namen, hun betekenis en bronnen"),
  (32,"Sierah","Kennis","basis","De biografie van de profeet Mohammed ﷺ in 33 lessen"),
  (4,"Dagelijkse Hadith","Kennis","basis","Hadithkaart met uitleg en bron"),
  (28,"TV-schermtijd","Huis & gezin","basis","Een persoonlijke tv-code en een dagelijks kijktegoed per gezinslid"),
- (5,"Family Focus","Huis & gezin","basis","TV handmatig of tijdens gebed blokkeren"),
  (6,"Islamitische kalender","Gebed","basis","Hijri en Gregoriaans met dagdetails en lokale maandstart"),
  (7,"Tasbih & Dhikr","Kennis","basis","Lokale teller met doel en reset"),
  (31,"Adhkar","Kennis","basis","Adhkar per moment en thema met persoonlijke voortgang"),
  (9,"Dua Library","Kennis","basis","Smeekbeden met bron en eigen favorieten"),
  (10,"Tahajjud Planner","Gebed","basis","Laatste derde van de nacht en optionele wekker"),
- (11,"Prayer Atmosphere","Huis & gezin","basis","Een geselecteerde lichtscene bij adhan"),
  (12,"Hifz Academy","Koran","basis","Luister, reciteer uit het hoofd en plan je volgende herhaling"),
  (30,"Gezinsquiz","Huis & gezin","basis","Speel alleen of samen met je gezin"),
  (13,"NoorHub Kids","Huis & gezin","basis","Arabisch leren met uitspraak en voortgang per profiel"),
  (14,"Jumu'ah Experience","Gebed","basis","Vrijdagtijd en link naar Koranrecitatie"),
  (15,"Sunnah Fasting Planner","Gebed","basis","Vastenindicaties voor witte dagen, maandag, donderdag, Arafah en Ashura"),
  (16,"Zakat Center","Huis & gezin","basis","Indicatieve 2,5%-berekening met eigen nisab"),
- (17,"Wall Display","Huis & gezin","basis","Rustige tabletweergave binnen NoorHub"),
+ (17,"Wall Display","Huis & gezin","basis","Je eigen indeling op telefoon, tablet en computer"),
  (19,"Ayah of the Day","Koran","basis","Bestaande Koranverskaart met audio"),
  (27,"Koranwekker","Koran","basis","Word wakker met een reeks verzen en optionele volumeopbouw"),
- (20,"Control Center","Systeem","basis","Configuratie, modules en systeemstatus"),
  (22,"Kennispaden","Kennis","basis","Sunnah en gedrag met bronvermeldingen"),
  (24,"Hadith-bibliotheek","Kennis","basis","Zoeken op onderwerp, bronnen en favorieten"),
  (25,"Gezinscompetitie","Huis & gezin","basis","Vrijwillige registratie en een lokaal scorebord"),
@@ -127,6 +125,7 @@ with (Path(__file__).parent / "frontend/wall-catalog.json").open(encoding="utf-8
     WALL_MODULES = {kind: block["module"] for kind, block in _wall_catalog["blocks"].items()}
     WALL_PANORAMA = {"layout": "panorama", "theme": "inherit", "mode": "inherit",
                      "widgets": _wall_catalog["panorama"]}
+BASIC_MODULES = (1, 3, 4, 6, 7, 9, 14, 16, 17, 19, 23, 24, 26, 31, 33)
 DEFAULTS = {
  "suhoor_program":{}, "tahajjud_program":{}, "fast_alarm_program":{},
  "tahajjud_plan":{},
@@ -137,7 +136,7 @@ DEFAULTS = {
  "theme": THEME_DEFAULT.copy(), "header_mode": "inherit", "card_motion": "calm", "card_colors": "theme", **dict.fromkeys(VISUAL_OPTIONS, "classic"), **VISUAL_DEFAULTS,
  "name":"NoorHub", "calendar":"", "hijri_month":"", "hijri_day":"", "hijri_year":"",
  "calendar_method":"islamic-umalqura", "calendar_anchor":None,
- "verse_schedule":[], "multiroom":{}, "speaker_aliases":{}, "speaker_menu":None, "tv_menu":None, "fast_alarm_volumes":{}, "speakers":[], "tv":"", "tvs":[], "scene":"", "scene_mode":"shared", "prayer_scenes":{}, "tts":"", "audio_volume":35,
+ "verse_schedule":[], "multiroom":{}, "speaker_aliases":{}, "speaker_menu":None, "tv_menu":None, "fast_alarm_volumes":{}, "speakers":[], "tv":"", "tvs":[], "tts":"", "audio_volume":35,
  "iqama_visible":False, "jumua_time":"",
  "suhoor_speakers":[], "tahajjud_speakers":[], "fast_alarm_speakers":[], "tahajjud_volume":35,
  "adhan_enabled":False, "adhan_favorites":[], "fajr_favorites":[], "adhan_url":"https://cdn.aladhan.com/audio/adhans/a1.mp3",
@@ -147,16 +146,15 @@ DEFAULTS = {
  "fast_alarm_enabled":False, "fast_alarm_dates":[], "fast_alarm_speaker":"", "fast_alarm_minutes":45,
  "fast_alarm_volume":25, "fast_alarm_url":"alarm:03",
  "kahf_enabled":False, "kahf_time":"10:00", "kahf_track":"/mishary-rashid-alafasy", "kahf_speaker":"", "kahf_speakers":[], "kahf_volume":30,
- "scene_transition":0, "scene_restore_minutes":0, "scene_enabled":False, "modules":[1,3,4,6,19,20,24,26], "wizard_done":False,
+ "modules":list(BASIC_MODULES), "wizard_done":False,
 }
 SUHOOR = "يَا أَهْلَ الْبَيْتِ، قُومُوا لِلسُّحُورِ، فَإِنَّ فِي السُّحُورِ بَرَكَةً."
 TAHAJJUD = "حَانَ وَقْتُ قِيَامِ اللَّيْلِ."
 
 # Installation-wide catalogue. Personal access is projected in licensing.py.
 # Both planners (10 and 15) are preview-only on Basic, including their classic views.
-BASIC_MODULES = (1, 3, 4, 6, 7, 9, 14, 16, 17, 19, 20, 23, 24, 26, 31)
 PLUS_MODULES = (2, 10, 12, 15, 22, 27, 29, 32)
-FAMILY_MODULES = (5, 11, 13, 25, 28, 30)
+FAMILY_MODULES = (13, 25, 28, 30)
 FORMERLY_FREE = (22, 25, 27, 28, 29, 32)
 PLANS = {
     "basic": {"themes": list(FREE_THEMES), "name": "Basic", "monthly_eur": "0,00", "modules": list(BASIC_MODULES)},

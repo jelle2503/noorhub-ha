@@ -14,22 +14,20 @@ const designs={
  19:['ayah','آية اليوم',281,273,32,.721],
  27:['alarm','المنبّه',222,222,55,.715],
  4:['hadith','الحديث',266,284,47,.676],
+ 33:['names','الأسماء الحسنى',243,249,46,.71],
  32:['sirah','السيرة',243,265,51,.659],
  7:['beads','التسبيح',235,299,44,.683],
  31:['adhkar','الأذكار',231,246,37,.722],
  9:['dua','الدعاء',249,253,42,.666],
  24:['library','الأحاديث',228,253,38,.67],
- 5:['family','الأسرة',228,252,51,.67],
  13:['kids','الأطفال',226,238,37,.692],
  30:['quiz','المسابقة',240,238,41,.674],
  25:['rank','التنافس',240,224,42,.706],
  28:['time','وقت الشاشة',228,237,53,.707],
  22:['path','العلم',273,270,49,.713],
- 11:['lamps','السكينة',257,240,39,.65],
  16:['zakat','الزكاة',230,302,47,.694],
  23:['plant','الصدقة',232,242,43,.688],
  17:['wall','لوحة العرض',248,259,40,.683],
- 20:['compass','التحكم',263,252,44,.72],
  live:['live','البث المباشر',250,256,51,.679],
 };
 const styles=['line','light','detail','arabic','gold'];
@@ -209,16 +207,15 @@ function draw(key,v,tones,compact,motion='off'){
    case 'calendar':return trace('M204 52A31 31 0 0 1 266 52',.15,10);
    case 'friday':return fadeLight(drift(D('M191 10L207 10L166 79H129Z',white),7,0),.15,.22)+
      twinkle(193,26,.36,16,.85);
-   case 'lamps':return [[212,20],[251,11],[290,20]].map(([x,y],i)=>twinkle(x,y,-.23*i,26,2)).join('');
    case 'studio':return trace('M173 27Q220 25 256 47Q294 16 331 16',.23,14,true);
    case 'journey':return repeat(7,i=>twinkle(158+i*22,56-6*Math.cos(i*.82)-i*3.1,.28-i*.1,12,1.6,true));
    case 'ayah':return twinkle(281,42,.14,18);
    case 'live':return trace('M197 37L254 28L298 35',.31,9,true);
    case 'library':return repeat(3,i=>twinkle(197+i*18,76-[68,59,46][i]/2,-i*.21,14,2,true));
    case 'path':return trace('M188 75C325 62 211 69 277 54',.24);
-   case 'family':return repeat(2,i=>twinkle(187+i*80,71,-i*.19,22,0));
    case 'quiz':return twinkle(242.55,63,.01,13,2.6)+twinkle(285,24,.24,10,1.5,true);
    case 'rank':return trace('M216 40H264',.25,10,true);
+   case 'names':return twinkle(246,44,.12,16,2.1,true)+twinkle(178,39,.32,9);
    case 'zakat':return trace('M109 71H179',0,10)+trace('M279 57H349',.49,10);
    case 'wall':return fadeLight(drift(D('M220 64L267 15L278 15L230 65Z',white),9,0),0,.25);
    default:return '';
@@ -356,6 +353,21 @@ function draw(key,v,tones,compact,motion='off'){
     geom(0,12,6,6)+R(-13,-6,26,1,lit))+
    L('M170 79Q250 73 457 82',blade,.8,1)+branch(365,82,.89,-30);
  },
+ names:()=>field(253,39,134,41,33,.5)+(v===0?
+   G(246,44,1,ring(0,0,35,point,.92)+ring(0,0,33,line,.85)+
+    wheel(12,()=>D('M0-9Q-14-19 0-32Q14-19 0-9',no,point,.85)+L('M0-23V-37',point,.89,.7)+C(0,-39,1.15,point))+
+    geom(0,0,16,8)+blossom(0,0,.54,8,point)):
+   paper?drift(shine(246,42,27),0,-2.5)+G(246,42,1,
+    wheel(24,i=>L('M0-31V-'+(i%2?55:82),point,.47,.65))+
+    D('M-42 45V6Q-42-10-24-20Q-5-30 0-39Q5-30 24-20Q42-10 42 6V45H36V6Q36-7 19-16Q5-24 0-33Q-5-24-19-16Q-36-7-36 6V45Z',tone,point,.9)+
+    D('M10-17A18 18 0 1 0 16 11A17 17 0 0 1 10-17',hot,point,.65)+gl(12,-5,4,point)):
+   drift(shine(246,44,55),0,-2.5)+
+   G(246,44,1,ring(0,0,43,point,.65)+ring(0,0,39,line,.52)+
+    wheel(16,()=>D('M0-15Q-10-25 0-42Q10-25 0-15',low,point,.73)+L('M0-25V-38',hot,.8))+
+    geom(0,0,23,12)+blossom(0,0,.79,8,hot)))+
+   vine(155,57,.69,162)+vine(286,45,.86,13)+lamp(178,1,.65)+lamp(329,-12,.74)+
+   (illum?G(246,44,1,wheel(32,()=>D('M0-42L-3-47L0-54L3-47Z',hot,point,.55)+C(0,-57,1.6,hot))):'')+
+   repeat(3,n=>L('M70 '+(54+n*8)+'Q162 '+(3+n*5)+' 205 '+(40+n*4)+'M288 '+(37+n*3)+'Q354 '+(5+n*10)+' 467 30',line,.5,.75)),
  sirah:()=>field(298,40,109,40,20,.62)+drift(shine(259,39,26),0,-3.2)+
    D('M-400 84L15 70L66 59L89 62L136 25L152 39L214 61L305 24L390 53L562 3V155H-400Z',deep,line,.55,.72)+
    P('M-311 108L80 57L144 72L181 45L192 51L224 36L274 73L315 30L358 52L402 22L561 63V123Z',tone,.93)+
@@ -406,13 +418,6 @@ function draw(key,v,tones,compact,motion='off'){
      R(1,-10,14,.9,hot)+R(1,-7,14,.88,hot)+G(8,-a/2,1,n%3?geom(0,0,5,n%2?6:8,5):blossom(0,0,.63)),n>9?17:0);
    }))+
    repeat(3,n=>G(122,76-n*14,1,R(-93,-13,94,12,n%2?deep:shadow,3)+R(-90,-11,82,8,silk,2)+R(-6,-12,1,10,point)+R(-81,-12,1,10,point)+geom(-45,-7,5),n===2?5:0))+branch(68,23,.68,-12),
- family:()=>G(227,84,1,pair(repeat(5,n=>L('M0 '+(-78+n*8)+'L-93 '+(-35+n*8)+'H-358',n%2===0?hot:line,.64,.85))))+
-   H(227,45,95,.49)+
-   G(227,88,1,pair(D('M0-65L-80-30H-66V4H0Z',tone,line,.84)+
-    arch(-40,0,10,36,deep,point)+arch(-40,-1,7,30,sunlight,no)+R(-41,-28,2,28,ink)+R(-48,-14,16,1.8,ink))+
-    arch(0,0,17,50,shadow,hot,1.12)+arch(0,0,13,44,deep,point)+G(0,-18,.86,geom(0,0,11)))+
-   palm(315,93,1.4,11)+palm(352,89,.94,21)+
-   curves('M-307 103Q13 78 163 86T654 41',3,3)+branch(117,78,.75,-25),
  kids:()=>field(233,32,159,44,38,.85)+
    G(223,15,1,moon(0,0,37,-35)+gl(12,2,9)+gl(28,-6,4.8))+
    [123,166,268,310,346].map((x,n)=>sway(G(x,[26,43,15,47,25][n],1,L('M0-90V0',hot,.75)+D(star(5,8+n%2*4,4+n%2),n%2?hot:silk,lit,.85),n%2?6:-5),x,-5,n%2?4:-3.3,n*.16)).join('')+
@@ -439,23 +444,6 @@ function draw(key,v,tones,compact,motion='off'){
   palm(233,62,.93,-12)+palm(309,63,.68,11)+
   D('M276 54C189 63 342 61 199 73C91 83 178 113-153 86L146 115C270 70 122 95 241 76C330 63 219 62 282 54Z',hot,point,.57)+
   curves('M-372 50Q110 36 208 67T730 10',3,3,0,line,.45)+branch(364,80,.71,-155),
- lamps:()=>{
-  const chandelier=G(257,1,1,
-    pair(L('M0-12Q-10 14-99 31Q-52 47 0 34M0-28Q-33 10-66 16',hot,.92,1.27)+
-     repeat(13,n=>C(-n*7,33+Math.sin(n*.23)*5,1.14,point))+
-     G(-98,32,.43,D('M-16 0H16Q14 15 0 20Q-15 16-16 0Z',sunlight,hot,1.7)+finial(0,-1,.58))+
-     G(-63,17,.36,D('M-14 0H14L0 19Z',sunlight,lit,1.3)))+
-    lamp(0,39,1.08)+pair(lamp(-47,51,.61)+lamp(-131,19,.49)));
-  return G(252,75,1,repeat(6,n=>arch(0,0,29+n*6,63+n*5,n===0?tone:no,n%2?line:point,.73))+
-   pair(G(-96,0,1,repeat(4,n=>arch(0,0,30+n*4,87+n*5,n===0?silk:no,n%2?line:point,.67))+
-   windows(-12,-1,3,12)+R(38,-88,7,90,hot)+R(39,-88,5.3,90,tone))))+
-   H(257,25,141,.61)+
-   repeat(3,n=>G(189+n*95,2,1,D('M-27-25L-123 120H29L12-25Z',veil,no,0,.72),16))+
-   field(249,36,203,44,29,.76)+G(38,-22,.83,chandelier)+
-   R(-330,75,1040,20,tone)+L('M-330 75H750',point,.81,.96)+
-   repeat(14,n=>L('M'+(12+n*36)+' 75l'+((n-7)*18)+' 15',point,.56,.67))+
-   G(252,74,1,pair(D('M0 0H43L97 17H0Z',deep,point,.67)+L('M37 1L83 16',hot,.83)))+branch(94,71,.71,197);
- },
  zakat:()=>{
   const pan=(x,y,n)=>G(x,y,1,
    pair(L('M0 0L-34 40M0 0L-12 42',point,.95,1))+
@@ -490,16 +478,6 @@ function draw(key,v,tones,compact,motion='off'){
    windowpane(98,66,.54,0)+windowpane(154,72,.72,1)+windowpane(348,72,.72,2)+windowpane(408,66,.54,3)+windowpane(251,77,1.27,4)+
    L('M-300 85L244 87L635 71',hot,.86,1.05)+branch(55,33,.93,-14);
  },
- compass:()=>G(263,48,1,
-   repeat(6,n=>ring(0,0,78+n*19,n%2?line:point,.42,n===3?1.32:.67))+
-   repeat(9,n=>G(0,0,1,L('M-410-2H420',line,.48,.6),n*20+7))+
-   tick(0,0,14,132,126)+tick(0,0,6,80,74)+
-   C(0,0,65,silk,hot,1.12)+ring(0,0,61,point,.97,1.1)+tick(0,0,9,80,58)+C(0,0,45,low,line,.82)+
-   wheel(8,n=>G(0,0,n%2?.68:1,D('M0-49L-8-7L0 0Z',hot)+D('M0-49L8-7L0 0Z',deep,point,.56)))+
-   sway(G(0,0,1,D('M0-94L-6 0L0 92L6 0Z',hot,lit,.68)+D('M0-94L6 0H0Z',shadow),63),0,0,2.8)+
-   geom(0,0,12,8),11)+
-   curves('M-422-1C-61 7 44 131 264 50Q411-12 685 68',3,3,0,line,.48)+
-   gl(356,21,5)+gl(129,72,4)+branch(148,38,.96,182),
  live:()=>{
   const kaba=G(254,17,1,
    D('M0 0L-58 11V61L0 74L44 62V9Z',sand?'#543622':ink,point,1.02)+
@@ -563,11 +541,14 @@ function draw(key,v,tones,compact,motion='off'){
 // of SVG elements or duplicate paint-server IDs into the Home Assistant DOM.
 export class ModuleBanners {
  images=new Map();
- palette(preset,v,blend){
+ palette(preset,v,blend,artPigment,illustration){
   const next=colors(preset,v,blend);
-  if(String(this.tones)===String(next))return;
+  // Prayer Journey keeps its own palette, including the original signature colours.
+  const art=illustration?colors('custom',illustration,blend).map(c=>c&&artPigment(c)):next;
+  if(String(this.tones)===String(next)&&String(this.artTones)===String(art))return;
   this.images.clear();
   this.tones=next;
+  this.artTones=art;
  }
  paint(node,motion='off'){
   const {banner:key,art:style}=node.dataset;
@@ -575,17 +556,18 @@ export class ModuleBanners {
   const compact=node.clientWidth<480;
   // The Dua light is already a CSS layer, synchronized with the panel.
   if(key==='9'||!['calm','lively'].includes(motion))motion='off';
+  const tones=key==='1'?this.tones:this.artTones;
   const slot=key+':'+style+':'+compact+':'+motion;
-  if(node.dataset.paint===slot&&this.images.has(slot)&&node._nhTones===this.tones)return;
+  if(node.dataset.paint===slot&&this.images.has(slot)&&node._nhTones===tones)return;
   if(!this.images.has(slot)){
    if(this.images.size>=72)this.images.clear();
-   this.images.set(slot,draw(key,styles.indexOf(style),this.tones,compact,motion));
+   this.images.set(slot,draw(key,styles.indexOf(style),tones,compact,motion));
   }
   const {scene,pulse}=this.images.get(slot);
   node.style.setProperty('--module-scene',scene);
   if(pulse)node.style.setProperty('--nh-dua-light',pulse);
   else node.style.removeProperty('--nh-dua-light');
-  node.dataset.paint=slot;node._nhTones=this.tones;
+  node.dataset.paint=slot;node._nhTones=tones;
  }
  label(id){
   return designs[id]?.[1]||'';

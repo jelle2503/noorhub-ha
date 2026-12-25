@@ -16,11 +16,10 @@ from homeassistant.util import dt as dt_util
 from . import voice, household, verse_schedule, profile_access as access, verse_alarm, dua_audio
 from .profiles import VERSE_COUNTS, HIFZ_RECITERS, HIFZ_VOICES, DEFAULT_AYAH_RECITER, valid_verse
 from .ummalqura import load_table, convert
-from .quran_transport import ACTIVE, Playback
+from .quran_transport import ACTIVE, Playback, owned
 from .adhan_pause import SpeakerPause
 from .screen_time import ScreenTime
 from .prayer_sources import IPT, SENSOR_NAMES, ipt_events
-from .atmosphere import Atmosphere, owned, supports_transition
 from .friday import FridayPlayer, speaker_group
 from .const import QURAN_RECORDINGS, KAHF_TRACKS, WALL_MODULES, WALL_PANORAMA
 from .engine import validate_wall_layout, validate_wall_display
@@ -31,10 +30,11 @@ from .adhkar import routes, advance, PERIODS
 from .multiroom import (online, ROUTE_MODULES, adhan_entities, change_adhan_speaker, group_members, resolve_cast_groups,
                         module_speaker_patch, plan_audio, remap_speaker, route_selection, valid_recitation, visible_targets)
 from .system import collect_system
+from .hardware import HardwareMonitor, INTERVAL as HARDWARE_INTERVAL
 from .profiles import changed_progress, has_progress, new_progress, profile_data, retained_periods
-from .learning import view as learning_view, retained_salah
+from .learning import view as learning_view, retained_giving, retained_salah
 from .const import DEFAULTS, VISUAL_OPTIONS, MODULES, PRAYERS, SUHOOR, TAHAJJUD, PLANS, VERSION, LANGUAGES, CURRENCIES, ADHAN_CATALOG
-from .engine import parse_events, events_today, next_event, focus_active, alarm_jobs, already_scheduled, validate_settings, validate_theme, ACTIVE_TV, migrate_device_settings, scene_for, next_tahajjud_window, choose_adhan, validate_adhan_favorites, validate_adhan_source, catalog_adhan, toggle_catalog_favorite, select_adhan_for_event, prune_adhan_choices, next_suhoor_wake
+from .engine import parse_events, events_today, next_event, focus_active, alarm_jobs, already_scheduled, validate_settings, validate_theme, ACTIVE_TV, migrate_device_settings, next_tahajjud_window, choose_adhan, validate_adhan_favorites, validate_adhan_source, catalog_adhan, toggle_catalog_favorite, select_adhan_for_event, prune_adhan_choices, next_suhoor_wake
 from .ramadan import METHODS, local_date, parse_mosque_date, validate_anchor
 
 from .auto_license import LicenseSync
@@ -53,6 +53,7 @@ class Runtime:
         self.profile_activity = {}
         self.hass=hass
         self.store=Store(hass,1,f"noorhub.{entry.entry_id}")
+        self.hardware = HardwareMonitor(hass, Store(hass, 1, f"noorhub.hardware.{entry.entry_id}"))
         self.screen_time=ScreenTime(self,entry.entry_id)
         self.settings=copy.deepcopy(DEFAULTS)
         self.sierah_lessons=[]
@@ -75,7 +76,6 @@ class Runtime:
         self.wake_recordings={}
         self.ledger={}
         self.friday = FridayPlayer(self)
-        self.atmosphere = Atmosphere(self)
         self.adhan_choices={}
         self.adhan_started_at=None
         self.adhan_pause=None
@@ -153,6 +153,20 @@ class Runtime:
         if isinstance(data.get("sierah_bookmarks"),dict):
             self.sierah_bookmarks=data["sierah_bookmarks"]
         self.settings.update({k:v for k,v in data.get("settings",{}).items() if k in DEFAULTS})
+        # Retired cards must not invalidate an otherwise valid profile. Keep the
+        # house TV rules and never renumber other cards or restore obsolete keys.
+        known = {row[0] for row in MODULES}
+        def clean_setup(setup):
+            if "modules" in setup:
+                setup["modules"] = [n for n in setup["modules"] if n in known]
+        clean_setup(self.settings)
+        for family in self.families.values():
+            for setup in family.get("setups", {}).values():
+                clean_setup(setup)
+                for key in set(setup) - DEFAULTS.keys():
+                    del setup[key]
+            for member, ids in family.get("module_permissions", {}).items():
+                family["module_permissions"][member] = [n for n in ids if n in known]
         if "settings" not in data:
             # Fresh household only. Saved grids, including deliberately empty ones, remain intact.
             self.settings["wall_display"] = copy.deepcopy(WALL_PANORAMA)
@@ -215,7 +229,6 @@ class Runtime:
         except ValueError: self.settings["theme"]=copy.deepcopy(DEFAULTS["theme"])
         if self.settings["language"] not in LANGUAGES: self.settings["language"]="auto"
         if self.settings["currency"] not in CURRENCIES: self.settings["currency"]="EUR"
-        self.atmosphere.pending = data.get("scene_claims") or {}
         self.friday.load_session(data.get("kahf_session"))
         self.ledger=data.get("ledger",{})
         self.adhan_choices=prune_adhan_choices(data.get("adhan_choices",{}),dt_util.now().timestamp())
@@ -266,13 +279,16 @@ class Runtime:
         # Seed existing profiles before the first edit, including installations
         # upgraded from the former shared dashboard.
         for family in self.families.values():
-            household.initialise(family,self.settings)
+            household.initialise(family, self.settings, migrate_wall=not data.get("personal_wall"))
         if not data.get("personal_schedules"):
             household.separate_schedules(self.families, self.house_profile, self.settings)
+        self.settings, self.families = self.available_cards(self.settings, self.families)
         self.system=await self.hass.async_add_executor_job(collect_system,self.hass.config.config_dir)
         if self.license_sync.available:
             self.cancel.append(async_track_time_interval(self.hass,self.license_sync.refresh,timedelta(seconds=30)))
         self.cancel.append(async_track_time_interval(self.hass,self.refresh_system,timedelta(seconds=60)))
+        await self.hardware.start()
+        self.cancel.append(async_track_time_interval(self.hass, self.hardware.sample, timedelta(seconds=HARDWARE_INTERVAL)))
         self.cancel.append(self.updates.start_beta_checks())
         self.cancel.append(self.hass.bus.async_listen("entity_registry_updated", self.speaker_registry_changed))
         await self.start_account_sync()
@@ -361,6 +377,9 @@ class Runtime:
     async def close(self):
         self.closed=True
         self.running=False
+        if hasattr(self, "remote_support"):
+            self.remote_support.stop("stopped")
+            self.remote.close()
         getattr(self, "listening_clients", {}).clear()
         getattr(self, "local_listening", {}).clear()
         getattr(self, "profile_activity", {}).clear()
@@ -371,6 +390,7 @@ class Runtime:
         self._watch_prayers([])
         if getattr(self,"_prayer_timer",None): self._prayer_timer.cancel()
         for cancel in self.cancel: cancel()
+        await self.hardware.close()
         if self.tv_cancel: self.tv_cancel()
         async with self.lock:
             self.adhan_pause=None
@@ -498,9 +518,7 @@ class Runtime:
         selected=getattr(self,"house_profile",None)
         suspended=household.pause_alarms(saved_families,effective["modules"],selected)
         if saved_families:
-            suspended = pause_profile_jobs(suspended, self.license_info(),
-                                           selected or getattr(self, "primary_account", None),
-                                           getattr(self, "previous_access", False))
+            suspended = pause_profile_jobs(suspended, self.license_info(), getattr(self, "previous_access", False))
         await self.store.async_save({
             "amarna_seeded": True,
             "auto_license":self.license_sync.link,
@@ -509,10 +527,11 @@ class Runtime:
             "families":suspended, "house_profile":selected, "separate_quiz":True, "separate_adhkar":True, "separate_sierah":True,
             "previous_access": getattr(self, "previous_access", False),
             "personal_schedules":True,
+            "personal_wall":True,
             "usage_chosen":getattr(self,"usage_chosen",False),
             "wake_recordings":self.wake_recordings if wake_recordings is None else wake_recordings,
             "suhoor_voice":self.suhoor_voice,
-            "guide_positions":self.guide_positions if guide_positions is None else guide_positions,"scene_claims":self.atmosphere.pending,"kahf_session":self.friday.session,"sierah_marks":self.sierah_marks if sierah_marks is None else sierah_marks,"profile_schema":1,"profiles":self.profiles if profiles is None else profiles,"adhkar_sessions":self.sessions if sessions is None else sessions,"source_marks":self.source_marks if source_marks is None else source_marks,"sierah_bookmarks":self.sierah_bookmarks if sierah_bookmarks is None else sierah_bookmarks,"settings":self.settings if settings is None else settings,"ledger":self.ledger,"adhan_choices":self.adhan_choices,"personal":self.personal if personal is None else personal,"installation_id":self.installation_id,"license_token":self.license_token})
+            "guide_positions":self.guide_positions if guide_positions is None else guide_positions,"kahf_session":self.friday.session,"sierah_marks":self.sierah_marks if sierah_marks is None else sierah_marks,"profile_schema":1,"profiles":self.profiles if profiles is None else profiles,"adhkar_sessions":self.sessions if sessions is None else sessions,"source_marks":self.source_marks if source_marks is None else source_marks,"sierah_bookmarks":self.sierah_bookmarks if sierah_bookmarks is None else sierah_bookmarks,"settings":self.settings if settings is None else settings,"ledger":self.ledger,"adhan_choices":self.adhan_choices,"personal":self.personal if personal is None else personal,"installation_id":self.installation_id,"license_token":self.license_token})
         if suspended is not saved_families:
             saved_families.update(suspended)
         if personal is not None:
@@ -526,29 +545,13 @@ class Runtime:
 
     def license_info(self):
         info = entitlement(self.license_claims, invalid=self.license_invalid)
-        return {**profile_access(info, None, None, getattr(self, "previous_access", False)),
+        return {**profile_access(info, getattr(self, "previous_access", False)),
                 "installation_id":self.installation_id,"issuer_ready":bool(self.public_key),
                 "plans":PLANS,"required_plan":{str(m[0]):required_plan(m[0]) for m in MODULES}}
 
-    def premium_user(self):
-        anchor = getattr(self, "house_profile", None) or getattr(self, "primary_account", None)
-        if not anchor:
-            return None
-        account = anchor.partition("/")[0]
-        family = self.families.get(account, {})
-        member = family.get("plus_member")
-        if member == "self" or member in family.get("members", {}):
-            return household.identity(account, member, self.families)
-        return anchor
-
     def profile_license(self, user=None):
-        info = self.license_info()
-        selected = self.premium_user()
-        actor = user or getattr(self, "house_profile", None) or getattr(self, "primary_account", None)
-        # With no persisted account only the single inline profile can be premium.
-        if not selected and actor and "/" not in actor:
-            selected = actor
-        return profile_access(info, actor, selected, getattr(self, "previous_access", False))
+        """Keep profile-scoped callers independent of the payment identity."""
+        return profile_access(self.license_info(), getattr(self, "previous_access", False))
 
     def profile_settings(self, user=None):
         """house_profile identifies the inline legacy setup, never a browser selection."""
@@ -599,6 +602,26 @@ class Runtime:
             return True
         return module in self.profile_settings(user)["modules"] and module in self.profile_license(user)["allowed_modules"]
 
+    def available_cards(self, settings, families):
+        """Enable the catalogue after disarming old jobs. Visibility is per member."""
+        # A payment changes package availability, never a member's hidden cards.
+        allowed = sorted(self.license_info()["allowed_modules"])
+        result = dict(families)
+        for account, family in families.items():
+            if not family.get("setups"):
+                continue
+            setups = {}
+            for key, setup in family["setups"].items():
+                updated = {**setup, "modules": list(allowed)}
+                for module, name in ((2, "suhoor"), (10, "tahajjud"), (15, "fast_alarm")):
+                    if module not in setup.get("modules", ()) and setup.get(name + "_enabled"):
+                        updated[name + "_enabled"] = False
+                if 3 not in setup.get("modules", ()) and setup.get("verse_schedule"):
+                    updated["verse_schedule"] = [{**rule, "enabled": False} for rule in setup["verse_schedule"]]
+                setups[key] = updated
+            result[account] = {**family, "setups": setups}
+        return {**settings, "modules": allowed}, result
+
     def setup_for_write(self, families, user):
         account, _, member = user.partition("/")
         family = families.setdefault(account, {})
@@ -613,6 +636,7 @@ class Runtime:
 
     async def apply_license_locked(self, token, link):
         old_link = self.license_sync.link
+        old_families = getattr(self, "families", {})
         old=(self.license_token,self.license_claims,self.license_invalid,self.settings)
         if token is not None:
             claims=verify_token(token,self.public_key,self.installation_id)
@@ -625,9 +649,11 @@ class Runtime:
         self.license_claims=claims
         self.license_invalid=False
         self.settings=self.settings_for_storage()
+        self.settings, self.families = self.available_cards(self.settings, old_families)
         try: await self.save()
         except Exception:
             self.license_sync.link = old_link
+            self.families = old_families
             self.license_token,self.license_claims,self.license_invalid,self.settings=old
             raise
         await self.enforce_focus()
@@ -642,7 +668,7 @@ class Runtime:
         areas=area_registry.async_get(self.hass)
         devices=device_registry.async_get(self.hass)
         registry=er.async_get(self.hass)
-        result={key:[] for key in ("calendars","sensors","speakers","tvs","scenes","tts")}
+        result={key:[] for key in ("calendars","sensors","speakers","tvs","tts")}
         prayer_sources={}
         for s in self.hass.states.async_all():
             domain=s.entity_id.split(".",1)[0]
@@ -681,7 +707,6 @@ class Runtime:
                                                "area":area_id,"area_name":area.name if area else ""})
                 if features & 256 and not (attrs.get("restored") or getattr(entry,"disabled_by",None)):
                     result["tvs"].append({**obj,"is_tv":speaker_class=="tv" and not attrs.get("restored") and not getattr(entry,"disabled_by",None)})
-            if domain=="scene": result["scenes"].append({**obj,"transition":supports_transition(s,self.hass.states)})
             if domain=="tts": result["tts"].append(obj)
         resolve_cast_groups(result["speakers"],registry,self.hass.config_entries)
         result["calendars"].extend(prayer_sources.values())
@@ -743,7 +768,7 @@ class Runtime:
 
     def focus(self,now=None):
         s=self.settings
-        return self.active(5) and (s["tv_manual"] or (s["tv_prayer"] and self.fresh() and focus_active(self.events,now or dt_util.now(),s["prayer_minutes"])))
+        return self.license_info()["plan"] == "family" and (s["tv_manual"] or (s["tv_prayer"] and self.fresh() and focus_active(self.events,now or dt_util.now(),s["prayer_minutes"])))
 
     def _clear_prayers(self, message):
         self.events=[]
@@ -881,18 +906,6 @@ class Runtime:
             if tv in self.settings["tvs"]:
                 self.tv_results[tv] = result
 
-    async def activate_scene(self,prayer):
-        if self.closed or not self.active(11): raise ValueError("Module is uitgeschakeld")
-        if prayer not in PRAYERS: raise ValueError("Onbekend gebed")
-        scene=scene_for(self.settings,prayer)
-        state=self.hass.states.get(scene) if scene else None
-        if not state or state.state=="unavailable": raise ValueError("Geen bereikbare scène ingesteld")
-        if self.settings["scene_restore_minutes"] or self.settings["scene_transition"]:
-            await self.atmosphere.activate(state, dt_util.now(), Context)
-        else:
-            await self.hass.services.async_call("scene","turn_on",{"entity_id":scene},blocking=True)
-        self.record(f"Scène {prayer}: opdracht verzonden")
-
     async def enforce_focus(self,*,periodic=False):
         active=self.focus()
         if active and (periodic or not self.was_focus): await self.tv_off()
@@ -1006,8 +1019,6 @@ class Runtime:
                 self._clear_prayers("Kalender wordt geladen")
             if (25 in old["modules"]) != self.active(25):
                 self.hass.bus.async_fire("noorhub_family_changed")
-            if self.atmosphere.pending and (not self.active(11) or not self.settings["scene_restore_minutes"]):
-                await self.atmosphere.restore(dt_util.now(), cancel=True)
             if self.friday.session and (not self.active(14) or
                     (old["kahf_enabled"] and not self.settings["kahf_enabled"]) or
                     visible_targets(old,old["kahf_speakers"]) != visible_targets(self.settings,self.settings["kahf_speakers"])):
@@ -1051,6 +1062,8 @@ class Runtime:
         result["usage_enabled"]=bool(usage and usage.enabled)
         result["usage_modules"]=bool(usage and getattr(usage,"modules_enabled",False) and owner and member=="self")
         result["usage_owner"]=bool(owner and member=="self")
+        if result["usage_owner"] and result["usage_enabled"]:
+            result["usage_ack"]=int(usage.data.get("last",0))
         result["usage_chosen"]=bool(getattr(self,"usage_chosen",False) or usage and usage.data)
         result["usage_pending"]=bool(usage and usage.data.get("forget"))
         result["verse_ringing"]=user in getattr(self,"verse_wakes",{})
@@ -1218,7 +1231,7 @@ class Runtime:
             if action == "family_competition_reset" or (action == "family_competition" and not value):
                 access.revoke_private(self, account)
             if action in ("family_add","family_name","family_competition","family_competition_reset","family_score","family_avatar","family_overview",
-                          "family_status","family_woman","family_relief","family_share_drop",
+                          "family_status","family_module","family_woman","family_mosque","family_relief","family_share_drop",
                           "family_learning","family_challenge","family_week_goal"):
                 self.hass.bus.async_fire("noorhub_family_changed")
 
@@ -1933,7 +1946,6 @@ class Runtime:
                 self.last_plan=current_plan
             await self.reap_audio()
             await self.enforce_focus(periodic=True)
-            await self.atmosphere.restore(now, cancel=not self.active(11))
             if not self.fresh():
                 await self.friday.tick(now, [])
                 await self.play_scheduled_verses(now, [])
@@ -1947,7 +1959,7 @@ class Runtime:
                 return
             settings=self.effective_settings()
             dated, eligible=self.calendar_policy(now,None)
-            jobs=alarm_jobs(self.events,now,{**settings,"modules":[n for n in settings["modules"] if n in (1,11)]},False)
+            jobs=alarm_jobs(self.events,now,{**settings,"modules":[n for n in settings["modules"] if n == 1]},False)
             anchor=getattr(self,"house_profile",None)
             for user in self.profile_users():
                 config=self.effective_settings(user) if user else settings
@@ -1985,15 +1997,14 @@ class Runtime:
                 # on one speaker must never silence an unrelated room.
                 conflict=False
                 error=None
-                if kind!="scene":
-                    route={"fajr":"adhan","fast_wake":"fast_alarm"}.get(kind,kind)
-                    try:
-                        targets=self.audio_plan(route,alarm=job.get("alarm"),user=user).targets
-                        conflict=bool(reserved and self.friday.overlap(targets,reserved))
-                        if not conflict:
-                            reserved.extend(targets)
-                    except ValueError as exc:
-                        error=exc
+                route={"fajr":"adhan","fast_wake":"fast_alarm"}.get(kind,kind)
+                try:
+                    targets=self.audio_plan(route,alarm=job.get("alarm"),user=user).targets
+                    conflict=bool(reserved and self.friday.overlap(targets,reserved))
+                    if not conflict:
+                        reserved.extend(targets)
+                except ValueError as exc:
+                    error=exc
                 if already_scheduled(job,self.ledger): continue
                 self.ledger={k:v for k,v in self.ledger.items() if v>now.timestamp()-7*86400}
                 self.ledger[job["key"]]=now.timestamp()
@@ -2006,9 +2017,7 @@ class Runtime:
                 await self.save()
                 try:
                     if error: raise error
-                    if kind=="scene":
-                        if self.settings["scene_enabled"]: await self.activate_scene(job["name"])
-                    elif conflict:
+                    if conflict:
                         self.record(f"{kind} overgeslagen wegens gelijktijdige audioprioriteit")
                     elif "alarm" in job:
                         await self.output(kind,alarm=job["alarm"],user=user)
@@ -2053,7 +2062,7 @@ class Runtime:
                 family.get("preferences",{}).pop(member,None)
                 if member in family.get("private_pins", {}) and getattr(self, "screen_time", None):
                     await self.screen_time.retire_code(account, member)
-                for key in ("statuses", "status_auto", "relief", "women", "drop_shares", "private_pins", "start_pins", "pin_deferred"):
+                for key in ("statuses", "status_auto", "relief", "women", "mosque_profiles", "drop_shares", "private_pins", "start_pins", "pin_deferred"):
                     family.get(key, {}).pop(member, None)
                 family.get("avatars",{}).pop(member,None)
                 family.get("setups",{}).pop(member,None)
@@ -2145,6 +2154,8 @@ class Runtime:
                 profiles = self.profiles.copy()
                 for user, data in self.profiles.items():
                     retained = {k: retained_salah(data.get(k), today) for k in ("salah", "exempt")}
+                    if "giving_days" in data:
+                        retained["giving_days"] = retained_giving(data["giving_days"], today)
                     if "salah_periods" in data:
                         retained["salah_periods"] = retained_periods(data["salah_periods"], today)
                     if "period_exceptions" in data:
@@ -2171,7 +2182,7 @@ class Runtime:
         fast_wake = None
         if self.fresh() and self.active(15,user) and s["fast_alarm_enabled"]:
             fast_wake = self.fasting_wake(now, dated, s, s["fast_alarm_dates"])
-        return {"adhan_entities":adhan_entities(catalog["speakers"],self.settings),"tv_results":dict(self.tv_results), "wall_modules":WALL_MODULES, "suhoor_voice":self.suhoor_voice, "quran_state":self.quran_state(user),"quran_players":[entity for entity,row in self.audio_sessions.get("quran",{}).items() if user is None or row[2]==user],"kahf_recordings":list(KAHF_TRACKS.values()), "fast_playing":False,"fast_wake":fast_wake.isoformat() if fast_wake else None, "scene_result":self.atmosphere.status,"friday":self.friday.describe(now),"verse_reciters":verse_schedule.RECITERS,"hifz_reciters":HIFZ_VOICES,"verse_counts":VERSE_COUNTS,"quran_recordings":QURAN_RECORDINGS,"dua_pack":self.dua_pack,"tahajjud_window":night,"tahajjud_wake":night["wake"] if night else None,"settings":self.effective_settings(user),"license":self.profile_license(user),"catalog":catalog,"adhan_catalog":copy.deepcopy(ADHAN_CATALOG),"modules":MODULES,"events":self.events if self.fresh() else [],"hijri":local_hijri or {},
+        return {"adhan_entities":adhan_entities(catalog["speakers"],self.settings),"tv_results":dict(self.tv_results), "wall_modules":WALL_MODULES, "suhoor_voice":self.suhoor_voice, "quran_state":self.quran_state(user),"quran_players":[entity for entity,row in self.audio_sessions.get("quran",{}).items() if user is None or row[2]==user],"kahf_recordings":list(KAHF_TRACKS.values()), "fast_playing":False,"fast_wake":fast_wake.isoformat() if fast_wake else None, "friday":self.friday.describe(now),"verse_reciters":verse_schedule.RECITERS,"hifz_reciters":HIFZ_VOICES,"verse_counts":VERSE_COUNTS,"quran_recordings":QURAN_RECORDINGS,"dua_pack":self.dua_pack,"tahajjud_window":night,"tahajjud_wake":night["wake"] if night else None,"settings":self.effective_settings(user),"license":self.profile_license(user),"catalog":catalog,"adhan_catalog":copy.deepcopy(ADHAN_CATALOG),"modules":MODULES,"events":self.events if self.fresh() else [],"hijri":local_hijri or {},
                 "wall_sky":sky_window(self.hass.config, now) if 17 in s["modules"] else None,
                 "adhan_started_at":self.adhan_started_at.isoformat() if getattr(self,"adhan_started_at",None)
                     and 0 <= now.timestamp()-self.adhan_started_at.timestamp() < 300 else None,

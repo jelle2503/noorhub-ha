@@ -51,14 +51,6 @@ def focus_active(events, now, minutes):
     return any(e["name"] in PRAYERS and timestamp(e["start"]) <= now < (timestamp(e["iqama"]) or timestamp(e["start"]))+timedelta(minutes=minutes) for e in events)
 
 
-def scene_for(settings, prayer):
-    if prayer not in PRAYERS:
-        return ""
-    if settings.get("scene_mode", "shared") == "per_prayer":
-        return settings.get("prayer_scenes", {}).get(prayer, "")
-    return settings.get("scene", "")
-
-
 def program_time(program, reference, relative, zone, *, night=False, daily=False):
     """Use the Fajr date for the selected weekday and keep the original prayer boundaries."""
     if not program:
@@ -178,9 +170,6 @@ def migrate_device_settings(settings, stored):
         tvs=[]; settings["tv_manual"]=settings["tv_prayer"]=False
     settings["tvs"]=list(dict.fromkeys(tvs))
     settings["tv"]=settings["tvs"][0] if settings["tvs"] else ""
-    scenes=settings.get("prayer_scenes")
-    if settings.get("scene_mode") not in ("shared","per_prayer") or not isinstance(scenes,dict) or any(k not in PRAYERS or not isinstance(v,str) or (v and not re.fullmatch(r"scene\.[a-z0-9_]+",v)) for k,v in scenes.items()):
-        settings["scene_mode"]="shared"; settings["prayer_scenes"]={}; settings["scene_enabled"]=False
     offset=settings.get("tahajjud_offset")
     if type(offset) is not int or not 0<=offset<=120:
         settings["tahajjud_offset"]=0; settings["tahajjud_enabled"]=False
@@ -209,8 +198,6 @@ def alarm_jobs(events, now, settings, ramadan, fasting_day=None):
         if name in PRAYERS:
             if 1 in enabled and settings["adhan_enabled"]:
                 candidates.append(("adhan", start, 0))
-            if 11 in enabled and settings["scene_enabled"] and scene_for(settings,name):
-                candidates.append(("scene", start, 3))
             if (name == "fajr" and 2 in enabled and settings["suhoor_enabled"]
                     and (ramadan(start.astimezone(now.tzinfo).date()) if callable(ramadan) else ramadan)):
                 # Ramadan is scheduled by the local Fajr date, including old programs with a weekday subset.
@@ -464,7 +451,7 @@ def validate_settings(current, patch, catalog):
     if not isinstance(patch, dict) or set(patch)-set(DEFAULTS):
         raise ValueError("Onbekende instelling")
     result = copy.deepcopy(current)
-    domains = {"calendar":"calendars", "hijri_month":"sensors", "hijri_day":"sensors", "hijri_year":"sensors", "tv":"tvs", "scene":"scenes", "tts":"tts"}
+    domains = {"calendar":"calendars", "hijri_month":"sensors", "hijri_day":"sensors", "hijri_year":"sensors", "tv":"tvs", "tts":"tts"}
     domains.update(fast_alarm_speaker="speakers", kahf_speaker="speakers")
     for key,value in patch.items():
         default = DEFAULTS[key]
@@ -503,7 +490,7 @@ def validate_settings(current, patch, catalog):
             if value not in ("inherit", "light", "dark", "auto", "sun"):
                 raise ValueError("Ongeldige weergave")
         elif key == "card_colors":
-            if value not in ("theme", "original"):
+            if value not in ("theme", "original", "light", "dark", "auto", "sun"):
                 raise ValueError("Ongeldige weergave")
         elif key == "card_motion":
             if value not in ("off", "calm", "lively"):
@@ -527,10 +514,6 @@ def validate_settings(current, patch, catalog):
             known={e["id"] for e in catalog["tvs"]} | set(current.get("tvs",[]))
             if not isinstance(value,list) or len(value)>20 or any(not isinstance(x,str) or x not in known for x in value): raise ValueError("Ongeldige televisies")
             value=list(dict.fromkeys(value))
-        elif key == "prayer_scenes":
-            known={e["id"] for e in catalog["scenes"]} | set(current.get("prayer_scenes",{}).values())
-            if not isinstance(value,dict) or any(k not in PRAYERS or not isinstance(v,str) or (v and v not in known) for k,v in value.items()): raise ValueError("Ongeldige gebedsscènes")
-            value={k:v for k,v in value.items() if v}
         elif key == "speaker_aliases":
             known = {row["id"] for row in catalog["speakers"]} | set(current.get(key, {}))
             if not isinstance(value, dict) or len(value) > 200 or any(
@@ -561,15 +544,14 @@ def validate_settings(current, patch, catalog):
             value = list(dict.fromkeys(value))
         elif key == "modules":
             if not isinstance(value,list) or any(type(x) is not int or x not in {m[0] for m in MODULES} for x in value): raise ValueError("Ongeldige modules")
-            value = sorted(set(value)|{20})
+            value = sorted(set(value))
         elif isinstance(default,int):
-            lo,hi = {"suhoor_minutes":(1,180),"fast_alarm_minutes":(1,180),"prayer_minutes":(0,30),"tahajjud_offset":(0,120),"scene_transition":(0,120),"scene_restore_minutes":(0,180)}.get(key,(0,100))
+            lo,hi = {"suhoor_minutes":(1,180),"fast_alarm_minutes":(1,180),"prayer_minutes":(0,30),"tahajjud_offset":(0,120)}.get(key,(0,100))
             if type(value) is not int or not lo<=value<=hi: raise ValueError(key)
         elif isinstance(default,str):
             if not isinstance(value,str) or len(value)>1000: raise ValueError(key)
             if key.endswith("_url") and not valid_media(value) and not (key in ("suhoor_url","fast_alarm_url","tahajjud_url") and (managed_name(value) or re.fullmatch(r"alarm:(?:0[1-9]|10)",value))): raise ValueError("Gebruik een geldige audio-URL of MAWAQIT media-ID")
             if key in ("fajr_url","adhan_url"): value=validate_adhan_source(key.removesuffix("_url"),value)
-            if key == "scene_mode" and value not in ("shared","per_prayer"): raise ValueError(key)
             if key == "name" and not (1<=len(value.strip())<=60): raise ValueError(key)
         result[key] = value
     if "tahajjud_plan" in patch and not result["tahajjud_plan"]:
@@ -588,10 +570,8 @@ def validate_settings(current, patch, catalog):
         result["tv"]=next(iter(result["tvs"]),"")
     if not result.get("tvs"):
         result["tv_manual"]=result["tv_prayer"]=False
-    if not any(scene_for(result,p) for p in PRAYERS):
-        result["scene_enabled"]=False
     # Never leave background actions armed after their module is switched off.
-    for module,keys in {1:["adhan_enabled"],2:["suhoor_enabled"],5:["tv_manual","tv_prayer"],10:["tahajjud_enabled"],11:["scene_enabled"],15:["fast_alarm_enabled"],14:["kahf_enabled"]}.items():
+    for module,keys in {1:["adhan_enabled"],2:["suhoor_enabled"],10:["tahajjud_enabled"],15:["fast_alarm_enabled"],14:["kahf_enabled"]}.items():
         if module not in result["modules"]:
             for key in keys: result[key]=False
     if result["fast_alarm_enabled"] and not (result["fast_alarm_dates"] and result["fast_alarm_speaker"] and (result["tts"] or result["fast_alarm_url"])):

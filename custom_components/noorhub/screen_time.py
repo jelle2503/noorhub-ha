@@ -147,7 +147,7 @@ class ScreenTime:
         return max(0, person.get("minutes", 0) * 60 - used)
 
     def view(self, now, account=None, member=None, admin=False, devices=None):
-        # The paired display gets no profile directory, limits, PINs or entity IDs.
+        # An unscoped view gets no profile directory, limits, PINs or entity IDs.
         state = self.state()
         movie = bool(self.movie_until and now.timestamp() < self.movie_until)
         active = self.enabled and (self.member is not None or movie) and self.day == quota_day(now)
@@ -315,21 +315,14 @@ class ScreenTime:
                 continue
             if key != "self" and key not in family.get("members", {}):
                 continue
-            if key == "self" and family.get("pin"):
-                # Only identify the viewer. Do not create a management or private session.
-                matched = await profile_access.matches_pin(family["pin"], code)
-                if not matched and key not in enrolled and row.get("hash") and len(code) <= 8:
-                    # Preserve a pre-existing, TV-only code until the owner retires it.
-                    legacy = legacy or await asyncio.to_thread(profile_access.digest, code, self.data["salt"])
-                    matched = hmac.compare_digest(row["hash"], legacy)
-            elif key in enrolled:
-                matched = await profile_access.matches_pin(enrolled[key], code)
-            elif row.get("hash") and len(code) <= 8:
+            # Use exactly the credential checked by Privé, without opening a session.
+            stored = profile_access.profile_pin(family, key)
+            matched = await profile_access.matches_pin(stored, code)
+            if not matched and key not in enrolled and row.get("hash") and len(code) <= 8:
+                # A pre-upgrade TV-only code can never be used to open Privé.
                 if legacy is None:
                     legacy = await asyncio.to_thread(profile_access.digest, code, self.data["salt"])
                 matched = hmac.compare_digest(row["hash"], legacy)
-            else:
-                continue
             if matched:
                 if found is not None:
                     return None  # Never charge an ambiguous pre-upgrade PIN.

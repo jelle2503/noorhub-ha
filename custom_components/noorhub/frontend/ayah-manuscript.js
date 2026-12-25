@@ -46,40 +46,41 @@ function inkArt(){
 const style=`
 :host{
  display:block;min-width:0;container-type:inline-size;color:var(--nh-card-text);
- --gold:color-mix(in srgb,var(--nh-card-accent-ink) 49%,#cf9e59);
- --glow:color-mix(in srgb,var(--gold) 38%,#fff0c8);
- --tile:var(--nh-scene-tone);
- --gem:color-mix(in srgb,var(--nh-action) 46%,#4fa498);
- --clay:color-mix(in srgb,var(--nh-card-accent-ink) 38%,#8d3938);
- --sky:var(--nh-scene-bg);
- --shade:var(--nh-scene-shade);
+ --gold:var(--nh-page-accent,color-mix(in srgb,var(--nh-card-accent-ink) 49%,#cf9e59));
+ --glow:var(--nh-page-gold,color-mix(in srgb,var(--gold) 38%,#fff0c8));
+ --tile:var(--nh-art-tone);
+ --gem:var(--nh-page-ridge,color-mix(in srgb,var(--nh-action) 46%,#4fa498));
+ --clay:var(--nh-page-dusk,color-mix(in srgb,var(--nh-card-accent-ink) 38%,#8d3938));
+ --sky:var(--nh-art-bg);
+ --shade:var(--nh-art-shade);
  --haze:var(--gem);
- --wash:color-mix(in srgb,var(--nh-card) 94%,var(--gold));
+ --wash:color-mix(in srgb,var(--nh-page-bg,var(--nh-card)) 94%,var(--gold));
  --trim:color-mix(in srgb,var(--gold) 65%,transparent);
 }
 .ms-paper,.ms-paper *,.ms-tools *,.ms-study *{box-sizing:border-box}
 .ms-live{border:0;background:transparent;padding:0;margin:0 0 15px}
 .ms-paper{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
  padding:clamp(39px,8cqi,53px) clamp(30px,10cqi,77px);margin:7px 0;
- background:radial-gradient(ellipse at center,var(--wash),transparent 80%)}
+ color:var(--nh-page-ink,inherit);
+ background:radial-gradient(ellipse at center,var(--wash),transparent 80%),var(--nh-page-bg,transparent)}
 .ms-paper #reference{order:-1;display:flex;align-items:center;justify-content:center;gap:12px;
- color:var(--nh-card-accent-ink);font-weight:650;font-size:14px;line-height:1.45;margin:0;overflow-wrap:anywhere;max-width:100%;text-wrap:balance}
+ color:var(--nh-page-accent,var(--nh-card-accent-ink));font-weight:650;font-size:14px;line-height:1.45;margin:0;overflow-wrap:anywhere;max-width:100%;text-wrap:balance}
 .ms-paper #reference:before,.ms-paper #reference:after{content:'';height:1px;width:min(6cqi,48px);background:var(--gold);flex:none}
 .ms-paper #arabic{max-width:100%;margin:0;text-align:center;text-wrap:balance;white-space:pre-wrap;
  font:400 calc(clamp(29px,7cqi,49px) * var(--zoom,1))/1.86 var(--nh-arabic-font,serif);overflow-wrap:anywhere}
 .ms-paper #text{max-width:100%;margin:0;text-align:center;white-space:pre-wrap;text-wrap:pretty;
  font-weight:400;font-size:calc(clamp(17px,3.2cqi,20px) * var(--zoom,1));line-height:1.53;overflow-wrap:anywhere}
 .ms-paper #text:empty,.ms-paper:has(#text:empty) .ms-divider{display:none}
-.ms-paper #romanLine{color:var(--nh-card-accent-ink);max-width:100%;overflow-wrap:anywhere}
+.ms-paper #romanLine{color:var(--nh-page-accent,var(--nh-card-accent-ink));max-width:100%;overflow-wrap:anywhere}
 .ms-paper #roman{font:italic calc(17px * var(--zoom,1))/1.5 Georgia,serif;text-wrap:balance}
-.ms-paper #romanLine small{font-size:11px;color:var(--nh-card-muted)}
+.ms-paper #romanLine small{font-size:11px;color:var(--nh-page-muted,var(--nh-card-muted))}
 .ms-paper svg,.ms-study svg{display:block;width:100%;height:auto}
 .ms-frame{position:absolute;inset:5px;border:1px solid var(--gold);pointer-events:none;
- box-shadow:inset 0 0 0 3px var(--tile),inset 0 0 0 4px var(--gold),inset 0 0 0 7px var(--nh-card),inset 0 0 0 8px var(--trim)}
+ box-shadow:inset 0 0 0 3px var(--tile),inset 0 0 0 4px var(--gold),inset 0 0 0 7px var(--nh-page-bg,var(--nh-card)),inset 0 0 0 8px var(--trim)}
 /* Let light skim the two gilded edges without crossing the verse. */
 .ms-frame::before,.ms-frame::after{
  content:"";position:absolute;left:2%;top:0;width:24%;height:4px;opacity:0;border-radius:50%;
- background:linear-gradient(90deg,transparent,var(--gold),var(--nh-card),var(--gold),transparent);
+ background:linear-gradient(90deg,transparent,var(--gold),var(--nh-page-bg,var(--nh-card)),var(--gold),transparent);
  box-shadow:0 0 7px var(--gold);animation:var(--nh-card-animation,ms-gilt calc(5s * var(--nh-fx-pace)) ease-in-out infinite var(--nh-fx-state,running))
 }
 .ms-frame::after{top:auto;bottom:0;animation-direction:reverse}

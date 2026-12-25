@@ -450,7 +450,7 @@ class StudyPaths extends HTMLElement {
    <p><a target="_blank" rel="noopener noreferrer"></a> · <small></small></p></article>
    <div class="actions"><button id="read"></button><button id="favorite"></button><button id="next"></button></div></section>`;
   this.el=s=>this.shadowRoot.querySelector(s);
-  this.el('#open').textContent=tr('Kennispaden openen');
+  this.el('#open').textContent=this.language==='nl'&&!this.sample?'Leeslessen · Dagelijkse Sunnah en Gedrag':tr('Kennispaden openen');
   if(this.sample){
    for(const node of this.shadowRoot.querySelectorAll('.actions,label'))node.hidden=true;
   }

@@ -1,4 +1,4 @@
-"""Manage the current HA user’s start panel. The wall is a separate device."""
+"""Manage the current HA user’s start panel."""
 from __future__ import annotations
 
 from typing import Any
@@ -118,8 +118,26 @@ async def installation_panel(hass, entry, *, remove=False):
     })
 
 
+async def retire_wall_access(hass, entry_id):
+    """Discard obsolete credentials. Retry a legacy start panel restore on next load."""
+    import logging
+    from homeassistant.helpers.storage import Store
+
+    store = Store(hass, 1, f"noorhub.wall.{entry_id}")
+    data = await store.async_load()
+    if data is None:
+        return
+    if isinstance(data, dict) and isinstance(data.get("user_id"), str):
+        try:
+            await restore_display(hass, data["user_id"])
+        except Exception:
+            logging.getLogger(__name__).warning("Oude startpagina kon niet worden hersteld")
+            return
+    await store.async_remove()
+
+
 async def restore_display(hass, user_id: str) -> None:
-    """Remove only our own override when the owner unpairs a display."""
+    """Remove only our own override for a former display login."""
     from homeassistant.components.frontend.storage import async_user_store
 
     user = await hass.auth.async_get_user(user_id)
@@ -146,5 +164,5 @@ async def start_screen(hass, runtime, connection, msg, *, allowed):
         if action != "status":
             await update_panel(store, action == "set")
             await place_first(store, action == "set")
-        return {"accounts": [{"id": actor.id, "name": actor.name, "tablet": False, "available": True,
+        return {"accounts": [{"id": actor.id, "name": actor.name, "available": True,
                                "enabled": preferences(store).get("default_panel") == PANEL}]}

@@ -137,8 +137,8 @@ h3{font-size:1.25em;line-height:1.35;margin:5px 0 10px}p{margin:6px auto;max-wid
 :host([dir=rtl]) .coach,:host([dir=rtl]) .guide{direction:rtl}
 small,.small{font-size:.9em;opacity:.88}.row{justify-content:center}
 .arabic{font:normal clamp(31px,8cqi,50px)/1.8 "Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif;letter-spacing:normal}
-.gate{position:relative;display:grid;place-items:center;min-height:174px;padding-top:24px;margin:auto}
-.gate .arabic{font-size:92px;line-height:1.5}.arch{position:absolute;height:170px;width:210px;color:var(--ink);opacity:.62;inset:0;margin:auto;mask-image:linear-gradient(black 68%,transparent)}
+.gate{position:relative;display:grid;place-items:center;min-height:174px;padding-top:24px;margin:auto;background:var(--nh-page-bg,transparent);color:var(--nh-page-ink,inherit);border-radius:16px}
+.gate .arabic{font-size:92px;line-height:1.5}.arch{position:absolute;height:170px;width:210px;color:var(--nh-page-accent,var(--ink));opacity:.62;inset:0;margin:auto;mask-image:linear-gradient(black 68%,transparent)}
 .name{font-size:1.35em;font-weight:600;line-height:1.4;margin:0 auto}
 .shape{display:grid;justify-items:center;gap:6px;min-width:0}.shape small{font-size:.875rem;overflow-wrap:anywhere}
 .register{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:7px;margin:12px 0}

@@ -17,7 +17,11 @@ DUA_IDS = {d["id"] for d in DUAS}
 STUDY_PATHS = {"sunnah": ["58120","3706"], "conduct": ["4965","4564","6460"]}
 STUDY_IDS = frozenset(ref for refs in STUDY_PATHS.values() for ref in refs)
 RETENTION_DAYS = 90
-LEARNING_GATES = {"knowledge_read":22,"hadith_read":24,"dua_favorite":9,"dua_learned":9,"dhikr_history_enabled":7,"dhikr_history_clear":7,"hadith_favorite":4,"dua_daily_unlearned":9}
+# Global chapter and lesson numbers follow the editorial catalogue. Only
+# exercises in the current pilot can be credited. Reading marks stay separate.
+PRACTICE_IDS = frozenset(f"07-{n}" for n in range(1, 6))
+NAME_VIEWS = ("gate", "rose", "stars", "gallery", "study")
+LEARNING_GATES = {"names_view":33,"names_favorites":33,"names_learned":33,"knowledge_step":22,"giving_day":23,"knowledge_read":22,"hadith_read":24,"dua_favorite":9,"dua_learned":9,"dhikr_history_enabled":7,"dhikr_history_clear":7,"hadith_favorite":4,"dua_daily_unlearned":9}
 
 def valid_day(value):
     if not isinstance(value,str): return False
@@ -40,12 +44,37 @@ def retained_salah(history, today):
             if valid_day(day) and first <= day <= last and isinstance(prayers, list) and prayers}
 
 
+def retained_giving(days, today):
+    start = (today - timedelta(days=6)).isoformat()
+    return sorted({d for d in days if valid_day(d) and start <= d <= today.isoformat()}) if isinstance(days, list) else []
+
+
 def normalize(personal, today):
     p=copy.deepcopy(personal)
     p["salah"] = retained_salah(p.get("salah"), today)
     for k in ("dua_favorites","dua_learned"):
         values=p.get(k,[])
         p[k]=sorted({x for x in values if isinstance(x,str) and x in DUA_IDS}) if isinstance(values,list) else []
+    for key in ("names_favorites", "names_learned"):
+        if key in p:
+            items = p[key] if isinstance(p[key], list) else []
+            p[key] = sorted({n for n in items if type(n) is int and 1 <= n <= 99})
+    if p.get("names_view") not in NAME_VIEWS:
+        p.pop("names_view", None)
+    raw = p.get("knowledge_steps")
+    steps = {}
+    if isinstance(raw, dict):
+        for key, row in raw.items():
+            if (key in PRACTICE_IDS and isinstance(row, dict)
+                    and type(row.get("step")) is int and 1 <= row["step"] <= 4
+                    and valid_day(row.get("day"))):
+                steps[key] = {"step": row["step"], "day": row["day"]}
+    p["knowledge_steps"] = steps
+    if not isinstance(p.get("knowledge_last"), str) or p["knowledge_last"] not in steps:
+        p.pop("knowledge_last", None)
+    # A flower only means someone chose to mark a day. No category, amount,
+    # recipient, payment state, answers or automatic family points.
+    p["giving_days"] = retained_giving(p.get("giving_days"), today)
     read = p.get("knowledge_read", [])
     p["knowledge_read"] = list(dict.fromkeys(x for x in read if isinstance(x,str) and x in STUDY_IDS)) if isinstance(read,list) else []
     raw = p.get("hadith_read", [])
@@ -95,6 +124,36 @@ def apply(personal, action, value, today, allowed_modules):
         if value in items: items.remove(value)
         else: items.add(value)
         p[key]=sorted(items)
+    elif action == "names_view":
+        if value not in NAME_VIEWS:
+            raise ValueError("Onbekende namenweergave")
+        p[action] = value
+    elif action in ("names_learned", "names_favorites"):
+        if type(value) is not int or not 1 <= value <= 99:
+            raise ValueError("Ongeldig naamnummer")
+        p[action] = sorted(set(p.get(action, [])) ^ {value})
+    elif action == "giving_day":
+        if type(value) is not bool:
+            raise ValueError("Ongeldige dagmarkering")
+        days = set(p["giving_days"])
+        if value:
+            days.add(day)
+        else:
+            days.discard(day)
+        p["giving_days"] = sorted(days)
+    elif action == "knowledge_step":
+        if (not isinstance(value, dict) or set(value) != {"id", "step"}
+                or not isinstance(value["id"], str) or value["id"] not in PRACTICE_IDS
+                or type(value["step"]) is not int or not 1 <= value["step"] <= 4):
+            raise ValueError("Onbekende lesstap")
+        key, step = value["id"], value["step"]
+        old = p["knowledge_steps"].get(key, {"step": 0})
+        if step <= old["step"]:
+            return p
+        if step != old["step"] + 1 or (step == 4 and day <= old["day"]):
+            raise ValueError("De volgende stap is nog niet beschikbaar")
+        p["knowledge_steps"][key] = {"step": step, "day": day}
+        p["knowledge_last"] = key
     elif action=="knowledge_read":
         if not isinstance(value,dict) or not isinstance(value.get("id"),str) or value["id"] not in STUDY_IDS or type(value.get("read")) is not bool:
             raise ValueError("Onbekende les")

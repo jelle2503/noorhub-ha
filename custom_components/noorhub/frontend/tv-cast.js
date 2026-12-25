@@ -1,14 +1,14 @@
 const copy={
  keys:'title|cast|close|live|board|receive|code|expires|retry|error|sharing|end|disabled|public|show|pair|steps|connect|connecting|admin|search|device|play|sent|none|remote',
- nl:'Cast naar tv|Casten|Sluiten|NoorHub Live|NoorHub TV|Cast ontvangen|Tv-code|Deze code is drie minuten geldig.|Opnieuw proberen|Controleer de verbinding, de tv en eventueel de code.|Verbonden met de tv|Stop casten|Schakel Wall Display in bij Modules.|Jouw wandweergave zonder persoonlijke voortgang of meldingen.|Toon tv-weergave|Koppelen met een tv-code|Open /noorhub-wall op de gekoppelde tv en kies Cast ontvangen. Vul hieronder de acht cijfers in.|Verbinden|Verbinden…|Rechtstreeks afspelen via Home Assistant vereist een beheerdersprofiel in de installatie.|Televisies zoeken…|Kies een televisie|Afspelen op tv|Afspeelverzoek verstuurd|Geen tv beschikbaar. Controleer de tv, de integratie in Home Assistant en de tv-blokkade.|Stop met de afstandsbediening',
- en:'Cast to TV|Cast|Close|NoorHub Live|NoorHub TV|Receive cast|TV code|This code expires in three minutes.|Try again|Check the connection, TV and code if applicable.|Connected to TV|Stop casting|Enable Wall Display in Modules.|Your wall display without personal progress or notifications.|Show TV view|Pair with a TV code|Open /noorhub-wall on your paired TV, choose Receive cast and enter the eight digits below.|Connect|Connecting…|Direct playback requires an administrator profile in your Home Assistant installation.|Finding TVs…|Choose a TV|Play on TV|Playback request sent|No TV available. Check the TV, Home Assistant integration and TV restrictions.|Stop with the remote',
- ar:'البث إلى التلفاز|بث|إغلاق|NoorHub Live|NoorHub TV|استقبال البث|رمز التلفاز|الرمز صالح لثلاث دقائق.|إعادة المحاولة|تحقق من الاتصال والتلفاز والرمز إن وجد.|متصل بالتلفاز|إيقاف البث|فعّل Wall Display ضمن الوحدات.|عرض الحائط دون تقدمك الشخصي أو الإشعارات.|عرض واجهة التلفاز|الاقتران برمز التلفاز|افتح ‎/noorhub-wall‎ على التلفاز المقترن واختر استقبال البث ثم أدخل الأرقام الثمانية أدناه.|اتصال|جارٍ الاتصال…|يتطلب التشغيل المباشر ملف مسؤول في Home Assistant.|جارٍ البحث عن أجهزة التلفاز…|اختر التلفاز|تشغيل على التلفاز|أُرسل طلب التشغيل|لا يتوفر تلفاز. تحقق من الجهاز وتكامل Home Assistant وقيود التلفاز.|أوقف التشغيل بجهاز التحكم',
- ur:'ٹی وی پر کاسٹ کریں|کاسٹ|بند کریں|NoorHub Live|NoorHub TV|کاسٹ وصول کریں|ٹی وی کوڈ|یہ کوڈ تین منٹ تک کارآمد ہے۔|دوبارہ کوشش کریں|کنکشن، ٹی وی اور اگر ضروری ہو تو کوڈ چیک کریں۔|ٹی وی سے جڑ گیا|کاسٹ روکیں|ماڈیولز میں Wall Display فعال کریں۔|ذاتی پیش رفت اور اطلاعات کے بغیر وال ڈسپلے۔|ٹی وی ویو دکھائیں|ٹی وی کوڈ سے جوڑیں|منسلک ٹی وی پر ‎/noorhub-wall‎ کھولیں اور کاسٹ وصول کریں دبائیں۔ آٹھ ہندسے نیچے درج کریں۔|جوڑیں|جوڑ رہے ہیں…|براہ راست چلانے کے لیے Home Assistant کا منتظم پروفائل درکار ہے۔|ٹی وی تلاش کیے جا رہے ہیں…|ٹی وی منتخب کریں|ٹی وی پر چلائیں|درخواست بھیج دی گئی|ٹی وی دستیاب نہیں۔ ٹی وی، Home Assistant اور پابندیاں چیک کریں۔|ریموٹ سے روکیں',
- fr:'Diffuser sur la TV|Diffuser|Fermer|NoorHub Live|NoorHub TV|Recevoir la diffusion|Code TV|Code valable trois minutes.|Réessayer|Vérifiez la connexion, la TV et le code éventuel.|TV connectée|Arrêter la diffusion|Activez Wall Display dans Modules.|Affichage mural sans progression personnelle ni notifications.|Afficher la vue TV|Associer avec un code TV|Ouvrez /noorhub-wall sur la TV associée et choisissez Recevoir la diffusion. Saisissez les huit chiffres ci-dessous.|Connecter|Connexion…|La lecture directe exige un profil administrateur dans Home Assistant.|Recherche de TV…|Choisissez la TV|Lire sur la TV|Demande envoyée|Aucune TV disponible. Vérifiez la TV, Home Assistant et les restrictions.|Arrêtez avec la télécommande',
- de:'Auf TV übertragen|Übertragen|Schließen|NoorHub Live|NoorHub TV|Übertragung empfangen|TV-Code|Der Code gilt drei Minuten.|Erneut versuchen|Verbindung, TV und gegebenenfalls Code prüfen.|Mit TV verbunden|Übertragung beenden|Wall Display unter Module einschalten.|Wandanzeige ohne persönlichen Fortschritt und Meldungen.|TV-Ansicht anzeigen|Mit TV-Code koppeln|Öffne /noorhub-wall auf dem gekoppelten TV und wähle Übertragung empfangen. Gib unten die acht Ziffern ein.|Verbinden|Verbinden…|Direkte Wiedergabe erfordert ein Administratorprofil in Home Assistant.|TV-Suche…|TV auswählen|Auf TV abspielen|Anfrage gesendet|Kein TV verfügbar. TV, Home Assistant und TV-Sperre prüfen.|Mit Fernbedienung beenden',
- tr:'TV’ye yayınla|Yayınla|Kapat|NoorHub Live|NoorHub TV|Yayını al|TV kodu|Kod üç dakika geçerlidir.|Tekrar dene|Bağlantıyı, TV’yi ve varsa kodu kontrol edin.|TV’ye bağlandı|Yayını durdur|Modüllerde Wall Display özelliğini açın.|Kişisel ilerleme ve bildirimler olmadan duvar görünümü.|TV görünümünü aç|TV koduyla eşleştir|Eşleştirilen televizyonda /noorhub-wall adresini açıp Yayını al seçeneğini seçin. Aşağıya sekiz rakamı girin.|Bağlan|Bağlanıyor…|Doğrudan oynatma için Home Assistant yönetici profili gerekir.|TV aranıyor…|TV seç|TV’de oynat|İstek gönderildi|Kullanılabilir TV yok. TV, Home Assistant ve kısıtlamaları kontrol edin.|Kumandayla durdurun',
- es:'Enviar al televisor|Enviar|Cerrar|NoorHub Live|NoorHub TV|Recibir emisión|Código de TV|El código dura tres minutos.|Reintentar|Comprueba la conexión, el televisor y el código si procede.|TV conectada|Detener emisión|Activa Wall Display en Módulos.|Panel sin progreso personal ni avisos.|Mostrar vista de TV|Vincular con código de TV|Abre /noorhub-wall en la TV vinculada y elige Recibir emisión. Introduce los ocho dígitos abajo.|Conectar|Conectando…|La reproducción directa requiere un perfil administrador en Home Assistant.|Buscando televisores…|Elige un televisor|Reproducir en TV|Solicitud enviada|No hay TV disponible. Comprueba la TV, Home Assistant y las restricciones.|Detener con el mando',
- id:'Transmisikan ke TV|Kirim|Tutup|NoorHub Live|NoorHub TV|Terima transmisi|Kode TV|Kode berlaku tiga menit.|Coba lagi|Periksa koneksi, TV dan kode jika ada.|Terhubung ke TV|Hentikan transmisi|Aktifkan Wall Display di Modul.|Tampilan dinding tanpa progres pribadi atau notifikasi.|Tampilkan layar TV|Sambungkan dengan kode TV|Buka /noorhub-wall di TV yang dipasangkan, pilih Terima transmisi, lalu masukkan delapan angka di bawah.|Hubungkan|Menghubungkan…|Pemutaran langsung memerlukan profil admin di Home Assistant.|Mencari TV…|Pilih TV|Putar di TV|Permintaan dikirim|Tidak ada TV tersedia. Periksa TV, Home Assistant dan pembatasan.|Hentikan dengan remote'
+ nl:'Cast naar tv|Casten|Sluiten|NoorHub Live|NoorHub TV|Cast ontvangen|Tv-code|Deze code is drie minuten geldig.|Opnieuw proberen|Controleer de verbinding, de tv en eventueel de code.|Verbonden met de tv|Stop casten|Schakel Wall Display in bij Modules.|Jouw wandweergave zonder persoonlijke voortgang of meldingen.|Toon tv-weergave|Koppelen met een tv-code|Open op de tv NoorHub → Casten → NoorHub TV en kies Cast ontvangen. Vul de acht cijfers hier in.|Verbinden|Verbinden…|Rechtstreeks afspelen via Home Assistant vereist een beheerdersprofiel in de installatie.|Televisies zoeken…|Kies een televisie|Afspelen op tv|Afspeelverzoek verstuurd|Geen tv beschikbaar. Controleer de tv, de integratie in Home Assistant en de tv-blokkade.|Stop met de afstandsbediening',
+ en:'Cast to TV|Cast|Close|NoorHub Live|NoorHub TV|Receive cast|TV code|This code expires in three minutes.|Try again|Check the connection, TV and code if applicable.|Connected to TV|Stop casting|Enable Wall Display in Modules.|Your wall display without personal progress or notifications.|Show TV view|Pair with a TV code|On the TV, open NoorHub → Cast → NoorHub TV and select Receive cast. Enter the eight digits here.|Connect|Connecting…|Direct playback requires an administrator profile in your Home Assistant installation.|Finding TVs…|Choose a TV|Play on TV|Playback request sent|No TV available. Check the TV, Home Assistant integration and TV restrictions.|Stop with the remote',
+ ar:'البث إلى التلفاز|بث|إغلاق|NoorHub Live|NoorHub TV|استقبال البث|رمز التلفاز|الرمز صالح لثلاث دقائق.|إعادة المحاولة|تحقق من الاتصال والتلفاز والرمز إن وجد.|متصل بالتلفاز|إيقاف البث|فعّل Wall Display ضمن الوحدات.|عرض الحائط دون تقدمك الشخصي أو الإشعارات.|عرض واجهة التلفاز|الاقتران برمز التلفاز|على التلفاز افتح NoorHub ثم البث ثم NoorHub TV واختر استقبال البث. أدخل الأرقام الثمانية هنا.|اتصال|جارٍ الاتصال…|يتطلب التشغيل المباشر ملف مسؤول في Home Assistant.|جارٍ البحث عن أجهزة التلفاز…|اختر التلفاز|تشغيل على التلفاز|أُرسل طلب التشغيل|لا يتوفر تلفاز. تحقق من الجهاز وتكامل Home Assistant وقيود التلفاز.|أوقف التشغيل بجهاز التحكم',
+ ur:'ٹی وی پر کاسٹ کریں|کاسٹ|بند کریں|NoorHub Live|NoorHub TV|کاسٹ وصول کریں|ٹی وی کوڈ|یہ کوڈ تین منٹ تک کارآمد ہے۔|دوبارہ کوشش کریں|کنکشن، ٹی وی اور اگر ضروری ہو تو کوڈ چیک کریں۔|ٹی وی سے جڑ گیا|کاسٹ روکیں|ماڈیولز میں Wall Display فعال کریں۔|ذاتی پیش رفت اور اطلاعات کے بغیر وال ڈسپلے۔|ٹی وی ویو دکھائیں|ٹی وی کوڈ سے جوڑیں|ٹی وی پر NoorHub میں کاسٹ اور پھر NoorHub TV کھولیں اور کاسٹ وصول کریں منتخب کریں۔ آٹھ ہندسے یہاں درج کریں۔|جوڑیں|جوڑ رہے ہیں…|براہ راست چلانے کے لیے Home Assistant کا منتظم پروفائل درکار ہے۔|ٹی وی تلاش کیے جا رہے ہیں…|ٹی وی منتخب کریں|ٹی وی پر چلائیں|درخواست بھیج دی گئی|ٹی وی دستیاب نہیں۔ ٹی وی، Home Assistant اور پابندیاں چیک کریں۔|ریموٹ سے روکیں',
+ fr:'Diffuser sur la TV|Diffuser|Fermer|NoorHub Live|NoorHub TV|Recevoir la diffusion|Code TV|Code valable trois minutes.|Réessayer|Vérifiez la connexion, la TV et le code éventuel.|TV connectée|Arrêter la diffusion|Activez Wall Display dans Modules.|Affichage mural sans progression personnelle ni notifications.|Afficher la vue TV|Associer avec un code TV|Sur le téléviseur, ouvrez NoorHub → Diffuser → NoorHub TV et choisissez Recevoir la diffusion. Saisissez les huit chiffres ici.|Connecter|Connexion…|La lecture directe exige un profil administrateur dans Home Assistant.|Recherche de TV…|Choisissez la TV|Lire sur la TV|Demande envoyée|Aucune TV disponible. Vérifiez la TV, Home Assistant et les restrictions.|Arrêtez avec la télécommande',
+ de:'Auf TV übertragen|Übertragen|Schließen|NoorHub Live|NoorHub TV|Übertragung empfangen|TV-Code|Der Code gilt drei Minuten.|Erneut versuchen|Verbindung, TV und gegebenenfalls Code prüfen.|Mit TV verbunden|Übertragung beenden|Wall Display unter Module einschalten.|Wandanzeige ohne persönlichen Fortschritt und Meldungen.|TV-Ansicht anzeigen|Mit TV-Code koppeln|Öffne am Fernseher NoorHub → Übertragen → NoorHub TV und wähle Übertragung empfangen. Gib hier die acht Ziffern ein.|Verbinden|Verbinden…|Direkte Wiedergabe erfordert ein Administratorprofil in Home Assistant.|TV-Suche…|TV auswählen|Auf TV abspielen|Anfrage gesendet|Kein TV verfügbar. TV, Home Assistant und TV-Sperre prüfen.|Mit Fernbedienung beenden',
+ tr:'TV’ye yayınla|Yayınla|Kapat|NoorHub Live|NoorHub TV|Yayını al|TV kodu|Kod üç dakika geçerlidir.|Tekrar dene|Bağlantıyı, TV’yi ve varsa kodu kontrol edin.|TV’ye bağlandı|Yayını durdur|Modüllerde Wall Display özelliğini açın.|Kişisel ilerleme ve bildirimler olmadan duvar görünümü.|TV görünümünü aç|TV koduyla eşleştir|Televizyonda NoorHub → Yayınla → NoorHub TV menüsünden Yayını al seçeneğini seçin. Sekiz rakamı buraya girin.|Bağlan|Bağlanıyor…|Doğrudan oynatma için Home Assistant yönetici profili gerekir.|TV aranıyor…|TV seç|TV’de oynat|İstek gönderildi|Kullanılabilir TV yok. TV, Home Assistant ve kısıtlamaları kontrol edin.|Kumandayla durdurun',
+ es:'Enviar al televisor|Enviar|Cerrar|NoorHub Live|NoorHub TV|Recibir emisión|Código de TV|El código dura tres minutos.|Reintentar|Comprueba la conexión, el televisor y el código si procede.|TV conectada|Detener emisión|Activa Wall Display en Módulos.|Panel sin progreso personal ni avisos.|Mostrar vista de TV|Vincular con código de TV|En el televisor abre NoorHub → Enviar → NoorHub TV y elige Recibir emisión. Introduce los ocho dígitos aquí.|Conectar|Conectando…|La reproducción directa requiere un perfil administrador en Home Assistant.|Buscando televisores…|Elige un televisor|Reproducir en TV|Solicitud enviada|No hay TV disponible. Comprueba la TV, Home Assistant y las restricciones.|Detener con el mando',
+ id:'Transmisikan ke TV|Kirim|Tutup|NoorHub Live|NoorHub TV|Terima transmisi|Kode TV|Kode berlaku tiga menit.|Coba lagi|Periksa koneksi, TV dan kode jika ada.|Terhubung ke TV|Hentikan transmisi|Aktifkan Wall Display di Modul.|Tampilan dinding tanpa progres pribadi atau notifikasi.|Tampilkan layar TV|Sambungkan dengan kode TV|Di TV, buka NoorHub → Transmisikan → NoorHub TV, lalu pilih Terima transmisi. Masukkan delapan angka di sini.|Hubungkan|Menghubungkan…|Pemutaran langsung memerlukan profil admin di Home Assistant.|Mencari TV…|Pilih TV|Putar di TV|Permintaan dikirim|Tidak ada TV tersedia. Periksa TV, Home Assistant dan pembatasan.|Hentikan dengan remote'
 };
 const keys=copy.keys.split('|');
 function translate(language){
@@ -31,7 +31,7 @@ export function tvState(state) {
     const widgets=state.display.widgets.filter(({kind})=>publicClock.includes(kind)||safeKinds.has(kind)&&available.includes(kind));
     if(!widgets.length)widgets.push({kind:'clock',x:100,y:300,w:800,h:400,look:'clear'});
     result.display={...state.display,widgets};
-    result.paired=true;
+    result.publicView=true;
     result.values={};
     for(const {kind} of widgets)if(safeKinds.has(kind)&&Object.hasOwn(state.values||{},kind))result.values[kind]=state.values[kind];
   }
@@ -165,29 +165,22 @@ class Link {
 }
 
 
-export class TvReceiver extends Link {
-  update(state){
-    this.state=tvState(state);
-    if(!this.entry){
-      const b=this.entry=document.createElement('button');
-      b.type='button'; b.onclick=()=>this.start();
-      this.host.el('main').append(b);
-    }
-    this.entry.textContent=translate(state.language)('receive');
-    this.view?.querySelector('noorhub-wall-board').configure(this.state);
+class TvReceiver extends Link {
+  refresh(){
+    if(!this.view)return;
+    const board=this.view.querySelector('noorhub-wall-board');
+    if(!board.hidden)this.host.updateWall(board,true);
   }
-  reset(){this.stop();this.entry?.remove();this.entry=null;this.state=null}
   stop(){
     this.finish();discard(this.view);this.view=null;
   }
   fail(){
-    this.stop();
-    if(this.entry)this.entry.textContent=translate(this.state.language)('retry');
+    this.stop();this.host.toast(translate(this.host.locale)('error'),true);
   }
   async start(){
     if(this.session)return;
     const s=this.begin();
-    const d=this.view=presentation(this.host,this.state.language,()=>this.stop());
+    const d=this.view=presentation(this.host,this.host.locale,()=>this.stop());
     d.querySelector('noorhub-wall-board').hidden=true;
     try{
       const data=await call(this.host,'listen');
@@ -204,7 +197,7 @@ export class TvReceiver extends Link {
     d.querySelector('.number').hidden=true;
     if(data.mode==='board'){
       const b=d.querySelector('noorhub-wall-board');
-      b.hidden=false; b.configure(this.state); return;
+      b.hidden=false; this.refresh(); return;
     }
     if(!data.sdp||s.peer)return;
     const peer=this.peerFor(s);
@@ -223,7 +216,7 @@ export class TvReceiver extends Link {
 }
 
 export class TvCast extends Link{
-  constructor(host,channels){super(host);this.channels=channels}
+  constructor(host,channels){super(host);this.channels=channels;this.receiver=new TvReceiver(host)}
   button(compact=false){
     if(!compact&&(/android|ipad|iphone|ipod/i.test(navigator.userAgent)||
         (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))return '';
@@ -238,7 +231,7 @@ export class TvCast extends Link{
     const d=this.dialog;this.dialog=null;discard(d);
   }
   closeTV(){const d=this.tv;this.tv=null;discard(d)}
-  reset(){this.dismiss();this.closeTV();this.finish();this.active=null;this.indicate()}
+  reset(){this.receiver.stop();this.dismiss();this.closeTV();this.finish();this.active=null;this.indicate()}
   indicate(){
     this.host.shadowRoot.querySelectorAll('.nh-cast-toggle').forEach(b=>b.classList.toggle('casting',!!(this.session||this.active)));
   }
@@ -293,7 +286,10 @@ export class TvCast extends Link{
     const details=document.createElement('details');
     details.innerHTML=`<summary>${t('pair')}</summary><p>${t('steps')}</p><form><label>${t('code')}<input type="text" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="off" dir="ltr"></label>
       <button class="go" type="submit">${t('connect')}</button></form>`;
-    page.append(details);
+    const receive=document.createElement('button');
+    receive.type='button';receive.textContent=t('receive');receive.dataset.receive='';
+    receive.onclick=()=>{this.dismiss();this.receiver.start()};
+    page.append(receive,details);
     details.querySelector('form').onsubmit=e=>{
       e.preventDefault();this.connect(mode,details.querySelector('input').value);
     };
@@ -301,6 +297,10 @@ export class TvCast extends Link{
   refreshTV(){
     this.indicate();
     if(this.session&&(!this.host.enabled(17)||!this.host.profilesUI.admin))this.stop();
+    if(this.receiver.session){
+      if(!this.host.enabled(17)||!this.host.profilesUI.admin)this.receiver.stop();
+      else this.receiver.refresh();
+    }
     if(!this.tv)return;
     if(!this.host.enabled(17)){this.closeTV();return}
     this.host.updateWall(this.tv.querySelector('noorhub-wall-board'),true);

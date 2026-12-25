@@ -48,13 +48,16 @@ class Feedback:
             token = secrets.token_hex(32)  # Only public announcements can match.
         payload = {**data, "op":op}
         if op=="create":
-            payload["version"] = VERSION
+            payload["version"] = VERSION.partition("b")[0]
         return await self.send(token, payload)
 
     async def send(self, token, payload, timeout=15):
+        headers = {"Authorization":"Bearer "+token}
+        if payload.get("op") == "remote_sync":
+            headers["X-NoorHub-Live"] = "1"
         try:
             async with async_get_clientsession(self.hass).post(
-                ENDPOINT, json=payload, headers={"Authorization":"Bearer "+token},
+                ENDPOINT, json=payload, headers=headers,
                 timeout=ClientTimeout(total=timeout), allow_redirects=False,
             ) as response:
                 if response.status not in (200, 201):

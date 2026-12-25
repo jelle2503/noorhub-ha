@@ -54,9 +54,9 @@ function oasis(w,h){
  art+='<rect width="'+w+'" height="'+base+'" fill="url(#oSky)"/>'+stars(w,base*.69,48)+halo(x,base-55*k,130*k,id+'halo')+'<circle cx="'+x+'" cy="'+(base-55*k)+'" r="'+(31*k)+'" fill="var(--glow)"/>'
  art+=each(13,j=>'<path d="M'+grain(88+j)*w+' '+(32+grain(56+j)*83)+'q'+(16+28*grain(j))+' -6 '+(46+77*grain(56+j))+' 0Z" fill="var(--star)" opacity=".18"/>')
  art+='<g>'+each(3,j=>'<path d="M0 '+base+' '+each(18,i=>'L'+i*w/16+' '+(base-((3-j)*13+grain(12+i+j*41)*25)*k))+'L'+w+' '+base+'Z" fill="var(--sky)" opacity="'+(.25+j*.15)+'"/>')+'</g>'
- art+=group(x,base,k,'<g fill="var(--sky)">'+tower(-65,0,.84)+tower(-17,0,.67)+dome(-42,0,.77)+dome(-15,0,.41)+dome(-81,0,.32)+'</g>')
+ art+=group(x,base,k,'<g fill="var(--nh-art-day-shadow,var(--sky))">'+tower(-65,0,.84)+tower(-17,0,.67)+dome(-42,0,.77)+dome(-15,0,.41)+dome(-81,0,.32)+'</g>')
  art+='<rect y="'+base+'" width="'+w+'" height="'+(h-base)+'" fill="url(#oWater)"/><g class="sf-ripples">'+each(89,j=>'<rect x="'+(x+(grain(j*3)-.5)*(j%3===0?102:w))+'" y="'+(base+2+grain(j+2)*52)+'" width="'+(1+grain(j+558)*29)+'" height="'+(.6+grain(j))+'" fill="var(--glow)" opacity="'+(.05+grain(4*j)*.46)+'"/>')+'</g>'
- art+='<g color="var(--sky)">'+each(10,j=>palm(x+(j-3)*20*k,base+2,k*(.16+grain(j)*.19),j%2,false))+'</g>'
+ art+='<g color="var(--nh-art-day-shadow,var(--sky))">'+each(10,j=>palm(x+(j-3)*20*k,base+2,k*(.16+grain(j)*.19),j%2,false))+'</g>'
  art+=group(w,base,1,'<path d="M0-12Q-60-8-92 9Q-57 15 0 17" fill="var(--shade)"/>')+'<g color="var(--shade)">'+palm(w-19,base+6,k*1.25,true)+palm(w-54*k,base+5,k*.79,false)+palm(x-145*k,base+8,k*1.21,true)+'</g>'
  art+='<path d="M0 '+(h-34)+'Q'+w*.6+' '+(h-22)+' '+w+' '+(h-52)+'V'+h+'H0Z" fill="var(--deep)"/><path d="M0 '+(h-17)+'Q'+w*.6+' '+(h-8)+' '+w+' '+(h-34)+'M0 '+(h-11)+'Q'+w*.6+' '+(h-2)+' '+w+' '+(h-28)+'" fill="none" opacity=".6" stroke="var(--gold)"/>'
  const stop=w<470?.65:w<590?.55:.42
@@ -138,16 +138,16 @@ export class FastingPlanner {
  }
  static css=`
 .sf-planner{
- --sky:var(--nh-scene-bg);
- --deep:var(--nh-scene-shade);
- --haze:var(--nh-scene-ridge);
- --shade:var(--nh-scene-shadow);
- --gold:var(--nh-scene-accent);
+ --sky:var(--nh-art-bg);
+ --deep:var(--nh-art-shade);
+ --haze:var(--nh-art-ridge);
+ --shade:var(--nh-art-shadow);
+ --gold:var(--nh-art-accent);
  --glow:color-mix(in srgb,var(--gold) 46%,#fff5d5);
  --apricot:color-mix(in srgb,var(--gold) 52%,#ffa56f);
  --star:#fff8e9;container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
 }
-:host([data-nh-colors=theme]) .sf-planner{--glow:var(--nh-scene-glow);--apricot:var(--nh-scene-accent)}
+:host(:not([data-nh-colors=original])) .sf-planner{--glow:var(--nh-art-glow);--apricot:var(--nh-art-accent)}
 .sf-planner nh-fasting-art{display:block;position:absolute;inset:0;pointer-events:none;direction:ltr;overflow:hidden}
 .sf-sway{transform-origin:0 0;animation:var(--nh-card-animation,sf-breeze calc(3.5s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
 .sf-ripples{animation:var(--nh-card-animation,sf-ripple calc(2.8s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
@@ -162,6 +162,11 @@ export class FastingPlanner {
 .sf-planner button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 .sf-planner button[aria-pressed=true],.sf-planner button.sf-cta{background:var(--nh-action);color:var(--nh-on-action);border-color:transparent}
 .sf-planner .sf-hero,.sf-planner .sf-glass,.sf-planner .sf-moons{position:relative;isolation:isolate;border-radius:16px;overflow:hidden;background:var(--sky);color:var(--star)}
+:host([data-nh-art=light]) .sf-planner{--apricot:var(--nh-art-gold)}
+:host([data-nh-art=light]) .sf-planner :is(.sf-copy,.sf-weave,.sf-orb){
+ --star:var(--nh-art-ink);--glow:var(--nh-art-accent);color:var(--star);text-shadow:none}
+:host([data-nh-art=light]) .sf-planner :is(.sf-hero,.sf-glass) button:not([aria-pressed=true]){
+ color:var(--nh-art-on-accent)}
 .sf-planner .sf-copy{position:relative;display:grid;align-content:center;justify-items:start;gap:10px;width:57%;padding:22px clamp(15px,4cqw,30px);min-height:244px}
 .sf-planner .sf-eyebrow{font-size:11px;font-weight:700;color:var(--glow);letter-spacing:1px;text-transform:uppercase}
 .sf-planner .sf-heading{font:500 clamp(26px,6cqw,39px)/1.07 Georgia,serif;letter-spacing:-.03em}

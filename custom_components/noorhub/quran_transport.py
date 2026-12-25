@@ -1,10 +1,15 @@
 """Correlate a local play request with delayed or rewritten player metadata."""
 import time
 from urllib.parse import unquote
-from .atmosphere import owned
 from .multiroom import group_members
 
 ACTIVE = {"playing","paused","buffering"}
+
+
+def owned(state, context_id):
+    """Stop audio only when the player still belongs to this playback."""
+    context = getattr(state, "context", None)
+    return bool(context and context_id and context_id in (context.id, context.parent_id))
 
 
 class Playback:

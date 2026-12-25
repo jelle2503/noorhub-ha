@@ -6,14 +6,14 @@ const styles=`
  display:block;container-type:inline-size;min-width:0;
  --nh-fg:var(--nh-card-text);--nh-muted:var(--nh-card-muted);--nh-line:var(--nh-card-line);
  --nh-selection:var(--nh-card-note-accent);--nh-ink:var(--nh-card-accent-ink);--nh-note:var(--nh-card-note);
- --nh-panel:var(--nh-card-soft);--nh-side:var(--nh-scene-dusk);--nh-hero:var(--nh-scene-bg);
- --nh-light:var(--nh-scene-accent);--nh-onaction:var(--nh-on-action);
+ --nh-panel:var(--nh-card-soft);--nh-side:var(--nh-art-day-shade,var(--nh-art-dusk));--nh-hero:var(--nh-art-bg);
+ --nh-light:var(--nh-art-accent);--nh-onaction:var(--nh-on-action);
 }
 :host .nb{
  --paper:var(--nh-card);--fg:var(--nh-fg);--mut:var(--nh-muted);--rule:var(--nh-line);--tone:var(--nh-selection);
  --ink:var(--nh-ink);--pale:var(--nh-note);--sheet:var(--nh-panel);--side:var(--nh-side);--sky:var(--nh-hero);
- --honey:color-mix(in srgb,var(--nh-light) 70%,#ffe4a3);--milk:color-mix(in srgb,var(--nh-light) 10%,#fff);
- --dusk:var(--nh-scene-shade);--pad:clamp(14px,3.3cqw,26px);--round:19px;--scale:1;
+ --honey:var(--nh-art-day-accent,color-mix(in srgb,var(--nh-light) 70%,#ffe4a3));--milk:var(--nh-art-day-ink,color-mix(in srgb,var(--nh-light) 10%,#fff));
+ --dusk:var(--nh-art-shade);--pad:clamp(14px,3.3cqw,26px);--round:19px;--scale:1;
  display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--round);box-sizing:border-box;
  font:400 14px/1.48 "Segoe UI",Arial,sans-serif;letter-spacing:normal;color:var(--fg);background:var(--paper);
  border:1px solid var(--rule);border-top:2px solid var(--nh-accent);box-shadow:0 6px 26px color-mix(in srgb,var(--side) 12%,transparent);
@@ -110,7 +110,11 @@ const styles=`
 :host .nb .arch:hover>svg{transform:translateY(-4px)}
 :host .nb .arch b{font-size:clamp(11.5px,1.9cqw,14px);font-weight:600;margin-top:3px}
 :host .nb .arch small{color:var(--honey);font:500 13px/1.2 Georgia}
-:host .nb .directory{display:grid;grid-template-columns:36% minmax(0,1fr);margin:18px var(--pad);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+:host .nb .directory{
+ --paper:var(--nh-page-bg,var(--nh-card));--sheet:var(--nh-page-shade,var(--nh-panel));
+ --fg:var(--nh-page-ink,var(--nh-fg));--mut:var(--nh-page-muted,var(--nh-muted));
+ --tone:var(--nh-page-accent,var(--nh-selection));--ink:var(--nh-page-accent,var(--nh-ink));
+ color:var(--fg);display:grid;grid-template-columns:36% minmax(0,1fr);margin:18px var(--pad);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
 :host .nb .tree{padding:12px 9px;background:var(--sheet);border-inline-end:1px solid var(--rule)}
 :host .nb .tree button{justify-content:flex-start;gap:9px;min-height:44px;text-align:start;width:100%;font-size:13px;font-weight:550;padding:9px 10px}
 :host .nb .tree button svg{color:var(--ink)}
@@ -136,7 +140,7 @@ const styles=`
 :host .nb .hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(74px,18cqw,116px);aspect-ratio:1;border-radius:100%;background:var(--sky);color:var(--honey);flex-direction:column;gap:2px;box-shadow:0 0 38px color-mix(in srgb,var(--honey) 21%,transparent)}
 :host .nb .hub strong{font:500 clamp(20px,4cqw,29px)/1.15 Georgia,serif}
 :host .nb .hub small{font-size:12px;color:var(--milk)}
-:host .nb .constellation{padding-bottom:10px;background:radial-gradient(ellipse at 50% 70%,var(--nh-scene-bg),var(--dusk) 79%)}
+:host .nb .constellation{padding-bottom:10px;background:radial-gradient(ellipse at 50% 70%,var(--nh-art-bg),var(--dusk) 79%)}
 :host .nb .nightlabel{display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);gap:8px;font-size:12px}
 :host .nb .nightlabel .link{color:var(--honey)}
 :host .nb .bindings{display:flex;align-items:flex-end;justify-content:center;gap:clamp(2px,1cqw,8px);padding:22px var(--pad) 0}
@@ -147,7 +151,7 @@ const styles=`
 :host .nb .spine i{border-block:3px double color-mix(in srgb,var(--honey) 65%,transparent);width:88%;display:grid;place-items:center;padding:7px 0}
 :host .nb .spine b{writing-mode:vertical-rl;transform:rotate(180deg);font:500 clamp(15px,2.7cqw,20px)/1.2 Georgia,serif;color:var(--milk);letter-spacing:.03em}
 :host .nb .spine small{font:500 13px Georgia,serif;letter-spacing:.03em;display:block;width:88%;padding:6px 0 2px;border-top:3px double color-mix(in srgb,var(--honey) 65%,transparent)}
-:host .nb .ledge{height:13px;background:linear-gradient(to bottom,var(--honey),var(--nh-accent) 16%,var(--sky) 22%,var(--side) 74%,var(--nh-accent));box-shadow:0 5px 12px #0002}
+:host .nb .ledge{height:13px;background:linear-gradient(to bottom,var(--honey),var(--nh-page-gold,var(--nh-accent)) 16%,var(--sky) 22%,var(--side) 74%,var(--nh-page-gold,var(--nh-accent)));box-shadow:0 5px 12px #0002}
 :host .nb .bookmark{display:flex;align-items:center;gap:12px;text-align:start;padding:14px;background:var(--pale);border:1px solid var(--rule);margin-bottom:10px;border-radius:14px}
 :host .nb .bookmark>div{flex:1;display:grid;gap:4px}
 :host .nb .bookmark>svg{color:var(--tone)}
@@ -299,7 +303,8 @@ function ornament(){
  <g fill="none" stroke="var(--honey)" opacity=".15">${[0,720].map(x=>repeat(14,i=>`<path transform="translate(${x} 0) rotate(${i*360/14})" d="M0 0 37 108 0 175-37 108ZM0 0 57 70 0 144-57 70Z"/>`)).join('')}</g></svg>`;
 }
 const colors=['','#19756b','#875052','#3a4d94','#2a718a','#97632d','#755084','#33745d'];
-const themeTint=(j,amt=49)=>'color-mix(in srgb,'+colors[j]+' '+amt+'%,var(--sky))';
+// Vary the shade of each volume without bringing the old cover colours into a new palette.
+const themeTint=(j,amt=49)=>'color-mix(in srgb,var(--nh-page-'+(j%2?'light':'shade')+','+colors[j]+') '+amt+'%,var(--sky))';
 function gate(i){
  const tint=themeTint(i,65),dark='var(--dusk)',gold='var(--honey)';
  const arch='M3 131V54Q3 30 45 4Q87 30 87 54V131Z';

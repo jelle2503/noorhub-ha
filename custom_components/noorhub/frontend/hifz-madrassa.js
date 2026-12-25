@@ -157,25 +157,25 @@ function stringArt(n,w=660,h=160){
 
 const style = `
 .hf {
-  --gold:var(--nh-scene-accent);
-  --glow:color-mix(in srgb,var(--gold) 38%,#fff5dc);
-  --paper:color-mix(in srgb,var(--glow) 45%,#fffaf1);
-  --sky:var(--nh-scene-bg);
-  --haze:var(--nh-scene-ridge);
+  --gold:var(--nh-art-accent);
+  --glow:var(--nh-page-glow,color-mix(in srgb,var(--gold) 38%,#fff5dc));
+  --paper:var(--nh-page-glow,color-mix(in srgb,var(--glow) 45%,#fffaf1));
+  --sky:var(--nh-art-bg);
+  --haze:var(--nh-art-ridge);
   --mist:color-mix(in srgb,var(--haze) 48%,var(--glow));
-  --stone:color-mix(in srgb,var(--gold) 24%,#ecc899);
-  --terracotta:color-mix(in srgb,var(--gold) 29%,#ac5b37);
-  --wood:color-mix(in srgb,#633221 73%,var(--sky));
-  --copper:color-mix(in srgb,var(--gold) 37%,#a66334);
-  --peach:color-mix(in srgb,var(--gold) 38%,#ff9752);
-  --petal:color-mix(in srgb,var(--gold) 14%,#ca3852);
-  --turq:color-mix(in srgb,var(--haze) 71%,#008a8b);
-  --foliage:color-mix(in srgb,var(--haze) 55%,#3d7138);
-  --olive:color-mix(in srgb,var(--haze) 30%,#b4b363);
-  --deep:color-mix(in srgb,var(--sky) 70%,#060b1e);
-  --shade:color-mix(in srgb,var(--sky) 40%,#030d17);
-  --gem:color-mix(in srgb,var(--haze) 40%,#84ebde);
-  --tile:color-mix(in srgb,var(--sky) 44%,#295089);
+  --stone:var(--nh-page-haze,color-mix(in srgb,var(--gold) 24%,#ecc899));
+  --terracotta:var(--nh-page-haze,color-mix(in srgb,var(--gold) 29%,#ac5b37));
+  --wood:var(--nh-page-dusk,color-mix(in srgb,#633221 73%,var(--sky)));
+  --copper:var(--nh-page-accent,color-mix(in srgb,var(--gold) 37%,#a66334));
+  --peach:var(--nh-page-gold,color-mix(in srgb,var(--gold) 38%,#ff9752));
+  --petal:var(--nh-page-accent,color-mix(in srgb,var(--gold) 14%,#ca3852));
+  --turq:var(--nh-page-ridge,color-mix(in srgb,var(--haze) 71%,#008a8b));
+  --foliage:var(--nh-page-dusk,color-mix(in srgb,var(--haze) 55%,#3d7138));
+  --olive:var(--nh-page-haze,color-mix(in srgb,var(--haze) 30%,#b4b363));
+  --deep:var(--nh-page-shade,color-mix(in srgb,var(--sky) 70%,#060b1e));
+  --shade:var(--nh-page-shadow,color-mix(in srgb,var(--sky) 40%,#030d17));
+  --gem:var(--nh-page-gold,color-mix(in srgb,var(--haze) 40%,#84ebde));
+  --tile:var(--nh-page-tone,color-mix(in srgb,var(--sky) 44%,#295089));
   --mark:var(--nh-card-accent-ink);
   color:var(--nh-card-text);container-type:inline-size;overflow-wrap:anywhere;line-height:1.45
 }
@@ -200,6 +200,11 @@ const style = `
 .hf-rays{opacity:0;transform-origin:0 0;animation:var(--nh-card-animation,hf-shaft calc(5.5s * var(--nh-fx-pace)) ease-in-out infinite alternate var(--nh-fx-state,running))}
 @keyframes hf-shaft{from{opacity:.2;transform:skewX(-4deg)}to{opacity:var(--nh-fx-peak);transform:skewX(5deg)}}
 .hf .hf-picture{position:relative;height:clamp(135px,36cqw,253px);background:var(--sky)}
+/* Tone the masonry with the sky, keeping the numbered controls independent. */
+.hf .hf-picture>svg{
+  --paper:color-mix(in srgb,var(--nh-page-bg,#fffaf1) 55%,var(--glow));
+  --stone:color-mix(in srgb,var(--gold) 24%,var(--nh-page-shade,#ecc899))
+}
 .hf .hf-picture>svg,.hf .hf-cord>svg{display:block;width:100%;height:100%;pointer-events:none}
 .hf .hf-picture button,.hf .hf-cord button{
   display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);border:0;
@@ -222,7 +227,7 @@ const style = `
 .hf .hf-cord{position:relative;background:var(--sky);height:clamp(100px,24cqw,170px);overflow:hidden;border-radius:14px}
 .hf .hf-cord button{width:min(50px,var(--width));height:52px}
 .hf .hf-cord button span{position:relative;font-size:clamp(12px,3cqw,16px);height:clamp(28px,7cqw,43px);
-  background:radial-gradient(circle at 28% 22%,var(--haze),var(--sky) 49%,var(--shade));color:var(--paper);
+  background:radial-gradient(circle at 28% 22%,var(--haze),var(--sky) 49%,var(--shade));color:var(--nh-art-day-ink,var(--paper));
   border-color:var(--gold);box-shadow:inset 0 -4px 5px var(--shade),0 4px 7px #0005}
 .hf .hf-cord button.hf-selected span{background:radial-gradient(circle at 25% 22%,var(--paper),var(--glow) 52%,var(--gold))}
 .hf .hf-cord button.hf-complete span::after{content:"✓";position:absolute;inset:-9px auto auto -5px;

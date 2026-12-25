@@ -15,8 +15,6 @@ from .sensor import remove_legacy_entities
 from .casting import CastSession
 from .live_tv import CHANNELS, live_video
 from . import profile_access as access, listening
-from .wall import ws_wall_access, ws_start_screen
-from .wall_device import WallAccess, register_wall_device
 from .kids import KidsLibrary
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -75,6 +73,34 @@ async def ws_feedback(hass,connection,msg):
     except ValueError as exc:
         connection.send_error(msg["id"],"feedback_error",str(exc))
 
+@websocket_api.websocket_command({
+    "type": "noorhub/remote",
+    vol.Required("action"): vol.In(("status", "enable", "disable", "pair", "test", "family_ticket",
+                                    "support_start", "support_stop", "support_decline",
+                                    "support_allow_both", "support_revoke", "support_sync")),
+    vol.Optional("offer"): str,
+    vol.Optional("editable"): bool,
+    vol.Optional("focus"): str,
+    vol.Optional("image"): str,
+    vol.Optional("frame"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_remote(hass, connection, msg):
+    from .remote_support import dispatch
+
+    rt = hass.data.get(DOMAIN, {}).get("runtime")
+    try:
+        result = await dispatch(rt, connection, msg, access)
+    except PermissionError:
+        connection.send_error(msg["id"], "unauthorized", "NoorHub")
+    except Exception:
+        # Supervisor errors can include logs and login links. Keep them out of the UI.
+        connection.send_error(msg["id"], "unavailable", "NoorHub")
+    else:
+        connection.send_result(msg["id"], result)
+
+
 @websocket_api.websocket_command({"type":"noorhub/usage",vol.Optional("enabled"):bool,
                                   vol.Optional("modules"):bool,vol.Optional("hit"):int})
 @websocket_api.require_admin
@@ -98,14 +124,45 @@ async def ws_usage(hass,connection,msg):
                     connection.send_error(msg["id"],"save_failed","Opslaan mislukt")
                     return
         if "hit" not in msg:
-            await runtime.usage.update(msg.get("enabled"), modules=msg.get("modules"))
+            # Only the local installation supplies this ID. Never accept one from the browser.
+            await runtime.usage.update(msg.get("enabled"), modules=msg.get("modules"),
+                                       installation_id=runtime.installation_id)
         sent=True
     except ValueError:
         sent=False
     if owner and runtime.usage.modules_enabled and access.allowed(runtime,connection) and access.current(runtime,connection) == "self":
         await runtime.usage.record_modules(runtime.effective_settings(connection.user.id)["modules"], msg.get("hit"))
-    connection.send_result(msg["id"],{"enabled":runtime.usage.enabled,"sent":sent,
-                                      "modules":runtime.usage.modules_enabled})
+    result={"enabled":runtime.usage.enabled,"sent":sent,"modules":runtime.usage.modules_enabled}
+    if owner and runtime.usage.enabled:
+        result["usage_ack"]=int(runtime.usage.data.get("last",0))
+    connection.send_result(msg["id"],result)
+
+
+@websocket_api.websocket_command({
+    "type": "noorhub/start_screen",
+    vol.Optional("action"): vol.In(["status", "set", "restore"]),
+    vol.Optional("user_id"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_start_screen(hass, connection, msg):
+    """Change only the current owner’s or administrator’s personal start panel."""
+    from .start_screen import StartScreenError, start_screen
+
+    runtime = hass.data.get(DOMAIN, {}).get("runtime")
+    if not runtime or not runtime.running:
+        connection.send_error(msg["id"], "not_ready", "NoorHub unavailable")
+        return
+    try:
+        result = await start_screen(hass, runtime, connection, msg, allowed=access.allowed)
+    except PermissionError:
+        connection.send_error(msg["id"], "unauthorized", "Administrator access required")
+    except StartScreenError:
+        connection.send_error(msg["id"], "account_changed", "Check the selected account")
+    except Exception:
+        connection.send_error(msg["id"], "unavailable", "Home Assistant start panel unavailable")
+    else:
+        connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({
@@ -138,7 +195,8 @@ async def ws_cast(hass, connection, msg):
         else:
             if action != "end" and not rt.active(17):
                 raise ValueError
-            result = rt.cast.signal(connection, False, action, msg)
+            receiver = action == "listen" or connection is rt.cast.receiver
+            result = rt.cast.signal(connection, receiver, action, msg)
         connection.send_result(msg["id"], result)
     except (TimeoutError, ClientError, OSError, ValueError, HomeAssistantError):
         connection.send_error(msg["id"], "cast_unavailable", "Cast unavailable")
@@ -370,7 +428,8 @@ def ws_listening(hass, connection, msg):
     update()
 
 
-@websocket_api.websocket_command({"type": "noorhub/get",vol.Optional("profile",default="self"):str})
+@websocket_api.websocket_command({"type": "noorhub/get",vol.Optional("profile",default="self"):str,
+                                  vol.Optional("saver_device"):str})
 @callback
 def ws_get(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
@@ -385,10 +444,11 @@ def ws_get(hass,connection,msg):
         elif not runtime.running or not access.linked_profile(runtime, connection.user):
             connection.send_error(msg["id"], "unauthorized", "Geen toegang")
             return
-        try: connection.send_result(msg["id"],access.snapshot(runtime,connection,member))
+        try: connection.send_result(msg["id"],access.snapshot(runtime,connection,member,saver_device=msg.get("saver_device")))
         except ValueError as exc: connection.send_error(msg["id"],"invalid_profile",str(exc))
 
-@websocket_api.websocket_command({"type": "noorhub/change",vol.Required("action"):str,vol.Optional("profile",default="self"):str,vol.Optional("value"):object})
+@websocket_api.websocket_command({"type": "noorhub/change",vol.Required("action"):str,vol.Optional("profile",default="self"):str,vol.Optional("value"):object,
+                                  vol.Optional("saver_device"):str})
 @websocket_api.async_response
 async def ws_change(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
@@ -421,9 +481,15 @@ async def _profile_change(hass,connection,msg,runtime):
         if action in ("family_share_drop", "family_relief"):
             value = {k:v for k,v in value.items() if k != "token"}
         if action=="billing":
-            url = await runtime.license_sync.billing(value)
+            if isinstance(value, dict) and value.get("op") == "pilot":
+                pilot_date = await runtime.license_sync.pilot_offer()
+                access.check(runtime, connection, member, action, value)
+                connection.send_result(msg["id"], {"pilotDate": pilot_date})
+                return
+            url = await runtime.license_sync.billing(
+                value, buyer=user, owner=member == "self" and connection.user.is_owner and access.allowed(runtime, connection))
             access.check(runtime, connection, member, action, value)
-            connection.send_result(msg["id"], {"url": url, "snapshot": access.snapshot(runtime, connection, member)})
+            connection.send_result(msg["id"], {"url": url, "snapshot": access.snapshot(runtime, connection, member, saver_device=msg.get("saver_device"))})
             return
         if action=="claim_news":
             connection.send_result(msg["id"], await runtime.claim_news(user, value))
@@ -446,6 +512,10 @@ async def _profile_change(hass,connection,msg,runtime):
             member=value
         elif action=="select_profile":
             access.select(runtime,connection,member)
+        elif action == "family_saver":
+            if not isinstance(value, dict) or set(value) != {"mode", "minutes", "profile"}:
+                raise ValueError("Ongeldige schermbeveiliging")
+            await runtime.family_change(account, member, action, {**value, "device": msg.get("saver_device")})
         elif action=="family_challenge":
             await runtime.family_change(account,member,action,value,manage_goals=access.allowed(runtime,connection))
         elif action.startswith("family_"):
@@ -529,8 +599,6 @@ async def _profile_change(hass,connection,msg,runtime):
                     await runtime.friday.play(dt_util.now())
                 else:
                     await runtime.friday.finish(stop=True, message="Al-Kahf gestopt")
-        elif action=="scene_test":
-            async with runtime.lock: await runtime.activate_scene(value)
         elif action=="test":
             async with runtime.lock: await runtime.output("test")
         elif action in ("dua_play", "dua_pause", "dua_resume", "dua_stop"):
@@ -610,7 +678,7 @@ async def _profile_change(hass,connection,msg,runtime):
             listening.note_activity(runtime, connection, account, member, "hifz")
         elif action == "erase_profile" or action == "family_status" and value["id"] != "auto":
             listening.forget_activity(runtime, user)
-        connection.send_result(msg["id"],access.snapshot(runtime,connection,member))
+        connection.send_result(msg["id"],access.snapshot(runtime,connection,member,saver_device=msg.get("saver_device")))
     except Exception as exc:
         message = str(exc)[:300] if connection.user.is_admin or isinstance(exc, ValueError) else "Actie mislukt"
         connection.send_error(msg["id"],"noorhub_error",message)
@@ -755,11 +823,13 @@ async def async_setup(hass,config):
         StaticPathConfig(f"/noorhub-ui-{VERSION}", assets, False),
     ])
     websocket_api.async_register_command(hass,ws_feedback)
+    from .remote_probe import FamilyAccessView, RemoteProbe
+    hass.http.register_view(RemoteProbe())
+    hass.http.register_view(FamilyAccessView())
+    websocket_api.async_register_command(hass, ws_remote)
     websocket_api.async_register_command(hass,ws_usage)
     websocket_api.async_register_command(hass, ws_views)
     websocket_api.async_register_command(hass, ws_profile_watch)
-    register_wall_device(hass)
-    websocket_api.async_register_command(hass,ws_wall_access)
     websocket_api.async_register_command(hass,ws_start_screen)
     websocket_api.async_register_command(hass,ws_content)
     websocket_api.async_register_command(hass,ws_kids)
@@ -788,6 +858,13 @@ async def async_setup_entry(hass,entry):
     runtime=Runtime(hass,entry)
     runtime.cast=CastSession()
     runtime.feedback=Feedback(hass,entry.entry_id)
+    from homeassistant.helpers.storage import Store
+    from .remote_access import RemoteAccess
+    from .remote_family import FamilyAccess
+    from .remote_support import RemoteSupport
+    runtime.remote = RemoteAccess(runtime, Store(hass, 1, f"noorhub.remote.{entry.entry_id}"))
+    runtime.family_access = FamilyAccess(runtime, Store(hass, 1, f"noorhub.shares.{entry.entry_id}", private=True))
+    runtime.remote_support = RemoteSupport(runtime)
     from .usage import Usage
     runtime.usage=Usage(hass,entry,runtime.feedback)
     await runtime.usage.load()
@@ -795,23 +872,20 @@ async def async_setup_entry(hass,entry):
     try:
         runtime.kids=KidsLibrary(hass,entry.entry_id)
         await runtime.kids.load()
-        runtime.wall = WallAccess(hass, entry.entry_id)
-        await runtime.wall.load()
+        from .start_screen import retire_wall_access
+        await retire_wall_access(hass, entry.entry_id)
         await runtime.start()
         assets = f"/noorhub-ui-{VERSION}"
         await panel_custom.async_register_panel(
             hass, frontend_url_path="noorhub", webcomponent_name=f"noorhub-hub-{VERSION.replace('.', '-')}",
             sidebar_title="NoorHub", sidebar_icon="mdi:mosque", module_url=f"{assets}/hub.js?v={VERSION}")
-        # Keep existing tablet and reader bookmarks reachable without sidebar entries.
+        # Keep existing reader bookmarks reachable without a sidebar entry.
         registered = ["noorhub"]
         try:
-            for path, tag, asset in (
-                ("noorhub-wall", "noorhub-wall", "wall.js"),
-                ("noorhub-lezen", "noorhub-content-reader", "content-reader.js"),
-            ):
-                await panel_custom.async_register_panel(
-                    hass, frontend_url_path=path, webcomponent_name=tag, module_url=f"{assets}/{asset}")
-                registered.append(path)
+            await panel_custom.async_register_panel(
+                hass, frontend_url_path="noorhub-lezen", webcomponent_name="noorhub-content-reader",
+                module_url=f"{assets}/content-reader.js")
+            registered.append("noorhub-lezen")
             remove_legacy_entities(hass, entry.entry_id)
         except Exception:
             for path in reversed(registered):
@@ -834,7 +908,6 @@ async def async_unload_entry(hass,entry):
     if runtime:
         runtime.cast.clear()
         await runtime.close()
-    frontend.async_remove_panel(hass,"noorhub-wall")
     frontend.async_remove_panel(hass,"noorhub-lezen")
     frontend.async_remove_panel(hass,"noorhub")
     return True
@@ -853,5 +926,8 @@ async def async_remove_entry(hass,entry):
     await Store(hass,1,f"noorhub_kids.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.feedback.{entry.entry_id}").async_remove()
+    await Store(hass,1,f"noorhub.remote.{entry.entry_id}").async_remove()
+    await Store(hass,1,f"noorhub.shares.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.screen_time.{entry.entry_id}").async_remove()
-    await WallAccess(hass,entry.entry_id).store.async_remove()
+    await Store(hass,1,f"noorhub.hardware.{entry.entry_id}").async_remove()
+    await Store(hass,1,f"noorhub.wall.{entry.entry_id}").async_remove()

@@ -66,10 +66,10 @@ export class Tahajjud {
  static valid=valid;
  schedule(data,plan,now){return schedule(data,plan,now);}
  static css=`
-.tj{--sky:var(--nh-scene-bg);--gold:var(--nh-scene-accent);
+.tj{--sky:var(--nh-art-bg);--gold:var(--nh-art-accent);
  --glow:color-mix(in srgb,var(--gold) 48%,#fff4d3);--star:#fff9ed;--shade:color-mix(in srgb,var(--sky) 50%,#010610);
- --haze:var(--nh-scene-ridge);container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums}
-:host([data-nh-colors=theme]) .tj{--glow:var(--nh-scene-glow);--shade:var(--nh-scene-shadow)}
+ --haze:var(--nh-art-ridge);container-type:inline-size;min-width:0;font-variant-numeric:tabular-nums}
+:host(:not([data-nh-colors=original])) .tj{--glow:var(--nh-art-glow);--shade:var(--nh-art-shadow)}
 .tj *{box-sizing:border-box}
 .tj [hidden]{display:none!important}
 .tj svg{display:block}
@@ -85,6 +85,10 @@ export class Tahajjud {
  30%,100%{transform:translate(-29px,-63px);opacity:0}
 }
 .tj .tj-art svg{height:100%;width:100%}
+:host([data-nh-art=light]) .tj .tj-copy,
+:host([data-nh-art=light]) .tj .tj-still{--star:var(--nh-art-ink);--glow:var(--nh-art-accent);color:var(--star);text-shadow:none}
+:host([data-nh-art=light]) .tj .tj-window b{color:var(--nh-art-ink)}
+:host([data-nh-art=light]) .tj[data-still] .tj-room{background:var(--sky)}
 .tj .tj-copy{display:grid;justify-items:start;gap:7px;width:50%;padding:20px 0 58px 5%;text-shadow:0 1px 5px var(--shade)}
 .tj .tj-label{font-size:12px;font-weight:650;letter-spacing:.06em;color:var(--glow)}
 .tj .tj-hours{display:flex;align-items:center;gap:7px}

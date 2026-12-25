@@ -4,7 +4,6 @@ const suffix = version.replaceAll('.', '-');
 const views = {
   home: ['NoorHub', './panel.js?v=' + encodeURIComponent(version), 'noorhub-panel-' + suffix],
   lezen: ['Lezen', './content-reader.js', 'noorhub-content-reader'],
-  tablet: ['Wanddisplay', './wall.js', 'noorhub-wall'],
 };
 
 class NoorHub extends HTMLElement {
@@ -217,7 +216,7 @@ class NoorHub extends HTMLElement {
         const info=document.createElement('details'),label=document.createElement('summary'),help=document.createElement('p');
         const nl=hass.language?.startsWith('nl');
         label.textContent=nl?'Persoonlijk dashboard openen':'Open personal dashboard';
-        help.textContent=nl?'Je gebruikt nu de leesweergave. Vraag de beheerder de beheercode en je account te controleren bij Instellingen → Gezinsprofielen. Zodra je profiel gekoppeld is, opent je dashboard vanzelf.':'You are in reading mode. Ask the administrator to check the admin PIN and your account in Settings → Family profiles. Your dashboard opens automatically when your profile is linked.';
+        help.textContent=nl?'Je gebruikt nu de leesweergave. Vraag de beheerder de beheercode en je account te controleren bij Instellingen → Beheer → Gezinsprofielen. Zodra je profiel gekoppeld is, opent je dashboard vanzelf.':'You are in reading mode. Ask the administrator to check the admin PIN and your account in Settings → Administration → Family profiles. Your dashboard opens automatically when your profile is linked.';
         label.style.cursor='pointer';
         info.append(label,help);this.nav.append(info);this.nav.hidden=false;
       }

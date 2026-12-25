@@ -119,7 +119,7 @@
       "icon": "ب"
     },
     "focus": {
-      "module": 5,
+      "module": 17,
       "group": "family",
       "icon": "▣"
     },
@@ -146,6 +146,7 @@
     "ur"
   ],
   "labels": {
+    "personal_layout": ["Je indeling volgt je profiel op telefoon, tablet en computer.", "Your layout follows your profile on your phone, tablet and computer.", "يتبع التخطيط ملفك الشخصي على الهاتف والجهاز اللوحي والكمبيوتر.", "Votre disposition suit votre profil sur téléphone, tablette et ordinateur.", "Dein Layout folgt deinem Profil auf Smartphone, Tablet und Computer.", "Düzenin telefonda, tablette ve bilgisayarda profilinle birlikte gelir.", "Tu diseño se guarda en tu perfil para el móvil, la tableta y el ordenador.", "Tata letak mengikuti profil Anda di ponsel, tablet, dan komputer.", "آپ کی ترتیب فون، ٹیبلٹ اور کمپیوٹر پر آپ کے پروفائل کے ساتھ رہتی ہے۔"],
     "saver": ["Schermbeveiliging", "Screen saver", "شاشة التوقف", "Écran de veille", "Bildschirmschoner", "Ekran koruyucu", "Salvapantallas", "Penghemat layar", "اسکرین سیور"],
     "saver_help": ["Na deze tijd zonder bediening verschijnt Wall Display op dit apparaat. Audio speelt door. Tik om terug te gaan.", "After this much idle time, this device shows Wall Display. Audio keeps playing. Tap to return.", "تظهر شاشة الحائط على هذا الجهاز بعد فترة الخمول ويستمر الصوت. اضغط للعودة.", "Après cette période sans interaction, cet appareil affiche Wall Display. Le son continue. Touchez pour revenir.", "Nach dieser Ruhezeit erscheint Wall Display auf diesem Gerät. Audio läuft weiter. Zum Zurückkehren tippen.", "Bu süre boyunca işlem yapılmazsa bu cihazda Wall Display açılır. Ses devam eder. Dönmek için dokunun.", "Tras este tiempo sin actividad, se muestra Wall Display en este dispositivo. El audio continúa. Toca para volver.", "Setelah waktu tanpa aktivitas ini, Wall Display muncul di perangkat ini. Audio tetap diputar. Ketuk untuk kembali.", "اس وقفے کے بعد وال ڈسپلے ظاہر ہو گا۔ آڈیو چلتی رہے گی۔ واپس جانے کے لیے ٹیپ کریں۔"],
     "idle_off": ["Uit", "Off", "إيقاف", "Désactivé", "Aus", "Kapalı", "Desactivado", "Nonaktif", "بند"],

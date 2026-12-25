@@ -21,7 +21,7 @@ const symbols={
 };
 const icon=(name,size=19)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${symbols[name]}</svg>`;
 const sparkle=(x,y,n=1)=>`<path fill="currentColor" transform="translate(${x} ${y}) scale(${n})" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>`;
-const moon='<path fill="#ffcd69" d="M39 7a25 25 0 1 0 18 36A24 24 0 0 1 39 7"/>';
+const moon='<path fill="var(--nh-page-gold,#ffcd69)" d="M39 7a25 25 0 1 0 18 36A24 24 0 0 1 39 7"/>';
 const art={
  companions:'<circle cx="18" cy="21" r="10" fill="#db8531"/><circle cx="46" cy="21" r="10" fill="#db8531"/><path fill="#28736e" d="M2 52Q2 18 32 41Q62 18 62 52Z"/><circle cx="32" cy="30" r="10" fill="#ffcd69"/><path fill="#ea9558" d="M18 57Q19 30 46 45L48 57Z"/>',
  sierah:'<path fill="#28736e" d="M8 53V35Q7 24 30 9Q54 24 53 35V53Z"/><path stroke="#e9a546" stroke-width="5" d="M5 53H58M30 4V12M18 49V32M30 49V32M42 49V32"/>',
@@ -40,46 +40,46 @@ const art={
 };
 function picture(key){return `<svg aria-hidden="true" viewBox="0 0 64 64" width="50" height="50" style="color:#f39426">${art[key]}</svg>`;}
 function skyline(lit=0,total=6){
- const tower='<path fill="var(--nh-scene-shade,#115052)" d="M-6 0v-55h-4v-5h4v-13l6-14 6 14v13h4v5H6V0Z"/><path stroke="var(--nh-scene-accent,#eabe72)" stroke-width="3" d="M0-86v-9M-10-59h20M0-66v-6"/>';
+ const tower='<path fill="var(--nh-art-shade,#115052)" d="M-6 0v-55h-4v-5h4v-13l6-14 6 14v13h4v5H6V0Z"/><path stroke="var(--nh-art-accent,#eabe72)" stroke-width="3" d="M0-86v-9M-10-59h20M0-66v-6"/>';
  const arch='<path d="M0 0V-11Q0-17 6-21Q12-17 12-11V0Z"/>';
  if(total>18){lit=lit===total?18:Math.max(1,Math.floor(lit*18/total));total=18;}
  const scale=Math.min(1,10/total);
- const windows=Array.from({length:total},(_,i)=>`<g transform="translate(${258-6*scale+(i-(total-1)/2)*15*scale} 172) scale(${scale} 1)" fill="${i<lit?'var(--nh-scene-glow,#ffdb84)':'var(--nh-scene-dusk,#27585c)'}">${arch}</g>`).join('');
- return `<svg class="sky" aria-hidden="true" viewBox="0 0 440 185" fill="none" style="color:var(--nh-scene-accent,#ffdc88)">
-  <defs><radialGradient id="glow"><stop stop-color="var(--nh-scene-glow,#ffe2a8)" stop-opacity=".7"/><stop offset="1" stop-color="var(--nh-scene-accent,#ffce96)" stop-opacity="0"/></radialGradient></defs>
+ const windows=Array.from({length:total},(_,i)=>`<g transform="translate(${258-6*scale+(i-(total-1)/2)*15*scale} 172) scale(${scale} 1)" fill="${i<lit?'var(--nh-art-glow,#ffdb84)':'var(--nh-art-dusk,#27585c)'}">${arch}</g>`).join('');
+ return `<svg class="sky" aria-hidden="true" viewBox="0 0 440 185" fill="none" style="color:var(--nh-art-accent,#ffdc88)">
+  <defs><radialGradient id="glow"><stop stop-color="var(--nh-art-glow,#ffe2a8)" stop-opacity=".7"/><stop offset="1" stop-color="var(--nh-art-accent,#ffce96)" stop-opacity="0"/></radialGradient></defs>
   <circle cx="282" cy="121" r="121" fill="url(#glow)"/>
   <g transform="translate(282 11) scale(.93)">${moon}</g>
   ${[[82,74,.66],[125,40,.44],[175,19,.78],[205,66,.73],[245,28,.41],[334,35,.6],[371,21,.4],[409,68,.8],[308,85,.6]].map(p=>sparkle(...p)).join('')}
-  <path fill="var(--nh-scene-ridge,#40827e)" d="M0 186q92-97 201-64Q365 56 458 107v79Z"/>
-  <path fill="var(--nh-scene-light,#286969)" d="M26 185q100-65 175-41Q319 73 453 130v55Z"/>
+  <path fill="var(--nh-art-ridge,#40827e)" d="M0 186q92-97 201-64Q365 56 458 107v79Z"/>
+  <path fill="var(--nh-art-light,#286969)" d="M26 185q100-65 175-41Q319 73 453 130v55Z"/>
   <g transform="translate(130 173) scale(.86)">${tower}</g><g transform="translate(332 151) scale(1.13)">${tower}</g>
-  <path fill="var(--nh-scene-tone,#17605a)" d="M149 151q-9-20 31-41 37 20 29 41ZM307 152q-6-25 39-48 38 22 32 48Z"/>
-  <path fill="var(--nh-scene-accent,#f3b473)" d="M206 135C185 95 241 88 258 63c18 26 73 38 52 72Z"/>
-  <path fill="var(--nh-scene-haze,#cb7656)" d="M258 64q48 37 24 70h28c21-34-34-46-52-70"/>
-  <path stroke="var(--nh-scene-glow,#ffdc8a)" stroke-width="3" d="M258 65V52M207 126h103"/><circle fill="var(--nh-scene-glow,#ffdc8a)" cx="258" cy="52" r="3.5"/>
-  <path fill="var(--nh-scene-shade,#0c3f41)" d="M78 185q45-32 89-27v-22h24v-5h134v5h22v20q47-4 100-31v60Z"/>
-  <path d="M183 138h150" stroke="var(--nh-scene-accent,#e7b678)" stroke-width="3"/>${windows}
+  <path fill="var(--nh-art-tone,#17605a)" d="M149 151q-9-20 31-41 37 20 29 41ZM307 152q-6-25 39-48 38 22 32 48Z"/>
+  <path fill="var(--nh-art-accent,#f3b473)" d="M206 135C185 95 241 88 258 63c18 26 73 38 52 72Z"/>
+  <path fill="var(--nh-art-haze,#cb7656)" d="M258 64q48 37 24 70h28c21-34-34-46-52-70"/>
+  <path stroke="var(--nh-art-glow,#ffdc8a)" stroke-width="3" d="M258 65V52M207 126h103"/><circle fill="var(--nh-art-glow,#ffdc8a)" cx="258" cy="52" r="3.5"/>
+  <path fill="var(--nh-art-shade,#0c3f41)" d="M78 185q45-32 89-27v-22h24v-5h134v5h22v20q47-4 100-31v60Z"/>
+  <path d="M183 138h150" stroke="var(--nh-art-accent,#e7b678)" stroke-width="3"/>${windows}
   <g transform="translate(135 177) scale(-1.6 1.6) translate(-32 -57)">${art.palm}</g><g transform="translate(352 86) scale(1.8)">${art.palm}</g>
-  <path fill="var(--nh-scene-shadow,#093837)" d="M16 185q77-35 179-10 182 18 245-47v57Z"/>
+  <path fill="var(--nh-art-shadow,#093837)" d="M16 185q77-35 179-10 182 18 245-47v57Z"/>
  </svg>`;
 }
 
 const points=n=>n===1?'1 punt':n+' punten';
 const crown=`<svg aria-hidden="true" class="crown" viewBox="0 0 64 42">
- <path fill="#f3a02f" d="M5 10 20 19 32 3 44 19 59 10 53 34H11Z"/>
- <path fill="#ffda67" d="M5 10 23 25 32 3 41 25 59 10 52 33H12Z"/>
- <path fill="#fff1a0" d="M32 3v30H12L5 10l18 15Z"/>
- <path fill="#ed8845" d="m32 18 5 6-5 5-5-5Z"/>
- <g fill="#ffcd55"><circle cx="5" cy="10" r="4"/><circle cx="59" cy="10" r="4"/><circle cx="32" cy="4" r="4"/><rect x="10" y="34" width="44" height="6" rx="3"/></g>
+ <path fill="var(--nh-page-gold,#f3a02f)" d="M5 10 20 19 32 3 44 19 59 10 53 34H11Z"/>
+ <path fill="var(--nh-page-gold,#ffda67)" d="M5 10 23 25 32 3 41 25 59 10 52 33H12Z"/>
+ <path fill="var(--nh-page-glow,#fff1a0)" d="M32 3v30H12L5 10l18 15Z"/>
+ <path fill="var(--nh-page-accent,#ed8845)" d="m32 18 5 6-5 5-5-5Z"/>
+ <g fill="var(--nh-page-gold,#ffcd55)"><circle cx="5" cy="10" r="4"/><circle cx="59" cy="10" r="4"/><circle cx="32" cy="4" r="4"/><rect x="10" y="34" width="44" height="6" rx="3"/></g>
 </svg>`;
 function festival(){
  const lantern=(x,y,n=1)=>`<g transform="translate(${x} ${y}) scale(${n})">
-  <path stroke="#d3ae6d" stroke-width="1.5" d="M0 -160V0M0 53v12"/>
-  <path fill="#ffca68" d="M0 -2Q-4 5-13 9L-8 14H8L13 9Q4 5 0-2M-12 45 0 56 12 45Z"/>
-  <path fill="#ffce72" d="M-9 13H9L14 28 9 44H-9L-14 28Z"/>
-  <path fill="#fff0b0" d="M-4 13H4L7 28 4 44H-4L-7 28Z"/>
-  <path stroke="#faae4d" stroke-width="3" d="M-12 13H12M-12 44H12"/>
-  <circle cy="64" r="2.5" fill="#ffc771"/></g>`;
+  <path stroke="var(--nh-page-accent,#d3ae6d)" stroke-width="1.5" d="M0 -160V0M0 53v12"/>
+  <path fill="var(--nh-page-gold,#ffca68)" d="M0 -2Q-4 5-13 9L-8 14H8L13 9Q4 5 0-2M-12 45 0 56 12 45Z"/>
+  <path fill="var(--nh-page-gold,#ffce72)" d="M-9 13H9L14 28 9 44H-9L-14 28Z"/>
+  <path fill="var(--nh-page-glow,#fff0b0)" d="M-4 13H4L7 28 4 44H-4L-7 28Z"/>
+  <path stroke="var(--nh-page-accent,#faae4d)" stroke-width="3" d="M-12 13H12M-12 44H12"/>
+  <circle cy="64" r="2.5" fill="var(--nh-page-gold,#ffc771)"/></g>`;
  return `<svg aria-hidden="true" class="festive" viewBox="0 0 760 220">
   ${lantern(52,34)}${lantern(115,9,.68)}${lantern(708,34)}${lantern(645,9,.68)}
   ${[[40,164,.8],[100,97,.62],[142,48,.46],[196,26,.8],[252,88,.43],[300,22,.38],[437,18,.38],[497,80,.72],[557,43,.4],[608,76,.8],[680,124,.45],[738,175,.75]].map(p=>sparkle(...p)).join('')}
@@ -111,7 +111,7 @@ function periodLabel(starts,period){
 
 const style=`
  ${rankingCSS}
- :host{display:block;color-scheme:var(--nh-scheme,light);--green:var(--nh-card-primary-ink,#076557);--ink:var(--nh-card-text,#123b39);--line:var(--nh-card-line,#d7e4dc);--muted:var(--nh-card-muted,#466762);--paper:var(--nh-card,#fffef9);--soft:var(--nh-card-soft,#f4f6ee);--tint:var(--nh-card-note,#daf2e7);--on-tint:var(--nh-card-note-text,#065044);--quiz-active:var(--nh-action,#076557);--quiz-ink:var(--nh-on-action,#fff);--sky:var(--nh-scene-bg,#064943);--star:var(--nh-scene-accent,#ffdb91);font:16px/1.48 "Segoe UI",system-ui,sans-serif;letter-spacing:normal;color:var(--ink);text-align:left}
+ :host{display:block;color-scheme:var(--nh-scheme,light);--green:var(--nh-card-primary-ink,#076557);--ink:var(--nh-card-text,#123b39);--line:var(--nh-card-line,#d7e4dc);--muted:var(--nh-card-muted,#466762);--paper:var(--nh-card,#fffef9);--soft:var(--nh-card-soft,#f4f6ee);--tint:var(--nh-card-note,#daf2e7);--on-tint:var(--nh-card-note-text,#065044);--quiz-active:var(--nh-action,#076557);--quiz-ink:var(--nh-on-action,#fff);--sky:var(--nh-art-bg,#064943);--star:var(--nh-art-accent,#ffdb91);font:16px/1.48 "Segoe UI",system-ui,sans-serif;letter-spacing:normal;color:var(--ink);text-align:left}
  [hidden]{display:none!important}
  *,*::before,*::after{box-sizing:border-box}
  dialog,section{width:min(850px,96vw);background:var(--paper);color:var(--ink);border:0;border-radius:26px;box-shadow:0 20px 70px #002f3240;margin:auto;padding:0;overscroll-behavior:contain}
@@ -119,7 +119,6 @@ const style=`
   background:var(--paper);color:var(--ink);width:100%;height:100dvh;max-height:100dvh;max-width:none;margin:0;
   overflow:auto;overscroll-behavior:contain;border-radius:0;padding-inline:max(20px,calc((100vw - 1060px)/2))}
  dialog.quiz-expanded,section.quiz-expanded{position:fixed;inset:0;z-index:10000}
- main:fullscreen nav,.quiz-expanded nav{padding-top:max(18px,env(safe-area-inset-top))}
  button[data-do=fullscreen]{display:none}
  @media(min-width:600px) and (min-height:500px),(min-width:960px) and (pointer:fine){
   button[data-do=fullscreen]{display:inline-flex}
@@ -143,8 +142,8 @@ const style=`
  h1{font-size:clamp(32px,5.6vw,46px);letter-spacing:-1.55px;line-height:1.1;font-weight:800}
  h2{font-size:clamp(23px,3.8vw,31px);line-height:1.24;letter-spacing:-.7px}h3{font-size:18px;letter-spacing:-.25px}
  small,.sub{color:var(--muted);font-size:14px}.sub{margin-top:5px}
- .hero{margin:0;position:relative;overflow:hidden;padding:28px 30px;background:linear-gradient(112deg,var(--nh-scene-shade,#064943) 0%,var(--sky) 47%,var(--nh-scene-light,#18415a) 86%);border-radius:21px;color:white}
- .hero p{margin-top:10px;max-width:49%;color:var(--nh-scene-muted,#e1f3eb);line-height:1.5}
+ .hero{margin:0;position:relative;overflow:hidden;padding:28px 30px;background:linear-gradient(112deg,var(--nh-art-shade,#064943) 0%,var(--sky) 47%,var(--nh-art-light,#18415a) 86%);border-radius:21px;color:var(--nh-art-ink,white)}
+ .hero p{margin-top:10px;max-width:49%;color:var(--nh-art-muted,#e1f3eb);line-height:1.5}
  .hero>*:not(.sky){position:relative}
  .sky{position:absolute;bottom:0;right:0;width:54%}
  .label{display:block;text-transform:uppercase;letter-spacing:1.65px;font-size:12px;color:var(--star);font-weight:750;margin-bottom:8px}
@@ -284,14 +283,14 @@ const style=`
  .standing b{margin-left:auto;white-space:nowrap}.standing small{font-weight:650}
  .podium{
   position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:26px 5% 0;
-  background:radial-gradient(ellipse at 50% 104%,var(--nh-scene-light,#2c8a78) 0%,transparent 73%),linear-gradient(170deg,var(--nh-scene-shade,#103248),var(--sky) 85%);
-  color:var(--nh-side-text,#fffef8);border-radius:22px;container-type:inline-size
+  background:radial-gradient(ellipse at 50% 104%,var(--nh-art-light,#2c8a78) 0%,transparent 73%),linear-gradient(170deg,var(--nh-art-shade,#103248),var(--sky) 85%);
+  color:var(--nh-art-ink,#fffef8);border-radius:22px;container-type:inline-size
  }
  .podium .label{margin-bottom:5px}.podium h1{font-size:clamp(29px,5vw,41px);letter-spacing:-1.3px}
- .podium .subtitle{margin:8px 0 0;color:var(--nh-scene-muted,#daeee7);font-size:15px}
- .festive{position:absolute;inset:0 auto auto 0;color:var(--star);fill:var(--nh-scene-glow,#fff0bf);width:100%;z-index:-1}
- .podium:before,.podium:after{content:"";position:absolute;z-index:-1;bottom:-50px;left:-15%;width:67%;height:39%;background:var(--nh-scene-shade,#0b4444aa);transform:rotate(12deg);border-radius:100% 100% 0 0}
- .podium:after{left:58%;height:46%;transform:rotate(-13deg);background:var(--nh-scene-shadow,#07383b88)}
+ .podium .subtitle{margin:8px 0 0;color:var(--nh-art-muted,#daeee7);font-size:15px}
+ .festive{position:absolute;inset:0 auto auto 0;color:var(--star);fill:var(--nh-art-glow,#fff0bf);width:100%;z-index:-1}
+ .podium:before,.podium:after{content:"";position:absolute;z-index:-1;bottom:-50px;left:-15%;width:67%;height:39%;background:var(--nh-art-shade,#0b4444aa);transform:rotate(12deg);border-radius:100% 100% 0 0}
+ .podium:after{left:58%;height:46%;transform:rotate(-13deg);background:var(--nh-art-shadow,#07383b88)}
  .stage{margin:47px auto 0;display:flex;align-items:flex-end;justify-content:center;gap:6px;max-width:635px}
  .place{flex:1;min-width:0;max-width:45%;--width:76px;--height:84px;animation:var(--nh-card-animation,appear .45s ease-out)}
  .place:only-child{max-width:94%}
@@ -309,7 +308,7 @@ const style=`
  .gold .ring{box-shadow:0 4px 20px #061f3040,0 0 0 5px #ffe08f25,0 0 36px #ffcf6657}
  .ring .crown{position:absolute;bottom:94%;width:49%;filter:drop-shadow(0 3px 1px #46372133)}
  .ring .nh-person-icon,.ring>svg:not(.crown){width:100%;height:auto;aspect-ratio:1;border:2px solid var(--sky);border-radius:50%}
- .ring>svg:not(.crown){background:var(--nh-scene-glow,#fff7de);padding:8%}
+ .ring>svg:not(.crown){background:var(--nh-art-glow,#fff7de);padding:8%}
  .pod-score{font-size:15px;color:var(--rim);font-weight:700;margin:5px auto 19px;line-height:1.25}
  .step{position:relative;margin:0 auto;height:var(--height);background:linear-gradient(120deg,var(--metal) 8%,var(--shade));color:var(--edge);
   border-top:3px solid var(--rim);border-radius:4px 4px 0 0;font-weight:900;font-size:clamp(25px,6cqw,38px);display:flex;justify-content:center;align-items:flex-start;padding-top:7px}
@@ -358,6 +357,26 @@ const style=`
  nav button{padding:7px}.controls span{display:none}.seg button{min-width:45px}
  .topic{font-size:13px}.board .bar{gap:4px}.badge{font-size:13px}.bar small{font-size:13px}
  }
+ /* Some edge-to-edge mobile WebViews report a zero inset even under the status bar. */
+ :host{
+  --quiz-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px),var(--quiz-reserve,0px));
+  --quiz-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}
+ @media(max-width:670px),(max-height:470px),(pointer:coarse){
+  :host{--quiz-reserve:44px}
+  nav button{min-width:44px}
+  @media(min-height:480px){
+   nav{position:sticky;top:0;z-index:5;background:var(--paper)}
+   dialog,main:fullscreen,.quiz-expanded{scroll-padding-top:calc(var(--quiz-top) + 82px)}
+  }
+ }
+ nav{padding-top:max(17px,calc(var(--quiz-top) + 8px))}
+ main:fullscreen nav,.quiz-expanded nav{padding-top:max(18px,calc(var(--quiz-top) + 8px))}
+ main,main:fullscreen,.quiz-expanded{
+  padding-bottom:max(28px,calc(var(--quiz-bottom) + 12px))}
+ dialog,section,main:fullscreen{
+  border-left:env(safe-area-inset-left,0px) solid var(--paper);
+  border-right:env(safe-area-inset-right,0px) solid var(--paper)}
+ .quiz-result-close{margin:16px 0 0;width:100%}
  :host([dir=rtl]),:host([dir=rtl]) .option,:host([dir=rtl]) .board{text-align:start}
  :host([dir=rtl]) .label{letter-spacing:normal}
  .quiz-lang{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block:12px}
@@ -640,6 +659,7 @@ class SharedQuiz {
    const best=Math.max(...r.players.map(p=>p.score));
    return `<div class="lit">${skyline(r.length,r.length)}<b>${best?escape(r.players.filter(p=>p.score===best).map(p=>p.name).join(' en '))+' bovenaan!':'Samen de ronde voltooid!'}</b></div>${this.list()}
     <p>${r.ranked?'De scores zijn opgeslagen in de quizranglijst.':'De scores blijven alleen in deze ronde.'}</p>
+    ${this.game.resultClose()}
     ${practice((r.practice||[]).map(id=>this.game.rows.find(q=>q.id===id)).filter(Boolean))}
    <details class="pad"><summary>Nieuwe ronde</summary>${this.setup()}</details>`;
   }
@@ -818,7 +838,7 @@ class OnlineQuiz extends SharedQuiz {
   if(r.phase==='lobby')return header+`<p>${r.count} van ${r.max} plekken bezet · ${r.count===r.max?'Vol':r.open?'Open voor verzoeken':'Gesloten'}</p>${this.list()}
    ${r.host?`${r.pending.map(p=>`<div class="box"><b>${escape(p.name)} wil meedoen</b><div class="actions">${onlineButton('approve','Toelaten',p.key)}${onlineButton('deny','Weigeren',p.key)}</div></div>`).join('')}
    <div class="end">${btn('live-toggle',r.open?'Lobby sluiten':'Lobby openen')}${btn('live-start','Quiz starten','main',r.fullDay||r.count<2||r.players.some(p=>p.away)?'disabled':'')}</div>`:'De spelleider start de ronde.'}`;
-  if(r.phase==='finished')return header+this.list()+practice(r.practice.map(id=>this.cards.get(id)).filter(Boolean))+btn('live-exit','Terug naar de lobby','main');
+  if(r.phase==='finished')return header+this.list()+this.game.resultClose()+practice(r.practice.map(id=>this.cards.get(id)).filter(Boolean))+btn('live-exit','Terug naar de lobby','main');
   return super.view();
  }
  markup(){
@@ -1191,7 +1211,7 @@ class FamilyQuiz extends HTMLElement{
   </details>`;
  }
  registrationHint(){
-  if(!this.board)return 'De gezinsranglijst staat uit. Zet in NoorHub onder Instellingen → Gezinsprofielen de registratie voor de gezinscompetitie aan met minstens twee profielen.';
+  if(!this.board)return 'De gezinsranglijst staat uit. Zet in NoorHub onder Instellingen → Beheer → Gezinsprofielen de registratie voor de gezinscompetitie aan met minstens twee profielen.';
   return this.registered?'Na afloop tellen punten en overwinningen mee voor de gezinsranglijst. Gasten spelen alleen in deze ronde mee.':'Kies een gezinsprofiel om punten en overwinningen bij te houden. Gasten spelen alleen in deze ronde mee.';
  }
  resultStatus(){
@@ -1304,7 +1324,7 @@ class FamilyQuiz extends HTMLElement{
  act(action,value){
   if(action==='fullscreen'){this.toggleFullscreen();return;}
   if(action==='effects'){this.toggleEffects();return;}
-  if(action==='close'){this.container.close();return;}
+  if(action==='close'||action==='close-result'){this.container.close();return;}
   if(this.shared){if(action.startsWith('live-'))this.shared.act(action.slice(5),value);return;}
   if(action==='online'&&this.online&&this.state==='setup'){
    this.shared=new OnlineQuiz(this);this.state='live';this.render();return;
@@ -1438,11 +1458,15 @@ class FamilyQuiz extends HTMLElement{
    </div>${this.exercise()}
    ${this.pass?`<details><summary>Tussenstand</summary>${this.standingsList(this.standings())}</details>`:''}`;
  }
+ resultClose(){
+  return this.standalone?'':btn('close-result','Sluit de quiz','quiz-result-close');
+ }
  finish(){
   const header=this.pass?this.podium():`<header class="hero">${skyline(this.length,this.length)}<span class="label">${this.length} van ${this.length} lichtjes</span><h1 tabindex="-1">Samen gelukt!</h1><p>De moskee straalt. Welke ontdekking wil je straks aan iemand vertellen?</p></header>`;
   return `${header}
    ${this.pass?`<div data-save-status role="status">${this.resultStatus()}</div><div data-family-ranking>${this.rankingDetails(true)}</div>`:''}
    <div class="end"><b>Jullie ronde is klaar.</b>${btn('home','Terug naar start','main')}</div>
+   ${this.resultClose()}
    ${practice(this.study)}
    <div class="review"><h3>Nog eens bekijken</h3>${this.deck.map((q,i)=>`<details><summary><span data-content>${escape(q.prompt)}</span></summary>${translationNote(q)}${this.pass?`<div class="row">${this.player(i%this.players)}<small>${points(this.awards[i])}</small></div>`:''}<b>${q.kind==='talk'?'Bijvoorbeeld: ':''}<span data-content>${escape(answer(q))}</span></b><p><span data-content>${escape(q.why)}</span></p>${readSource(q)}</details>`).join('')}</div>`;
  }

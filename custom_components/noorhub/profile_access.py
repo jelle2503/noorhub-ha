@@ -15,15 +15,15 @@ from .multiroom import visible_targets
 
 LOCKED = "Alleen een beheerder kan dit aanpassen"
 ASSIGN = "Laat een beheerder eerst een persoonlijke speaker toewijzen"
-HOME_MODULES = {1, 2, 3, 5, 10, 11, 13, 14, 15, 17, 20, 25, 28}
-# The wall, Control Center, competition and screen-time policy are household-wide.
+HOME_MODULES = {1, 2, 3, 10, 13, 14, 15, 25, 28}
+# Competition and screen-time policy are household-wide.
 SWITCHABLE = {row[0] for row in MODULES} - household.SHARED_MODULES
 WAKE = {"suhoor", "tahajjud", "fast_alarm"}
-PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "header_mode", "card_motion", "card_colors", "wall_layout", "wall_display", "wall_share", "iqama_visible", "modules"}
+PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "header_mode", "card_motion", "card_colors", "wall_layout", "wall_display", "wall_share", "modules"}
 ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
           "tahajjud_enabled", "tahajjud_offset", "tahajjud_url", "tahajjud_volume"}
 PERSONAL = set(LEARNING_GATES) | set("""
-    family_learning family_score family_dhikr family_overview family_status private_pin profile_activity sierah_mark sierah_bookmark
+    family_learning family_score family_dhikr family_overview family_module family_status private_pin profile_activity sierah_mark sierah_bookmark
     guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
     audio_control audio_presence audio_level radio_play
     dua_play dua_pause dua_resume dua_stop claim_news verse_schedule
@@ -51,8 +51,7 @@ def paired(rt, user_id):
 
 
 def eligible_login(rt, user):
-    from .wall import eligible
-    return (eligible(user) and not user.is_owner
+    return (user and user.is_active and not user.is_admin and not user.system_generated and not user.is_owner
             and not any(p.get("user") == user.id for p in rt.kids.profiles.values()))
 
 
@@ -363,7 +362,32 @@ def release_notice(system):
     return notice
 
 
-def snapshot(rt, connection, member):
+def device_saver(rt, account, member, family, device, settings):
+    """Return one assigned design, never the owner's snapshot or private widgets."""
+    if not isinstance(device, str) or len(device) != 32:
+        return None
+    saved = family.get("device_savers", {}).get(device)
+    if not saved:
+        return None
+    choice = dict(saved)
+    target = choice["profile"]
+    if target and target != "self" and target not in family.get("members", {}):
+        choice["profile"] = ""
+    elif target and target != member and 17 in settings["modules"]:
+        design = rt.effective_settings(household.identity(account, target, rt.families))
+        choice["design"] = {key: design[key] for key in ("wall_display", "wall_layout", "theme")}
+    return choice
+
+
+def checkout_profile(rt, account, member):
+    """Only profiles within the configured household may start an installation purchase."""
+    root = getattr(rt, "house_profile", None) or getattr(rt, "primary_account", None) or ""
+    family = rt.families.get(account, {})
+    return bool(root.partition("/")[0] == account and family.get("pin")
+                and (member == "self" or member in family.get("members", {})))
+
+
+def snapshot(rt, connection, member, *, saver_device=None):
     account = account_for(rt, connection, member)
     linked = not connection.user.is_admin
     family = rt.families.get(account, {})
@@ -380,6 +404,8 @@ def snapshot(rt, connection, member):
         if result["household"]["competition"] and rt.active(25):
             result["household"]["quiz_board"] = rt.quiz_board(account)
     info = result["household"]
+    if not linked and saver_device:
+        info["device_saver"] = device_saver(rt, account, member, family, saver_device, result["settings"])
     if 29 in result["settings"]["modules"] and result.get("license",{}).get("plan") == "family":
         from homeassistant.util import dt as dt_util
         from .journey import shared
@@ -412,7 +438,10 @@ def snapshot(rt, connection, member):
     if admin:
         from .const import LOCAL_ADHAN
         result["local_adhan"] = LOCAL_ADHAN
+        if getattr(rt, "hardware", None):
+            result["hardware_monitor"] = rt.hardware.view()
         info["family_managers"] = list(family.get("family_managers", {}))
+        info["mosque_profiles"] = list(family.get("mosque_profiles", {}))
         if getattr(rt, "license_sync", None) and rt.license_sync.available:
             sync = rt.license_sync.view()
             if connection.user.is_owner and member == "self":
@@ -424,8 +453,6 @@ def snapshot(rt, connection, member):
             from homeassistant.util import dt as dt_util
             from .goals import alarm_overview
             info["alarm_overview"] = alarm_overview(rt,account,dt_util.now(),result["catalog"])
-        if result.get("license", {}).get("installation_plan") == "plus":
-            info["plus_member"] = household.selected_member(account, rt.premium_user()) or "self"
         info.update(pin_states={key: ("ready" if key in family.get("private_pins", {}) else
                                      "pending" if key in family.get("start_pins", {}) else "missing")
                                 for key in info["members"] if key != "self"},
@@ -445,10 +472,10 @@ def snapshot(rt, connection, member):
     else:
         result["release_notice"] = release_notice(result.get("system", {}))
         result.update(log=[], system={}, tv_results={}, adhan_entities=[], adhan_catalog=[])
-        result["catalog"] = {**result["catalog"], "tvs": [], "scenes": [], "calendars": []}
+        result["catalog"] = {**result["catalog"], "tvs": [], "calendars": []}
         settings = result["settings"] = dict(result["settings"])
         settings.update(adhan_favorites=[], fajr_favorites=[], adhan_url="", fajr_url="",
-                        tvs=[], tv="", scene="", prayer_scenes={}, kahf_speakers=[], kahf_speaker="")
+                        tvs=[], tv="", kahf_speakers=[], kahf_speaker="")
         if linked:
             info["linked"] = True
             info["can_unlock"] = member in family.get("family_managers", {})
@@ -474,14 +501,20 @@ def snapshot(rt, connection, member):
             speakers = result["catalog"].get("speakers", [])
             visible = set(visible_targets(settings, [s["id"] for s in speakers]))
             result["catalog"] = {"speakers": [s for s in speakers if s["id"] in visible],
-                                 "tvs": [], "scenes": [], "sensors": [], "calendars": [], "tts": []}
+                                 "tvs": [], "sensors": [], "calendars": [], "tts": []}
             # The dashboard needs the type of prayer source for iqama, not its HA identifier.
             source = settings.get("calendar") or ""
             settings.update(calendar=("ipt:shared" if source.startswith("ipt:") else "shared") if source else "",
                             hijri_month="", hijri_day="", hijri_year="", tv_menu=[],
                             speakers=[], multiroom={}, tts="", speaker_menu=sorted(visible),
                             speaker_aliases={k:v for k,v in settings.get("speaker_aliases",{}).items() if k in visible})
-            result.update(error="", scene_result=None)
+            result.update(error="")
+    if checkout_profile(rt, account, member) and getattr(rt, "license_sync", None) and rt.license_sync.available:
+        license_view = result["license"]
+        license_view["billing_profile"] = member
+        # Never pass another profile's checkout, installation ID or legacy challenge to a linked login.
+        if not rt.license_sync.link or rt.license_sync.link.get("provider") == "mollie" or not admin:
+            license_view["automatic"] = rt.license_sync.checkout_view(user, license_view.get("billing_owner") is True)
     return result
 
 
@@ -796,7 +829,7 @@ async def manage(rt, connection, value):
         delegate = family_grant(rt, connection)
         if not isinstance(value, dict) or set(value) not in (
                 {"member", "family_manager"}, {"member", "family_manager", "pin"},
-                {"member", "speaker"}, {"member", "admin"}, {"member", "modules"}, {"member", "plus"},
+                {"member", "speaker"}, {"member", "admin"}, {"member", "modules"},
                 {"member", "ha_user"}, {"member", "admin", "pin"}, {"member", "start_pin"}):
             raise ValueError(LOCKED)
         account, target = delegate or connection.user.id, value["member"]
@@ -860,10 +893,6 @@ async def manage(rt, connection, value):
                     # Explicit revocation survives all later refreshes and restarts.
                     family["ha_excluded"] = sorted({*family.get("ha_excluded", []), previous_uid})
                     family.get("ha_names", {}).pop(target, None)
-        elif "plus" in value:
-            if value["plus"] is not True or rt.license_info()["plan"] != "plus":
-                raise ValueError(LOCKED)
-            family["plus_member"] = target
         elif "modules" in value:
             modules = value["modules"]
             if (target == "self" or not isinstance(modules, list) or len(modules) > len(SWITCHABLE)
@@ -969,7 +998,12 @@ def check(rt, connection, member, action, value):
         raise ValueError("Stel eerst een beheercode in")
     admin = allowed(rt, connection)
     target = assignment(rt, user)
-    if action == "billing" and (not admin or member != "self" or not connection.user.is_owner):
+    if action == "billing":
+        op = value.get("op") if isinstance(value, dict) else None
+        if op in ("prepare", "pilot") and checkout_profile(rt, account, member):
+            return
+        if op == "cancel" and admin and member == "self" and connection.user.is_owner:
+            return
         raise ValueError(LOCKED)
     if action == "configure" and isinstance(value, dict):
         if not admin:

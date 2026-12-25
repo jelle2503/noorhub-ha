@@ -1,15 +1,17 @@
-"""Owner-initiated Mollie checkout and background renewal, with legacy store pairing."""
+"""Household Mollie checkout and background renewal, with legacy store pairing."""
 import asyncio
 import hashlib
 import re
 import secrets
 import time
+from datetime import date
 from urllib.parse import urlsplit
 
 from .licensing import ISSUER, entitlement, verify_token
 
 SERVICE = "https://api.noorhubhome.com/license/sync"
 PRICES = {"plus": {"month": 499, "year": 4990}, "family": {"month": 899, "year": 8990}}
+PILOT_CONSENT = "trial-v1:plus:month:1:499:pilot-2d"
 STATES = {"idle", "pending", "waiting", "active", "inactive", "expired", "conflict"}
 
 
@@ -67,11 +69,32 @@ class LicenseSync:
         info = {"state": link["state"], "offline": self.offline}
         if link.get("provider") == "mollie":
             return {**info, **{k: link[k] for k in ("provider", "tier", "term", "renewing", "cancelled", "review", "closed",
-                                                      "trial", "trialEnd", "trialUsed", "paymentFailed", "half", "lifetime") if k in link}}
+                                                      "trial", "trialEnd", "trialUsed", "paymentFailed", "half", "lifetime", "pilot2d") if k in link}}
         if link["state"] == "pending" and time.time() <= link["created"] + 1800:
             message = f"noorhub-v1|{link['created']}|{self.rt.installation_id}|{link['secret']}"
             info["challenge"] = str(link["created"]) + "-" + hashlib.sha256(message.encode()).hexdigest()
         return info
+
+    def checkout_view(self, buyer, owner=False):
+        """Only the initiating profile may resume a new payment."""
+        link = self.link
+        if not link or link.get("provider") != "mollie":
+            # The legacy account challenge belongs to the administrator.
+            return {"state": "busy"} if link else {"state": "off"}
+        if link["state"] == "active":
+            # The subscription belongs to the installation. Share only plan status.
+            if owner:
+                return self.view()
+            return {k:v for k,v in self.view().items() if k in (
+                "provider", "state", "tier", "term", "renewing", "cancelled", "lifetime",
+                "offline", "review", "trialEnd", "pilot2d")}
+        if link.get("buyer") == buyer or owner and not link.get("buyer"):
+            return self.view()
+        if not link.get("review") and (link.get("closed") or link["state"] == "idle"):
+            return {"state": "off", "trialUsed": bool(link.get("trialUsed"))}
+        if owner and link["state"] != "waiting":
+            return self.view()
+        return {"state": "busy", "provider": "mollie"}
 
     async def configure(self, enabled):
         async with self.rt.lock:
@@ -90,7 +113,19 @@ class LicenseSync:
             self.offline = False
             self.due = 0
 
-    async def billing(self, value):
+    async def pilot_offer(self):
+        """Check an invitation without modifying the saved licence."""
+        link = self.link
+        if (not self.available or self.busy or self.rt.closed or entitlement(self.rt.license_claims)["status"] == "active"
+                or link and (not link.get("closed") or link.get("trialUsed") or link.get("review"))):
+            return None
+        result = await fetch_period(self.rt.hass, link or {"provider": "mollie", "secret": secrets.token_hex(32)},
+                                    self.rt.installation_id, "pilot")
+        if result and result["state"] == "idle" and result.get("pilotDate") and self.link is link:
+            return date.fromisoformat(str(result["pilotDate"])).isoformat()
+        return None
+
+    async def billing(self, value, *, buyer=None, owner=False):
         """Persist the private credential before creating a checkout. Only return the URL on demand."""
         rt = self.rt
         if not isinstance(value, dict) or self.busy or not self.available or rt.closed:
@@ -105,8 +140,15 @@ class LicenseSync:
             if not lifetime and (tier not in ("plus", "family") or term not in ("month", "year")):
                 raise ValueError("Onbekend abonnement")
             trial = str(value.get("consent", "")).startswith("trial-v1:")
+            pilot = value.get("consent") == PILOT_CONSENT
             half = term == "year" and str(value.get("consent", "")).startswith("half-v1:")
-            if lifetime:
+            if pilot:
+                if (tier, term, PRICES.get(tier, {}).get(term)) != ("plus", "month", 499):
+                    raise ValueError("Ongeldige pilot")
+                consent = PILOT_CONSENT
+            elif "pilotDate" in value:
+                raise ValueError("Controleer de proefperiode")
+            elif lifetime:
                 consent = "early-life-v1:family"
             elif half:
                 cents = PRICES[tier][term]
@@ -116,6 +158,8 @@ class LicenseSync:
             if value.get("consent") != consent:
                 raise ValueError("Bevestig eerst de prijs en verlenging")
             details = dict(tier=tier, term=term, consent=consent)
+            if pilot:
+                details["pilotDate"] = date.fromisoformat(str(value.get("pilotDate"))).isoformat()
             voucher = value.get("voucher")
             if voucher is not None:
                 if not (half or lifetime) or not isinstance(voucher,str) or not re.fullmatch(r"NH-[A-Z0-9-]{18,42}", voucher):
@@ -138,9 +182,15 @@ class LicenseSync:
                 old = self.link
                 if rt.closed or (old and old.get("provider") != "mollie") or (not old and action == "cancel"):
                     raise ValueError("Controleer je bestaande abonnement")
+                if action == "cancel" and buyer and not owner:
+                    raise ValueError("Alleen de eigenaar kan opzeggen")
                 if action == "cancel" and old.get("lifetime"):
                     raise ValueError("Er is geen incasso")
                 if action == "prepare":
+                    if old and (old.get("review") or not old.get("closed") and old["state"] != "idle" and (
+                            old["state"] != "waiting" or old.get("cancelled")
+                            or old.get("buyer") != buyer and not (owner and not old.get("buyer")))):
+                        raise ValueError("Controleer je bestaande abonnement")
                     if trial and (old or {}).get("trialUsed"):
                         raise ValueError("Proefmaand al gebruikt")
                     if trial and not contact and not (old and old.get("trial") and old.get("state") == "waiting"):
@@ -148,11 +198,16 @@ class LicenseSync:
                     if entitlement(rt.license_claims)["status"] == "active":
                         raise ValueError("Er is al een actief abonnement")
                     if old and not old.get("closed") and old["state"] != "idle" and (
-                            old["tier"] != tier or old["term"] != term or bool(old.get("trial")) != trial or bool(old.get("half")) != half):
+                            old["tier"] != tier or old["term"] != term or bool(old.get("trial")) != trial
+                            or bool(old.get("pilot2d")) != pilot or bool(old.get("half")) != half):
                         raise ValueError("Rond de bestaande betaling af")
                     self.link = dict(secret=old["secret"] if old else secrets.token_hex(32),
                                      created=int(time.time()), state="waiting", provider="mollie",
-                                     tier=tier, term=term, trial=trial, half=half, lifetime=lifetime, trialUsed=bool((old or {}).get("trialUsed")))
+                                     tier=tier, term=term, trial=trial, pilot2d=pilot, half=half, lifetime=lifetime,
+                                     trialUsed=bool((old or {}).get("trialUsed")))
+                    # The profile ID is local only. Do not send it to the billing service.
+                    if buyer:
+                        self.link["buyer"] = buyer
                     try:
                         await rt.save()
                     except Exception:
@@ -253,6 +308,7 @@ class LicenseSync:
                     raise
                 return
             if state in ("active", "waiting") and (
+                bool(result.get("pilot2d")) != bool(link.get("pilot2d")) or
                 bool(result.get("half")) != bool(link.get("half")) or
                 bool(result.get("lifetime")) != bool(link.get("lifetime")) or
                 (link.get("lifetime") and (state != "active" or result.get("renewing") or result.get("url")))
@@ -263,7 +319,6 @@ class LicenseSync:
             new["trialUsed"] = link.get("trialUsed") is True or result.get("trialUsed") is True
             new.pop("trialEnd", None)
             if result.get("trial") and result.get("trialEnd"):
-                from datetime import date
                 new["trialEnd"] = date.fromisoformat(str(result["trialEnd"])).isoformat()
             for key in ("renewing", "cancelled", "review", "closed", "trial", "paymentFailed"):
                 new[key] = result.get(key) is True
@@ -275,6 +330,8 @@ class LicenseSync:
                 raise ValueError("Verkeerde betaalreferentie")
             if entitlement(claims)["status"] != "active":
                 raise ValueError("Licentie is verlopen")
+            # Only an open checkout needs a local profile reference.
+            new.pop("buyer", None)
             current = rt.license_claims or {}
             if any(current.get(k) != claims.get(k) for k in ("exp", "plan", "order_id")):
                 await rt.apply_license_locked(token, new)
