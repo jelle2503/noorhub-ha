@@ -53,13 +53,13 @@ def guard(rt, targets, *, user=None, replace=None, volume=False):
                 if not current and (request.ended or time.monotonic() - request.started > 30):
                     continue
             if (entity in targets and user is not None and owner == user and
-                    (route == replace or volume and route in ROUTES)):
+                    (route == replace or replace == "masjid" and route == "radio" or volume and route in ROUTES)):
                 own.update(covered)
                 continue
             raise ValueError(BUSY)
     if any(coverage(rt, t, catalog) & members for t in rt.friday.session or {}):
         raise ValueError(BUSY)
-    if any((s := rt.hass.states.get(t)) and s.state in ACTIVE for t in members - own):
+    if replace != "masjid" and any((s := rt.hass.states.get(t)) and s.state in ACTIVE for t in members - own):
         raise ValueError(BUSY)
 
 

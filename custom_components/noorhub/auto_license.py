@@ -11,6 +11,7 @@ from .licensing import ISSUER, entitlement, verify_token
 
 SERVICE = "https://api.noorhubhome.com/license/sync"
 PRICES = {"plus": {"month": 499, "year": 4990}, "family": {"month": 899, "year": 8990}}
+VERIFICATION = {"methods": 1, "bancontact": 2, "eps": 100}
 PILOT_CONSENT = "trial-v1:plus:month:1:499:pilot-2d"
 STATES = {"idle", "pending", "waiting", "active", "inactive", "expired", "conflict"}
 
@@ -69,7 +70,7 @@ class LicenseSync:
         info = {"state": link["state"], "offline": self.offline}
         if link.get("provider") == "mollie":
             return {**info, **{k: link[k] for k in ("provider", "tier", "term", "renewing", "cancelled", "review", "closed",
-                                                      "trial", "trialEnd", "trialUsed", "paymentFailed", "half", "lifetime", "pilot2d") if k in link}}
+                                                      "trial", "trialEnd", "trialUsed", "verification", "paymentFailed", "half", "lifetime", "pilot2d") if k in link}}
         if link["state"] == "pending" and time.time() <= link["created"] + 1800:
             message = f"noorhub-v1|{link['created']}|{self.rt.installation_id}|{link['secret']}"
             info["challenge"] = str(link["created"]) + "-" + hashlib.sha256(message.encode()).hexdigest()
@@ -113,6 +114,29 @@ class LicenseSync:
             self.offline = False
             self.due = 0
 
+    async def payment_options(self, tier, term):
+        """Read the public offer without a buyer, email, installation ID or payment."""
+        from aiohttp import ClientError
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+        if (not self.available or self.rt.closed or tier not in ("plus", "family")
+                or term not in ("month", "year")):
+            raise ValueError("Onbekend abonnement")
+        url = SERVICE.rsplit("/license/", 1)[0] + "/billing/methods"
+        try:
+            async with asyncio.timeout(12):
+                async with async_get_clientsession(self.rt.hass).get(
+                    url, params={"tier": tier, "term": term}, allow_redirects=False
+                ) as response:
+                    if response.status == 200:
+                        offers = await response.json()
+                        if (isinstance(offers, dict) and offers.get("tier") == tier and offers.get("term") == term
+                                and isinstance(offers.get("regular"), list) and isinstance(offers.get("trial"), list)):
+                            return {"regular": offers["regular"], "trial": offers["trial"]}
+        except (TimeoutError, ClientError, ValueError):
+            pass
+        raise ValueError("Betaalmethoden niet beschikbaar")
+
     async def pilot_offer(self):
         """Check an invitation without modifying the saved licence."""
         link = self.link
@@ -134,6 +158,7 @@ class LicenseSync:
         if action not in ("prepare", "cancel"):
             raise ValueError("Onbekende betaalactie")
         details = {}
+        verification = None
         if action == "prepare":
             tier, term = value.get("tier"), value.get("term")
             lifetime = tier == "family" and term == "life"
@@ -148,6 +173,9 @@ class LicenseSync:
                 consent = PILOT_CONSENT
             elif "pilotDate" in value:
                 raise ValueError("Controleer de proefperiode")
+            elif trial and not lifetime and value.get("consent").rsplit(":", 1)[-1] in VERIFICATION:
+                verification = value["consent"].rsplit(":", 1)[-1]
+                consent = f"trial-v1:{tier}:{term}:{VERIFICATION[verification]}:{PRICES[tier][term]}:{verification}"
             elif lifetime:
                 consent = "early-life-v1:family"
             elif half:
@@ -158,6 +186,13 @@ class LicenseSync:
             if value.get("consent") != consent:
                 raise ValueError("Bevestig eerst de prijs en verlenging")
             details = dict(tier=tier, term=term, consent=consent)
+            if verification and VERIFICATION[verification] > 1:
+                required = f"{verification}:{VERIFICATION[verification]}"
+                if value.get("acceptedVerification") != required:
+                    raise ValueError("Bevestig het verificatiebedrag")
+                details["acceptedVerification"] = required
+            elif "acceptedVerification" in value:
+                raise ValueError("Controleer het verificatiebedrag")
             if pilot:
                 details["pilotDate"] = date.fromisoformat(str(value.get("pilotDate"))).isoformat()
             voucher = value.get("voucher")
@@ -192,13 +227,14 @@ class LicenseSync:
                             or old.get("buyer") != buyer and not (owner and not old.get("buyer")))):
                         raise ValueError("Controleer je bestaande abonnement")
                     if trial and (old or {}).get("trialUsed"):
-                        raise ValueError("Proefmaand al gebruikt")
+                        raise ValueError("Proefperiode al gebruikt")
                     if trial and not contact and not (old and old.get("trial") and old.get("state") == "waiting"):
                         raise ValueError("Controleer het e-mailadres")
                     if entitlement(rt.license_claims)["status"] == "active":
                         raise ValueError("Er is al een actief abonnement")
                     if old and not old.get("closed") and old["state"] != "idle" and (
                             old["tier"] != tier or old["term"] != term or bool(old.get("trial")) != trial
+                            or old.get("verification") != verification
                             or bool(old.get("pilot2d")) != pilot or bool(old.get("half")) != half):
                         raise ValueError("Rond de bestaande betaling af")
                     self.link = dict(secret=old["secret"] if old else secrets.token_hex(32),
@@ -206,6 +242,8 @@ class LicenseSync:
                                      tier=tier, term=term, trial=trial, pilot2d=pilot, half=half, lifetime=lifetime,
                                      trialUsed=bool((old or {}).get("trialUsed")))
                     # The profile ID is local only. Do not send it to the billing service.
+                    if verification:
+                        self.link["verification"] = verification
                     if buyer:
                         self.link["buyer"] = buyer
                     try:
@@ -236,7 +274,10 @@ class LicenseSync:
                         or lifetime or bool(result.get("half")) != half or bool(result.get("trial")) != trial):
                     raise ValueError("Geen geldige betaallink")
                 parsed = urlsplit(url)
-                if parsed.scheme != "https" or parsed.netloc not in ("www.mollie.com", "checkout.mollie.com", "mollie.com"):
+                if (not url.startswith("https://") or not parsed.path.startswith("/")
+                        or re.search(r"[\s\\]", url)
+                        or parsed.netloc not in ("www.mollie.com", "checkout.mollie.com", "mollie.com",
+                                                 "pay.ideal.nl", "pay.wero.ideal.nl")):
                     raise ValueError("Geen geldige betaallink")
             return url
         finally:
@@ -307,6 +348,9 @@ class LicenseSync:
                     self.link = link
                     raise
                 return
+            if state == "waiting" and (result.get("verification") != link.get("verification")
+                                       or link.get("verification") and not result.get("trial")):
+                raise ValueError("Controleer de verificatiebetaling")
             if state in ("active", "waiting") and (
                 bool(result.get("pilot2d")) != bool(link.get("pilot2d")) or
                 bool(result.get("half")) != bool(link.get("half")) or

@@ -1,0 +1,22 @@
+{
+  "name": "NoorHub",
+  "short_name": "NoorHub",
+  "id": "./app.html",
+  "scope": "./",
+  "start_url": "./app.html",
+  "display": "standalone",
+  "theme_color": "#064f46",
+  "background_color": "#f9f4e9",
+  "icons": [
+    {
+      "src": "./noorhub-mark.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

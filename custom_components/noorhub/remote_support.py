@@ -139,10 +139,10 @@ class RemoteSupport:
         for entity in self.rt.settings.get("speakers", []):
             state = self.rt.hass.states.get(entity)
             availability.append(bool(state and state.state not in ("unknown","unavailable")))
-        test = "geslaagd" if self.rt.remote.tested else "niet bevestigd"
+        connected = "verbonden" if self.rt.connect.online else "lokaal"
         prayer = "actueel" if self.rt.fresh() else "controle nodig"
         return (f"NoorHub {VERSION} · Home Assistant {ha_version}\n"
-                f"Tailscale · {self.rt.remote.state} · verbindingstest {test}\n"
+                f"NoorHub Connect · {connected}\n"
                 f"Gebedstijden · {prayer} · speakers beschikbaar {sum(availability)}/{len(availability)}")
 
     async def sync(self, connection, msg, permitted):
@@ -151,16 +151,6 @@ class RemoteSupport:
             raise PermissionError
         key, mode, revision = self.key, self.mode, self.revision
         async with self.sync_lock:
-            if not permitted() or not self.valid(connection) or key != self.key or revision != self.revision:
-                return None
-            if monotonic() - self.last_check > 10:
-                self.last_check = monotonic()
-                if not self.rt.remote.lock.locked():
-                    try:
-                        async with asyncio.timeout(2):
-                            await self.rt.remote.inspect()
-                    except Exception:
-                        self.rt.remote.state = "unknown"
             if not permitted() or not self.valid(connection) or key != self.key or revision != self.revision:
                 return None
             self.heartbeat()
@@ -226,10 +216,8 @@ async def dispatch(rt, connection, msg, access):
             rt.remote_support.stop("stopped")
         raise PermissionError
     support = rt.remote_support
-    if action == "family_ticket":
-        return await rt.family_access.ticket(connection, access, permitted)
     if not action.startswith("support_"):
-        view = await rt.remote.inspect(action, connection, permitted)
+        view = await rt.connect.manage(msg, connection, permitted)
         if not permitted():
             raise PermissionError
         return view

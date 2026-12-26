@@ -964,7 +964,7 @@ class FamilyQuiz extends HTMLElement{
   };
   if(board&&refreshBoard){
    this.main.addEventListener('toggle',e=>{if(e.target.matches('.family-rank[open]'))this.syncBoard();},true);
-   this.boardTimer=setInterval(()=>this.syncBoard(),30000);
+   this.boardTimer=setInterval(()=>{if(!this.getRootNode()?.host?._hass?.noorhubRemote)this.syncBoard();},30000);
   }
   this.main.onsubmit=e=>{
    e.preventDefault();

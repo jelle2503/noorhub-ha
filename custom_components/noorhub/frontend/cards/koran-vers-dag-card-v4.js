@@ -174,6 +174,30 @@ class KoranVersDagCard extends HTMLElement {
   }
 
   static dailyIndex(day){return ((day*365%collection.length)+collection.length)%collection.length;}
+  // A lesson must cite the exact verse in the requested edition.
+  static async studyVerses(chapter,start,end,language){
+    const first=collection.findIndex(row=>row[0]===chapter&&row[1]===start);
+    const local=language==='nl'||language==='ar';
+    const pack=local?null:await this.translationEdition(language);
+    const result=[];
+    for(let n=start;n<=end;n++){
+      const row=collection[first+n-start];
+      if(!row||row[0]!==chapter||row[1]!==n)throw Error('Verse unavailable');
+      if(local){
+        const reading=await this.journeyReading(first+n-start,language,false);
+        result.push({text:language==='ar'?reading.arabic:reading.text,credit:language==='nl'?reading.credit.replace('QuranEnc','QuranEnc.com'):'QuranEnc.com · '+version,
+          url:language==='nl'?'https://quranenc.com/en/browse/dutch_center/'+chapter+'#'+n:'https://quran.com/ar/'+chapter+'/'+n,
+          notes:language==='nl'?row[4]:''});
+      }else{
+        const translated=pack.rows[chapter]?.[n-1],edition=pack.edition;
+        if(translated?.chapter!==chapter||translated.verse!==n||edition.language!==language)throw Error('Edition unavailable');
+        result.push({text:translated.text,notes:translated.footnotes,credit:'QuranEnc.com · '+edition.title+' · '+edition.version,
+          url:'https://quranenc.com/en/browse/'+encodeURIComponent(edition.key)+'/'+chapter+'#'+n});
+      }
+    }
+    if(!result.length||result.some(row=>!row.text?.trim()))throw Error('Text unavailable');
+    return result;
+  }
   static async wallReading(day,language,phonetic){
     return this.journeyReading(this.dailyIndex(day),language,phonetic);
   }

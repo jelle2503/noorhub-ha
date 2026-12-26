@@ -47,6 +47,8 @@ _LOGGER = logging.getLogger(__name__)
 class Runtime:
     def __init__(self,hass,entry):
         from .radio import RadioGuide
+        from .masjid import MasjidConnect
+        self.masjid = MasjidConnect(self)
         self.radio = RadioGuide()
         self.listening_clients = {}
         self.local_listening = {}
@@ -127,6 +129,7 @@ class Runtime:
         self.ummalqura=await self.hass.async_add_executor_job(load_table)
         self.editions = await self.hass.async_add_executor_job(learning_passages.load_editions, Path(__file__).parent)
         self.reading_rows = learning_passages.index_passages(self.editions)
+        self.masjid_profiles = data.get("masjid", {})
         self.guide_positions = data.get("guide_positions", {})
         # Both readers localize this shared index by lesson and passage ID.
         def read_sierah():
@@ -305,6 +308,7 @@ class Runtime:
         self.started=dt_util.now()
         await self.screen_time.start()
         self.running=True
+        self.cancel.append(async_track_time_interval(self.hass,self.masjid.tick,timedelta(seconds=15)))
         # A browser's HA websocket can survive a reload of just NoorHub.
         # Its existing subscription must recheck the new runtime once ready.
         if self.ha_directory is not None:
@@ -364,9 +368,16 @@ class Runtime:
             if getattr(self,"screen_time",None):
                 await self.screen_time.rename(old,None if removed else replacement)
             remap_speaker(settings, families, old, None if removed else replacement)
-            if settings == self.settings and families == self.families:
+            current = getattr(self, "masjid_profiles", {})
+            changed = {uid: {**prefs, "speaker": "" if removed else replacement,
+                             "auto": False if removed else prefs["auto"]}
+                       for uid, prefs in current.items() if prefs["speaker"] == old}
+            if settings == self.settings and families == self.families and not changed:
                 return
-            await self.save(settings=settings, families=families)
+            updates = {"masjid_profiles": {**current, **changed}} if changed else {}
+            await self.save(settings=settings, families=families, **updates)
+            if changed:
+                self.masjid_profiles = updates["masjid_profiles"]
             previous_tvs=self.settings.get("tvs",[])
             self.settings, self.families = settings, families
             if previous_tvs!=settings.get("tvs",[]):
@@ -379,7 +390,7 @@ class Runtime:
         self.running=False
         if hasattr(self, "remote_support"):
             self.remote_support.stop("stopped")
-            self.remote.close()
+            self.connect.close()
         getattr(self, "listening_clients", {}).clear()
         getattr(self, "local_listening", {}).clear()
         getattr(self, "profile_activity", {}).clear()
@@ -512,7 +523,7 @@ class Runtime:
                 "legacy_available": owner and has_progress(self.personal, today)
                                     and not has_progress(progress, today)}
 
-    async def save(self, *, settings=None, families=None, wake_recordings=None, guide_positions=None, personal=None, sierah_bookmarks=None, sierah_marks=None, source_marks=None, sessions=None, profiles=None, news_seen=None):
+    async def save(self, *, masjid_profiles=None, settings=None, families=None, wake_recordings=None, guide_positions=None, personal=None, sierah_bookmarks=None, sierah_marks=None, source_marks=None, sessions=None, profiles=None, news_seen=None):
         saved_families=self.families if families is None else families
         effective=self.settings if settings is None else settings
         selected=getattr(self,"house_profile",None)
@@ -531,6 +542,7 @@ class Runtime:
             "usage_chosen":getattr(self,"usage_chosen",False),
             "wake_recordings":self.wake_recordings if wake_recordings is None else wake_recordings,
             "suhoor_voice":self.suhoor_voice,
+            "masjid":getattr(self,"masjid_profiles",{}) if masjid_profiles is None else masjid_profiles,
             "guide_positions":self.guide_positions if guide_positions is None else guide_positions,"kahf_session":self.friday.session,"sierah_marks":self.sierah_marks if sierah_marks is None else sierah_marks,"profile_schema":1,"profiles":self.profiles if profiles is None else profiles,"adhkar_sessions":self.sessions if sessions is None else sessions,"source_marks":self.source_marks if source_marks is None else source_marks,"sierah_bookmarks":self.sierah_bookmarks if sierah_bookmarks is None else sierah_bookmarks,"settings":self.settings if settings is None else settings,"ledger":self.ledger,"adhan_choices":self.adhan_choices,"personal":self.personal if personal is None else personal,"installation_id":self.installation_id,"license_token":self.license_token})
         if suspended is not saved_families:
             saved_families.update(suspended)
@@ -2043,7 +2055,7 @@ class Runtime:
             if action == "erase_profile":
                 if value is not True:
                     raise ValueError("Bevestiging nodig")
-                maps = {"guide_positions":self.guide_positions,"profiles": self.profiles,
+                maps = {"masjid_profiles":getattr(self,"masjid_profiles",{}),"guide_positions":self.guide_positions,"profiles": self.profiles,
                         "source_marks": self.source_marks, "sessions": self.sessions, "news_seen": self.news_seen,
                         "sierah_bookmarks": self.sierah_bookmarks, "sierah_marks": self.sierah_marks}
                 cleared = {name: {uid: row for uid, row in rows.items() if uid != user_id}

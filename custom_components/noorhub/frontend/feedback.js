@@ -496,7 +496,7 @@ export class Mailbox{
   this.host=host;
   this.send=send;
   this.translate=translate;
-  this.timer=setInterval(this.refreshMailbox,60000);
+  this.timer=setInterval(()=>{if(!this.host._hass?.noorhubRemote)this.refreshMailbox();},60000);
   document.addEventListener('visibilitychange',this.refreshMailbox);
  }
  stop(){

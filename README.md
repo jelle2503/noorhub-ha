@@ -32,9 +32,9 @@ Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer N
 
 | Plan | Total | Personal features | Monthly | Annual |
 | --- | ---: | --- | ---: | ---: |
-| Basic | 15 | Everyday features | Free | Free |
-| Plus | 23 | All profiles in the household | €4.99 | €49.90 |
-| Family | 27 | All profiles in the household | €8.99 | €89.90 |
+| Basic | 16 | Everyday features | Free | Free |
+| Plus | 24 | All profiles in the household | €4.99 | €49.90 |
+| Family | 28 | All profiles in the household | €8.99 | €89.90 |
 
 Both **Tahajjud Planner** and **Sunnah Fasting Planner** require Plus or Family, including their classic layouts and alarms. Basic can preview the layouts. The standard adhan and speaker groups stay free. Automatic Al-Kahf playback and separate volume levels per speaker are included from Plus.
 
@@ -42,7 +42,7 @@ Existing installations retain their earlier free access to Kennispaden, Gezinsco
 
 | Plan | Modules added | Appearance |
 | --- | --- | --- |
-| **Basic** | Prayer Journey, Live Quran Radio, Quran Studio, Dagelijkse Hadith, Islamitische kalender, Tasbih & Dhikr, Adhkar¹, Dua Library, Jumu'ah Experience, Zakat Center, Wall Display, Ayah of the Day, Hadith-bibliotheek, Sadaqah, 99 Namen van Allah | Six standard themes with light, dark or automatic mode, classic headers and card layouts |
+| **Basic** | Prayer Journey, Live Quran Radio, Quran Studio, Dagelijkse Hadith, Islamitische kalender, Tasbih & Dhikr, Adhkar¹, Dua Library, Jumu'ah Experience, Zakat Center, Wall Display, Ayah of the Day, Hadith-bibliotheek, Sadaqah, 99 Namen van Allah, Masjid Connect | Six standard themes with light, dark or automatic mode, classic headers and card layouts |
 | **Plus** | All of Basic plus Ramadan Command Center, Quran Journey, Sierah, Hifz Academy, Tahajjud Planner, Sunnah Fasting Planner, Koranwekker, Kennispaden | Custom colours, four Signature themes, five additional header styles and optional layouts for the calendar, Prayer Journey, Tahajjud Planner, Sunnah Fasting Planner, Jumu’ah Experience, Daily Hadith, the Hadith Library and Live Quran Radio |
 | **Family** | All of Plus plus TV-schermtijd, Gezinsquiz², NoorHub Kids, Gezinscompetitie | Same as Plus |
 
@@ -50,7 +50,7 @@ Existing installations retain their earlier free access to Kennispaden, Gezinsco
 
 ² Family includes all 2500 Dutch quiz questions and their translations into eight other languages. NoorHub Kids offers 155 lessons. The new translations and lessons await independent review. Choose Gezinsquiz in Modules to play. Every five questions the family can recall an earlier answer and discuss an example together. The 20 conversation prompts carry no points.
 
-From any profile open **NoorHub → Subscription**. Choose Plus or Family, monthly or yearly. Check the price and automatic renewal, then pay via Mollie. Only the Home Assistant owner can cancel with management unlocked. Once payment is confirmed, NoorHub activates your licence automatically, including on renewal. No code is needed.
+From any profile open **NoorHub → Subscription**. Choose Plus or Family, monthly or yearly. Check the price and automatic renewal, then pay via Mollie. Only the Home Assistant owner can cancel with management unlocked. Once payment is confirmed, NoorHub activates your licence automatically, including on renewal. No code is needed. Try Plus or Family for 30 days after successful verification. With iDEAL this costs €0.01. Check the amount, first debit date and renewal. If checkout does not open in the app, copy the link into your browser.
 
 [Compare all plans](https://noorhubhome.com/en/#licenties)
 
@@ -67,9 +67,9 @@ Eén licentie geldt voor één NoorHub-installatie. De aantallen geven aan tot h
 
 | Pakket | Modules | Voor wie | Per maand | Per jaar |
 | --- | ---: | --- | ---: | ---: |
-| Basic | 15 | Dagelijks gebruik | Gratis | Gratis |
-| Plus | 23 | Alle profielen in het huishouden | € 4,99 | € 49,90 |
-| Family | 27 | Alle profielen in het huishouden | € 8,99 | € 89,90 |
+| Basic | 16 | Dagelijks gebruik | Gratis | Gratis |
+| Plus | 24 | Alle profielen in het huishouden | € 4,99 | € 49,90 |
+| Family | 28 | Alle profielen in het huishouden | € 8,99 | € 89,90 |
 
 **Plus** voegt acht modules toe aan Basic. De volledige Tahajjud Planner en Sunnah Fasting Planner vallen hieronder, ook de klassieke weergaven en wekkers. Basic toont hiervan voorbeelden. De gewone adhan en speakergroepen blijven gratis. Automatisch Al-Kahf afspelen en een apart volume per speaker zijn beschikbaar vanaf Plus.
 
@@ -79,7 +79,7 @@ Met Family krijg je alle 2500 Nederlandse quizvragen en de vertalingen in acht a
 
 Basic biedt zes standaardthema’s met lichte, donkere of automatische weergave. Met Plus en Family stel je ook je eigen kleuren in en gebruik je de Signature-collectie.
 
-Open in elk profiel **NoorHub → Abonnement**. Kies Plus of Family per maand of per jaar. Controleer het bedrag en de automatische verlenging en betaal via Mollie. Alleen de eigenaar van Home Assistant kan in ontgrendeld beheer opzeggen. Na de betaalbevestiging activeert NoorHub je licentie automatisch, ook bij verlenging. Je hoeft geen code in te voeren.
+Open in elk profiel **NoorHub → Abonnement**. Kies Plus of Family per maand of per jaar. Controleer het bedrag en de automatische verlenging en betaal via Mollie. Alleen de eigenaar van Home Assistant kan in ontgrendeld beheer opzeggen. Na de betaalbevestiging activeert NoorHub je licentie automatisch, ook bij verlenging. Je hoeft geen code in te voeren. Na een geslaagde verificatie probeer je Plus of Family 30 dagen. Bij iDEAL betaal je hiervoor € 0,01. Controleer het bedrag, de eerste incassodatum en de verlenging. Opent de betaalpagina niet in de app? Kopieer de link en open die in je browser.
 
 [Vergelijk alle pakketten](https://noorhubhome.com/#licenties)
 
@@ -93,15 +93,15 @@ Heb je voor die bestelling een handmatige code nodig? Kopieer dan je **Installat
 <details>
 <summary>Deutsch · Basic / Plus / Family</summary>
 
-- **Basic** · 15 kostenlose Module für den Alltag
-- **Plus** · 23 Module für alle Profile · Basic und 8 weitere Module · € 4,99 pro Monat / € 49,90 pro Jahr
-- **Family** · 27 Module für alle Profile · Plus und 4 weitere Familienmodule · € 8,99 pro Monat / € 89,90 pro Jahr
+- **Basic** · 16 kostenlose Module für den Alltag
+- **Plus** · 24 Module für alle Profile · Basic und 8 weitere Module · € 4,99 pro Monat / € 49,90 pro Jahr
+- **Family** · 28 Module für alle Profile · Plus und 4 weitere Familienmodule · € 8,99 pro Monat / € 89,90 pro Jahr
 
 Basic enthält 245 Duas und 85 Adhkar in acht geführten Einheiten. Für die Aufnahmen brauchst du eine Internetverbindung. Ab Plus kannst du den Tahajjud Planner und den Sunnah Fasting Planner mit Weckern nutzen. Family bietet 2.500 Quizfragen in neun Sprachen.
 
 Basic enthält sechs Standardthemen mit hellem, dunklem oder automatischem Modus. Mit Plus und Family kannst du auch eigene Farben und die Signature-Kollektion nutzen.
 
-Öffne in einem beliebigen Profil **NoorHub → Abonnement**. Wähle Plus oder Family mit Monats- oder Jahreszahlung. Prüfe Preis und automatische Verlängerung und zahle über Mollie. Nur der Home Assistant-Inhaber kann bei entsperrter Verwaltung kündigen. Nach der Zahlungsbestätigung aktiviert NoorHub deine Lizenz automatisch, auch bei Verlängerungen. Du brauchst keinen Code.
+Öffne in einem beliebigen Profil **NoorHub → Abonnement**. Wähle Plus oder Family mit Monats- oder Jahreszahlung. Prüfe Preis und automatische Verlängerung und zahle über Mollie. Nur der Home Assistant-Inhaber kann bei entsperrter Verwaltung kündigen. Nach der Zahlungsbestätigung aktiviert NoorHub deine Lizenz automatisch, auch bei Verlängerungen. Du brauchst keinen Code. Teste Plus oder Family nach der Bestätigung 30 Tage lang. Per iDEAL kostet die Prüfung 0,01 €. Prüfe Betrag, ersten Einzug und Verlängerung. Öffnet sich die Zahlung nicht in der App, kopiere den Link in deinen Browser.
 
 [Alle Pakete vergleichen](https://noorhubhome.com/de/#licenties)
 
@@ -110,15 +110,15 @@ Basic enthält sechs Standardthemen mit hellem, dunklem oder automatischem Modus
 <details>
 <summary>Français · Basic / Plus / Family</summary>
 
-- **Basic** · 15 modules gratuits au quotidien
-- **Plus** · 23 modules pour tous les profils · Basic et 8 modules de plus · € 4,99 par mois / € 49,90 par an
-- **Family** · 27 modules pour tous les profils · Plus et 4 modules familiaux de plus · € 8,99 par mois / € 89,90 par an
+- **Basic** · 16 modules gratuits au quotidien
+- **Plus** · 24 modules pour tous les profils · Basic et 8 modules de plus · € 4,99 par mois / € 49,90 par an
+- **Family** · 28 modules pour tous les profils · Plus et 4 modules familiaux de plus · € 8,99 par mois / € 89,90 par an
 
 Basic inclut 245 invocations et 85 adhkar répartis en huit séances guidées. Une connexion Internet est nécessaire pour écouter les enregistrements. Dès Plus, vous avez accès au Tahajjud Planner et au Sunnah Fasting Planner avec leurs réveils. Family propose 2 500 questions en neuf langues.
 
 Basic propose six thèmes standard en mode clair, sombre ou automatique. Avec Plus et Family, vous pouvez aussi personnaliser les couleurs et utiliser la collection Signature.
 
-Dans chaque profil, ouvrez **NoorHub → Abonnement**. Choisissez Plus ou Family au mois ou à l’année. Vérifiez le prix et le renouvellement automatique, puis payez via Mollie. Seul le propriétaire de Home Assistant peut résilier après déverrouillage de la gestion. NoorHub active automatiquement votre licence après confirmation du paiement, y compris au renouvellement. Aucun code à saisir.
+Dans chaque profil, ouvrez **NoorHub → Abonnement**. Choisissez Plus ou Family au mois ou à l’année. Vérifiez le prix et le renouvellement automatique, puis payez via Mollie. Seul le propriétaire de Home Assistant peut résilier après déverrouillage de la gestion. NoorHub active automatiquement votre licence après confirmation du paiement, y compris au renouvellement. Aucun code à saisir. Après vérification, essayez Plus ou Family pendant 30 jours. Avec iDEAL, la vérification coûte 0,01 €. Vérifiez le montant, la date du premier prélèvement et le renouvellement. Si le paiement ne s’ouvre pas dans l’appli, copiez le lien dans votre navigateur.
 
 [Comparer les offres](https://noorhubhome.com/fr/#licenties)
 
@@ -127,15 +127,15 @@ Dans chaque profil, ouvrez **NoorHub → Abonnement**. Choisissez Plus ou Family
 <details>
 <summary>Español · Basic / Plus / Family</summary>
 
-- **Basic** · 15 módulos gratuitos para el día a día
-- **Plus** · 23 módulos para todos los perfiles · Basic y 8 módulos más · € 4,99 al mes / € 49,90 al año
-- **Family** · 27 módulos para todos los perfiles · Plus y 4 módulos familiares más · € 8,99 al mes / € 89,90 al año
+- **Basic** · 16 módulos gratuitos para el día a día
+- **Plus** · 24 módulos para todos los perfiles · Basic y 8 módulos más · € 4,99 al mes / € 49,90 al año
+- **Family** · 28 módulos para todos los perfiles · Plus y 4 módulos familiares más · € 8,99 al mes / € 89,90 al año
 
 Basic incluye 245 súplicas y 85 adhkar en ocho sesiones guiadas. Para escuchar las grabaciones necesitas conexión a internet. A partir de Plus puedes usar Tahajjud Planner y Sunnah Fasting Planner con sus alarmas. Family incluye 2500 preguntas en nueve idiomas.
 
 Basic incluye seis temas estándar con modo claro, oscuro o automático. Con Plus y Family también puedes personalizar los colores y usar la colección Signature.
 
-Abre **NoorHub → Suscripción** en cualquier perfil. Elige Plus o Family mensual o anual. Revisa el precio y la renovación automática y paga por Mollie. Solo el titular de Home Assistant puede cancelar con la gestión desbloqueada. NoorHub activa tu licencia automáticamente al confirmarse el pago, también en las renovaciones. No necesitas ningún código.
+Abre **NoorHub → Suscripción** en cualquier perfil. Elige Plus o Family mensual o anual. Revisa el precio y la renovación automática y paga por Mollie. Solo el titular de Home Assistant puede cancelar con la gestión desbloqueada. NoorHub activa tu licencia automáticamente al confirmarse el pago, también en las renovaciones. No necesitas ningún código. Prueba Plus o Family durante 30 días tras la verificación. Con iDEAL cuesta 0,01 €. Revisa el importe, la fecha del primer cargo y la renovación. Si el pago no se abre en la aplicación, copia el enlace en el navegador.
 
 [Comparar los planes](https://noorhubhome.com/es/#licenties)
 
@@ -144,15 +144,15 @@ Abre **NoorHub → Suscripción** en cualquier perfil. Elige Plus o Family mensu
 <details>
 <summary>Bahasa Indonesia · Basic / Plus / Family</summary>
 
-- **Basic** · 15 modul gratis untuk sehari-hari
-- **Plus** · 23 modul untuk semua profil · Basic dan 8 modul tambahan · € 4,99 per bulan / € 49,90 per tahun
-- **Family** · 27 modul untuk semua profil · Plus dan 4 modul keluarga tambahan · € 8,99 per bulan / € 89,90 per tahun
+- **Basic** · 16 modul gratis untuk sehari-hari
+- **Plus** · 24 modul untuk semua profil · Basic dan 8 modul tambahan · € 4,99 per bulan / € 49,90 per tahun
+- **Family** · 28 modul untuk semua profil · Plus dan 4 modul keluarga tambahan · € 8,99 per bulan / € 89,90 per tahun
 
 Basic mencakup 245 doa dan 85 zikir dalam delapan sesi terpandu. Rekaman audio memerlukan koneksi internet. Mulai dari Plus, Anda dapat menggunakan Tahajjud Planner dan Sunnah Fasting Planner beserta alarmnya. Family menyediakan 2.500 pertanyaan kuis dalam sembilan bahasa.
 
 Basic menyediakan enam tema standar dengan mode terang, gelap, atau otomatis. Dengan Plus dan Family, Anda juga bisa menyesuaikan warna dan menggunakan koleksi Signature.
 
-Buka **NoorHub → Langganan** dari profil mana pun. Pilih Plus atau Family bulanan atau tahunan. Periksa harga dan perpanjangan otomatis, lalu bayar melalui Mollie. Hanya pemilik Home Assistant yang dapat membatalkan setelah membuka kunci admin. NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, termasuk saat perpanjangan. Anda tidak perlu memasukkan kode.
+Buka **NoorHub → Langganan** dari profil mana pun. Pilih Plus atau Family bulanan atau tahunan. Periksa harga dan perpanjangan otomatis, lalu bayar melalui Mollie. Hanya pemilik Home Assistant yang dapat membatalkan setelah membuka kunci admin. NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, termasuk saat perpanjangan. Anda tidak perlu memasukkan kode. Coba Plus atau Family selama 30 hari setelah verifikasi. Verifikasi iDEAL dikenakan €0,01. Periksa jumlah, tanggal debit pertama dan perpanjangan. Jika pembayaran tidak terbuka di aplikasi, salin tautan ke peramban.
 
 [Bandingkan paket](https://noorhubhome.com/id/#licenties)
 
@@ -161,15 +161,15 @@ Buka **NoorHub → Langganan** dari profil mana pun. Pilih Plus atau Family bula
 <details>
 <summary>Türkçe · Basic / Plus / Family</summary>
 
-- **Basic** · Günlük kullanım için 15 ücretsiz modül
-- **Plus** · 23 modül, tüm profiller için · Basic ve 8 ek modül · € 4,99 aylık / € 49,90 yıllık
-- **Family** · 27 modül, tüm profiller için · Plus ve 4 ek aile modülü · € 8,99 aylık / € 89,90 yıllık
+- **Basic** · Günlük kullanım için 16 ücretsiz modül
+- **Plus** · 24 modül, tüm profiller için · Basic ve 8 ek modül · € 4,99 aylık / € 49,90 yıllık
+- **Family** · 28 modül, tüm profiller için · Plus ve 4 ek aile modülü · € 8,99 aylık / € 89,90 yıllık
 
 Basic, 245 dua ve sekiz rehberli oturumda 85 zikir içerir. Ses kayıtlarını dinlemek için internet bağlantısı gerekir. Plus ve Family ile Tahajjud Planner ve Sunnah Fasting Planner özelliklerini alarmlarıyla birlikte kullanabilirsiniz. Family ayrıca dokuz dilde 2.500 yarışma sorusu sunar.
 
 Basic, açık, koyu veya otomatik modda altı standart tema sunar. Plus ve Family ile kendi renklerinizi seçebilir ve Signature koleksiyonunu kullanabilirsiniz.
 
-Herhangi bir profilden **NoorHub → Abonelik** açın. Aylık veya yıllık Plus ya da Family seçin. Fiyatı ve otomatik yenilemeyi kontrol edip Mollie ile ödeyin. Yalnızca Home Assistant sahibi yönetim kilidini açıp iptal edebilir. Ödeme onaylanınca NoorHub lisansınızı otomatik olarak etkinleştirir. Yenilemede de kod girmenize gerek yoktur.
+Herhangi bir profilden **NoorHub → Abonelik** açın. Aylık veya yıllık Plus ya da Family seçin. Fiyatı ve otomatik yenilemeyi kontrol edip Mollie ile ödeyin. Yalnızca Home Assistant sahibi yönetim kilidini açıp iptal edebilir. Ödeme onaylanınca NoorHub lisansınızı otomatik olarak etkinleştirir. Yenilemede de kod girmenize gerek yoktur. Doğrulamadan sonra Plus veya Family’yi 30 gün deneyin. iDEAL ile doğrulama 0,01 € tutar. Tutarı, ilk tahsilat tarihini ve yenilemeyi kontrol edin. Ödeme uygulamada açılmazsa bağlantıyı tarayıcınıza kopyalayın.
 
 [Paketleri karşılaştırın](https://noorhubhome.com/tr/#licenties)
 
@@ -178,15 +178,15 @@ Herhangi bir profilden **NoorHub → Abonelik** açın. Aylık veya yıllık Plu
 <details dir="rtl">
 <summary>العربية · Basic / Plus / Family</summary>
 
-- **Basic** · 15 وحدة مجانية للاستخدام اليومي
-- **Plus** · 23 وحدة لكل الملفات · Basic و8 وحدات إضافية · € 4,99 شهريًا / € 49,90 سنوياً
-- **Family** · 27 وحدة لكل الملفات · Plus و4 وحدات أسرية إضافية · € 8,99 شهريًا / € 89,90 سنوياً
+- **Basic** · 16 وحدة مجانية للاستخدام اليومي
+- **Plus** · 24 وحدة لكل الملفات · Basic و8 وحدات إضافية · € 4,99 شهريًا / € 49,90 سنوياً
+- **Family** · 28 وحدة لكل الملفات · Plus و4 وحدات أسرية إضافية · € 8,99 شهريًا / € 89,90 سنوياً
 
 تشمل باقة Basic ‏245 دعاءً و85 ذكرًا في ثماني جلسات موجّهة. تحتاج إلى اتصال بالإنترنت للاستماع إلى التسجيلات. تتوفر أداتا Tahajjud Planner وSunnah Fasting Planner مع المنبّهات في باقتَي Plus وFamily. وتضم باقة Family مسابقة عائلية فيها 2500 سؤال بتسع لغات.
 
 تشمل خطة Basic ست سمات قياسية مع الوضع الفاتح أو الداكن أو التلقائي. يمكنك أيضًا تخصيص الألوان واستخدام مجموعة Signature مع Plus وFamily.
 
-افتح الاشتراك في NoorHub من أي ملف. اختر Plus أو Family شهريًا أو سنويًا. راجع السعر والتجديد التلقائي ثم ادفع عبر Mollie. يحق لمالك Home Assistant وحده الإلغاء بعد فتح قفل الإدارة. يُفعّل NoorHub ترخيصك تلقائيًا بعد تأكيد الدفع وعند التجديد. لا حاجة إلى إدخال رمز.
+افتح الاشتراك في NoorHub من أي ملف. اختر Plus أو Family شهريًا أو سنويًا. راجع السعر والتجديد التلقائي ثم ادفع عبر Mollie. يحق لمالك Home Assistant وحده الإلغاء بعد فتح قفل الإدارة. يُفعّل NoorHub ترخيصك تلقائيًا بعد تأكيد الدفع وعند التجديد. لا حاجة إلى إدخال رمز. جرّب Plus أو Family لمدة 30 يومًا بعد نجاح التحقق. تبلغ كلفة التحقق عبر iDEAL ‏0.01 €. راجع المبلغ وتاريخ أول خصم والتجديد. إن لم يفتح الدفع داخل التطبيق، انسخ الرابط إلى المتصفح.
 
 [مقارنة الباقات](https://noorhubhome.com/ar/#licenties)
 
@@ -195,15 +195,15 @@ Herhangi bir profilden **NoorHub → Abonelik** açın. Aylık veya yıllık Plu
 <details dir="rtl">
 <summary>اردو · Basic / Plus / Family</summary>
 
-- **Basic** · روزمرہ استعمال کے لیے 15 مفت ماڈیول
-- **Plus** · 23 ماڈیول، تمام پروفائلز کے لیے · Basic کے ساتھ 8 اضافی ماڈیول · € 4,99 فی مہینہ / € 49,90 سالانہ
-- **Family** · 27 ماڈیول، تمام پروفائلز کے لیے · Plus اور 4 اضافی خاندانی ماڈیول · € 8,99 فی مہینہ / € 89,90 سالانہ
+- **Basic** · روزمرہ استعمال کے لیے 16 مفت ماڈیول
+- **Plus** · 24 ماڈیول، تمام پروفائلز کے لیے · Basic کے ساتھ 8 اضافی ماڈیول · € 4,99 فی مہینہ / € 49,90 سالانہ
+- **Family** · 28 ماڈیول، تمام پروفائلز کے لیے · Plus اور 4 اضافی خاندانی ماڈیول · € 8,99 فی مہینہ / € 89,90 سالانہ
 
 Basic میں 245 دعائیں اور آٹھ رہنمائی والے سیشنز میں 85 اذکار شامل ہیں۔ ریکارڈنگ سننے کے لیے انٹرنیٹ درکار ہے۔ Plus اور Family میں Tahajjud Planner اور Sunnah Fasting Planner کے ساتھ الارم بھی دستیاب ہیں۔ Family میں نو زبانوں میں 2500 سوالات پر مشتمل خاندانی کوئز بھی شامل ہے۔
 
 Basic میں چھ معیاری تھیمز کے ساتھ روشن، گہرا یا خودکار موڈ شامل ہے۔ Plus اور Family میں آپ اپنے رنگ بھی منتخب کر سکتے ہیں اور Signature مجموعہ استعمال کر سکتے ہیں۔
 
-کسی بھی پروفائل سے NoorHub میں رکنیت کھولیں۔ ماہانہ یا سالانہ Plus یا Family چنیں۔ قیمت اور خودکار تجدید دیکھ کر Mollie کے ذریعے ادائیگی کریں۔ صرف Home Assistant کا مالک انتظامی لاک کھول کر منسوخ کر سکتا ہے۔ ادائیگی کی تصدیق پر NoorHub آپ کا لائسنس خود بخود فعال کرتا ہے۔ تجدید پر بھی کوڈ درج کرنے کی ضرورت نہیں۔
+کسی بھی پروفائل سے NoorHub میں رکنیت کھولیں۔ ماہانہ یا سالانہ Plus یا Family چنیں۔ قیمت اور خودکار تجدید دیکھ کر Mollie کے ذریعے ادائیگی کریں۔ صرف Home Assistant کا مالک انتظامی لاک کھول کر منسوخ کر سکتا ہے۔ ادائیگی کی تصدیق پر NoorHub آپ کا لائسنس خود بخود فعال کرتا ہے۔ تجدید پر بھی کوڈ درج کرنے کی ضرورت نہیں۔ کامیاب تصدیق کے بعد Plus یا Family کو 30 دن آزمائیں۔ iDEAL سے تصدیق کی فیس €0.01 ہے۔ رقم، پہلی کٹوتی کی تاریخ اور تجدید دیکھیں۔ اگر ایپ میں ادائیگی نہ کھلے تو لنک نقل کر کے براؤزر میں کھولیں۔
 
 [پیکیجز کا موازنہ کریں](https://noorhubhome.com/ur/#licenties)
 
@@ -235,10 +235,11 @@ Settings, the licence check and the bundled reading collections run in Home Assi
 | Tafsir | Expanding the commentary requests the chosen edition and verse. Source links open the corresponding provider. | `api.quran.com`, `quranenc.com`, `quran.com` |
 | NoorHub Live | Starting Makkah or Madinah Live requests the current stream address and video segments. | `aloula.faulio.com`, `live.kwikmotion.com` |
 | Dua and Adhkar audio | When you play a supported recording on this device or a selected speaker. | `audio.opendua.org` |
-| Optional remote access | The owner can set up Tailscale, check the connection and invite or revoke a family member. Check access rules before sharing. | `api.tailscale.com`, `login.tailscale.com`, `console.tailscale.com`, `controlplane.tailscale.com`, `tailscale.com` |
+| NoorHub Connect | Pair on a trusted local HTTPS network in Settings → Management. The owner approves a profile and device. Optional remote access opens an outgoing connection. Revoke each device separately. Existing VPN or external access must still be managed separately. | `noorhubhome.com` |
+| Masjid Connect | The integration checks the directory and live status. Playing a broadcast loads audio, and the visible card can request sound levels. The test mosque has a fictional programme. | `masjid.noorhubhome.com` |
 | Reading and Zakat Center | Open the source of the names, the Dutch Zakat Fund or its calculator by following a link. Local calculation amounts are not included in the links. | `islamicapi.com`, `nationaalzakatfonds.nl`, `calculator.nationaalzakatfonds.nl` |
 | Optional support | Only with separate permission, support can see and control NoorHub and Home Assistant for up to 30 minutes. Hide private data before sharing. Stop the session at any time. | `noorhubhome.com` |
-| Optional activation | When a household member subscribes, the installation ID and the selected package and term go to the licence service. Checkout opens at Mollie. Linked installations check renewals online. | `api.noorhubhome.com`, `checkout.mollie.com`, `www.mollie.com`, `mollie.com` |
+| Optional activation | When a household member subscribes, the installation ID and the selected package and term go to the licence service. Checkout opens at Mollie. Linked installations check renewals online. | `api.noorhubhome.com`, `checkout.mollie.com`, `www.mollie.com`, `mollie.com`, `pay.ideal.nl`, `pay.wero.ideal.nl` |
 | Subscription, donations, setup and support | Following a store, activation, charity, setup or support link leaves the dashboard. The licence portal receives the ID you choose to enter there. | `shop.noorhubhome.com`, `ihhnl.org`, `my.home-assistant.io`, `github.com` |
 | Version history | The bundled history works offline. Choosing refresh in Settings requests public release information from GitHub. | `api.github.com` |
 | NoorHub Kids | The lessons include reading and teaching references. Opening a reference takes you to the source site. | `abouttajweed.com`, `corpus.quran.com`, `dictionary.ksaa.gov.sa`, `eric.ed.gov`, `ies.ed.gov`, `learning.aljazeera.net`, `openbooks.lib.msu.edu`, `repository.iiq.ac.id`, `www.alquranacademy.com`, `www.furqangroup.com` |

@@ -46,7 +46,7 @@ class NoorHubContentReader extends HTMLElement {
     if(changed||backgroundChanged)keepConnected(this);
     if(changed&&this.isConnected)this.start();
   }
-  connectedCallback(){keepConnected(this);this.start();this.timer=setInterval(()=>{if(!this.pending)this.refresh();},30000);}
+  connectedCallback(){keepConnected(this);this.start();this.timer=setInterval(()=>{if(!this.pending&&!this._hass?.noorhubRemote)this.refresh();},30000);}
   disconnectedCallback(){leaveNoorHub(this);clearInterval(this.timer);this.clear();}
   clear(){
     this.generation++;

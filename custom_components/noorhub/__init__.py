@@ -75,7 +75,11 @@ async def ws_feedback(hass,connection,msg):
 
 @websocket_api.websocket_command({
     "type": "noorhub/remote",
-    vol.Required("action"): vol.In(("status", "enable", "disable", "pair", "test", "family_ticket",
+    vol.Optional("code"): str,
+    vol.Optional("member"): str,
+    vol.Optional("device"): str,
+    vol.Optional("away"): bool,
+    vol.Required("action"): vol.In(("status", "approve", "remove",
                                     "support_start", "support_stop", "support_decline",
                                     "support_allow_both", "support_revoke", "support_sync")),
     vol.Optional("offer"): str,
@@ -469,6 +473,15 @@ async def _profile_change(hass,connection,msg,runtime):
         account=access.account_for(runtime, connection, member)
         user=identity(account,member,runtime.families)
         access.check(runtime,connection,member,action,value)
+        if action == "masjid":
+            if not isinstance(value, dict) or not runtime.active(34, user):
+                raise ValueError("Masjid Connect is uitgeschakeld")
+            await runtime.masjid.refresh()
+            async with runtime.lock:
+                access.check(runtime, connection, member, action, value)
+                result = await runtime.masjid.handle(user, value)
+            connection.send_result(msg["id"], result)
+            return
         if action == "admin_activity":
             access.renew_admin(runtime, connection, member)
             connection.send_result(msg["id"], True)
@@ -481,6 +494,11 @@ async def _profile_change(hass,connection,msg,runtime):
         if action in ("family_share_drop", "family_relief"):
             value = {k:v for k,v in value.items() if k != "token"}
         if action=="billing":
+            if isinstance(value, dict) and value.get("op") == "methods":
+                offers = await runtime.license_sync.payment_options(value.get("tier"), value.get("term"))
+                access.check(runtime, connection, member, action, value)
+                connection.send_result(msg["id"], offers)
+                return
             if isinstance(value, dict) and value.get("op") == "pilot":
                 pilot_date = await runtime.license_sync.pilot_offer()
                 access.check(runtime, connection, member, action, value)
@@ -823,9 +841,9 @@ async def async_setup(hass,config):
         StaticPathConfig(f"/noorhub-ui-{VERSION}", assets, False),
     ])
     websocket_api.async_register_command(hass,ws_feedback)
-    from .remote_probe import FamilyAccessView, RemoteProbe
-    hass.http.register_view(RemoteProbe())
-    hass.http.register_view(FamilyAccessView())
+    from .connect_http import AppInventory, LocalApp
+    hass.http.register_view(AppInventory())
+    hass.http.register_view(LocalApp())
     websocket_api.async_register_command(hass, ws_remote)
     websocket_api.async_register_command(hass,ws_usage)
     websocket_api.async_register_command(hass, ws_views)
@@ -859,11 +877,9 @@ async def async_setup_entry(hass,entry):
     runtime.cast=CastSession()
     runtime.feedback=Feedback(hass,entry.entry_id)
     from homeassistant.helpers.storage import Store
-    from .remote_access import RemoteAccess
-    from .remote_family import FamilyAccess
+    from .connect import Connect
     from .remote_support import RemoteSupport
-    runtime.remote = RemoteAccess(runtime, Store(hass, 1, f"noorhub.remote.{entry.entry_id}"))
-    runtime.family_access = FamilyAccess(runtime, Store(hass, 1, f"noorhub.shares.{entry.entry_id}", private=True))
+    runtime.connect = Connect(runtime, Store(hass, 1, f"noorhub.connect.{entry.entry_id}", private=True))
     runtime.remote_support = RemoteSupport(runtime)
     from .usage import Usage
     runtime.usage=Usage(hass,entry,runtime.feedback)
@@ -875,6 +891,7 @@ async def async_setup_entry(hass,entry):
         from .start_screen import retire_wall_access
         await retire_wall_access(hass, entry.entry_id)
         await runtime.start()
+        await runtime.connect.start()
         assets = f"/noorhub-ui-{VERSION}"
         await panel_custom.async_register_panel(
             hass, frontend_url_path="noorhub", webcomponent_name=f"noorhub-hub-{VERSION.replace('.', '-')}",
@@ -926,6 +943,7 @@ async def async_remove_entry(hass,entry):
     await Store(hass,1,f"noorhub_kids.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.feedback.{entry.entry_id}").async_remove()
+    await Store(hass,1,f"noorhub.connect.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.remote.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.shares.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.screen_time.{entry.entry_id}").async_remove()

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "1.0.4b1"
+VERSION = "1.0.5b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 LOCAL_ADHAN = {
@@ -59,6 +59,7 @@ RECITATION_NUMBERS, KAHF_TRACKS, CHAPTER_TRACKS = recitation_catalog()
 MODULES = [
  (1,"Prayer Journey","Gebed","basis","Mawaqit, adhan, iqama en volgend gebed"),
  (2,"Ramadan Command Center","Gebed","basis","Suhoor, iftar en een instelbare suhoorwekker"),
+ (34,"Masjid Connect","Koran","basis","Ontdek moskeeën, volg het dagprogramma en luister live"),
  (26,"Live Quran Radio","Koran","basis","Drie livezenders met de huidige en volgende recitaties van Assabile"),
  (3,"Quran Studio","Koran","basis","Bestaande recitatiekaart, reciteurs en speakers"),
  (29,"Quran Journey","Koran","basis","Een persoonlijk leesplan voor Ramadan of het hele jaar"),
@@ -125,7 +126,7 @@ with (Path(__file__).parent / "frontend/wall-catalog.json").open(encoding="utf-8
     WALL_MODULES = {kind: block["module"] for kind, block in _wall_catalog["blocks"].items()}
     WALL_PANORAMA = {"layout": "panorama", "theme": "inherit", "mode": "inherit",
                      "widgets": _wall_catalog["panorama"]}
-BASIC_MODULES = (1, 3, 4, 6, 7, 9, 14, 16, 17, 19, 23, 24, 26, 31, 33)
+BASIC_MODULES = (1, 3, 4, 6, 7, 9, 14, 16, 17, 19, 23, 24, 26, 31, 33, 34)
 DEFAULTS = {
  "suhoor_program":{}, "tahajjud_program":{}, "fast_alarm_program":{},
  "tahajjud_plan":{},

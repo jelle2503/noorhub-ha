@@ -25,7 +25,7 @@ ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minute
 PERSONAL = set(LEARNING_GATES) | set("""
     family_learning family_score family_dhikr family_overview family_module family_status private_pin profile_activity sierah_mark sierah_bookmark
     guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
-    audio_control audio_presence audio_level radio_play
+    audio_control audio_presence audio_level radio_play masjid
     dua_play dua_pause dua_resume dua_stop claim_news verse_schedule
     suhoor_stop tahajjud_stop quran_pause quran_resume quran_stop beginner phonetic
     zakat_reminder recitation_library ayah_library ayah_reciter tafsir_source ayah_favorite fast_plan deed_settings
@@ -162,6 +162,14 @@ async def sync_accounts(rt):
 
 def linked_profile(rt, user):
     """Recheck the stored binding on every request. Never accept an account from the client."""
+    if hasattr(user,"binding"):
+        from .connect import DeviceUser
+        if isinstance(user, DeviceUser) and not user.is_admin:
+            account, member = user.binding
+            if (rt.connect.valid(user.id.removeprefix("device-"))
+                    and member in rt.families.get(account,{}).get("members",{})):
+                return account, member
+            return None
     if user.is_admin or not paired(rt, user.id) or not eligible_login(rt, user):
         return None
     directory = getattr(rt, "ha_directory", None)
@@ -1000,7 +1008,7 @@ def check(rt, connection, member, action, value):
     target = assignment(rt, user)
     if action == "billing":
         op = value.get("op") if isinstance(value, dict) else None
-        if op in ("prepare", "pilot") and checkout_profile(rt, account, member):
+        if op in ("prepare", "pilot", "methods") and checkout_profile(rt, account, member):
             return
         if op == "cancel" and admin and member == "self" and connection.user.is_owner:
             return

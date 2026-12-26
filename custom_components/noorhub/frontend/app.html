@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="nl" dir="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#064f46">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NoorHub">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./noorhub-mark.png">
+<link rel="icon" href="./noorhub-mark.png">
+<title>NoorHub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f4e9;color:#163d34;font:16px/1.6 system-ui,sans-serif}
+main{width:min(92%,460px);margin:max(7vh,env(safe-area-inset-top)) auto;padding:32px;border-radius:26px;background:#fffcf5;box-shadow:0 12px 58px #59401814;text-align:center}
+h1{font:36px Georgia,serif;margin:10px 0}output{display:block;font:34px ui-monospace,monospace;letter-spacing:3px;color:#754616}
+button{color:white;background:#07564d;padding:14px 22px;font:inherit;border:0;border-radius:14px;cursor:pointer;margin:8px}
+[hidden]{display:none!important}small{display:block;color:#605037}#banner{position:fixed;inset:auto 10px max(16px,env(safe-area-inset-bottom));margin:auto;max-width:28em;z-index:50000;font-size:14px}
+</style>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main id="intro"><img src="./noorhub-mark.png" width="68" height="68" alt="">
+<h1>NoorHub</h1><p id="status" role="status">NoorHub Connect</p><output id="code" dir="ltr"></output>
+<button id="go" hidden></button><button id="install" hidden></button>
+<small id="hint"></small>
+</main><div id="mount"></div><button hidden id="banner"></button>
+</body></html>

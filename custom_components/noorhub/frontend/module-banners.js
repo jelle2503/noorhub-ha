@@ -28,6 +28,7 @@ const designs={
  16:['zakat','الزكاة',230,302,47,.694],
  23:['plant','الصدقة',232,242,43,.688],
  17:['wall','لوحة العرض',248,259,40,.683],
+ 34:['masjid','المساجد',250,250,42,.66],
  live:['live','البث المباشر',250,256,51,.679],
 };
 const styles=['line','light','detail','arabic','gold'];
@@ -477,6 +478,31 @@ function draw(key,v,tones,compact,motion='off'){
    repeat(11,n=>G(90+n*41,55,1,D(star(8,27,17),tone,line,.72,.49),4))+
    windowpane(98,66,.54,0)+windowpane(154,72,.72,1)+windowpane(348,72,.72,2)+windowpane(408,66,.54,3)+windowpane(251,77,1.27,4)+
    L('M-300 85L244 87L635 71',hot,.86,1.05)+branch(55,33,.93,-14);
+ },
+ masjid:()=>{
+  const fill=paper?tone:illum?low:base, trim=illum?hot:point;
+  const arch=(x,y,k)=>G(x,y,k,D('M-4 0V-8Q-4-11 0-14Q4-11 4-8V0',paper?jade:no,line,.85)+L('M0-12V0',point,.65,.6));
+  const tower=x=>G(x,0,1,
+   D('M-4 82L-2.8 39L-6 34H-3V23L0 12L3 23V34H6L2.8 39L4 82Z',fill,line,1.15)+
+   D('M-3 23L0 12L3 23Z',trim)+L('M0 12V7M-3 23H3M-5 36H5M-3 41H3M0 26V32M0 44V63',point,.93,.95)+C(0,8,1.2,point));
+  const waves=repeat(3,j=>{
+   const r=9+j*5.7,x=r*.74,y=r*.68;
+   return tween(L('M'+(-x)+' '+(-y)+'Q'+(-1.28*r)+' 0 '+(-x)+' '+y+'M'+x+' '+(-y)+'Q'+(1.28*r)+' 0 '+x+' '+y,trim,1-j*.16,1.65),'scale',[1,fix(1+.22*amount),1],.12*j,1.8)
+  });
+  const wing=G(0,0,1,D('M-83 82V64H83V82Z',fill,line,.85)+L('M-84 61H84M-84 82H84',trim,.95,1.2)+repeat(14,i=>arch(-78+i*12,81,.98)));
+  return G(250,5.3,.88,
+    repeat(4,i=>L('M-225 '+(63+i*6)+'Q-145 '+(12+i*9)+' -89 '+(58+i*4)+'T20 69T159 '+(51+i*8),line,.31,.8))+
+    field(0,34,120,33,24,.52)+ring(0,65,58,line,.24)+ring(0,65,61,point,.33)+
+    gl(-79,25,3,point)+gl(73,35,3.8,point)+gl(-31,32,2.4,line)+gl(36,20,2.6,line)+
+    tower(-52)+tower(52)+wing+
+    D('M-29 82V57H29V82Z',fill,line,1.1)+
+    D('M-27 56C-30 41-9 40 0 27C9 40 30 41 27 56Z',paper?silk:fill,line,1.35)+
+    L('M-17 56Q-19 45 0 27Q19 45 17 56M-6 56Q-7 44 0 27Q7 44 6 56',point,.89,.86)+
+    L('M-30 56H30M-31 59H31M0 27V20',trim,1,1.5)+
+    repeat(4,j=>arch([-23,-14,14,23][j],81,1.13))+
+    D('M-8 82V73Q-8 67 0 62Q8 67 8 73V82Z',paper?hot:jade,point,1.15)+L('M0 65V82',line,.9)+
+    G(0,18,1,waves+C(0,0,3.3,trim)+ring(0,0,4.7,line,.72))+
+    L('M-101 82H101M-72 85H72',trim,.85,1.05));
  },
  live:()=>{
   const kaba=G(254,17,1,

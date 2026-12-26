@@ -482,7 +482,18 @@ class AssabileKoranCard extends HTMLElement {
         if (audio.src !== url) audio.src = url;
         else if (audio.readyState > 0) audio.currentTime = 0;
         await audio.play();
-        this.config.trackListening?.(audio);
+        if(audio.src!==url || this.ui.speaker.value!==LOCAL)return;
+        const choose=dir=>{
+          if(this.busy||!this.isConnected||this.ui.speaker.value!==LOCAL||audio.src!==url)return;
+          const item=this.chosen.tracks.find(row=>row[0]===track[0]+dir&&row[4]);
+          if(item){this.ui.surah.value=String(item[0]);return this.playChapters();}
+        };
+        const chapters=!clip&&!this.chosen.sections&&!this.chosen.recording&&!this.listPlayback?.ref;
+        this.playingMetadata={album:'Quran Studio',title:track[1],artist:this.chosen.name,
+          next:chapters&&track[0]<114?()=>choose(1):null,
+          previous:chapters&&track[0]>1?()=>choose(-1):null,
+          onStop:()=>{this.listPlayback=null;this.refresh();}};
+        this.config.trackListening?.(audio,this.playingMetadata);
         return;
       }
       if (this.config.remotePlayback) {
@@ -570,7 +581,7 @@ class AssabileKoranCard extends HTMLElement {
       if (entity === LOCAL) {
         const audio = this.ui.audio;
         switch (service) {
-          case 'media_play': await audio.play(); this.config.trackListening?.(audio); break;
+          case 'media_play': await audio.play(); this.config.trackListening?.(audio,this.playingMetadata); break;
           case 'media_pause': audio.pause(); break;
           case 'media_stop': this.stopLocal(); break;
           case 'media_seek': audio.currentTime = data.seek_position; break;

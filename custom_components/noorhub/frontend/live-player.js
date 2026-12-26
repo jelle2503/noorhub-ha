@@ -365,7 +365,7 @@ export class LivePlayer {
         session.paused=false;
         session.position=video.currentTime;
         session.lastProgress=session.stableSince=performance.now();
-        this.host.trackListening?.(video,'live');
+        this.host.trackListening?.(video,'live',{album:'NoorHub Live',title:item.name,live:true,onStop:()=>this.close()});
         clearTimeout(session.timer);
         state.hidden=true;
         stage.classList.add('is-playing');

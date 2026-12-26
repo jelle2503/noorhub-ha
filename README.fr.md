@@ -1,101 +1,118 @@
 # NoorHub · Français
 
-## Nouveautés de 1.0.4
+## Nouveautés de 1.0.5
 
+- **iDEAL** — Reprenez le paiement dans Abonnement.
+- **Plus · Family** — Essai de 30 jours dès vérification.
+- **App** — Paiement bloqué ? Copiez le lien.
+- **Mollie** — Choisissez un moyen compatible.
+- **€0,01** — Essai par iDEAL ou carte.
+- **Bancontact · EPS** — 0,02 € / 1 € avec accord, non remboursés.
+- **Family Lifetime** — Code sous la périodicité.
+- **Masjid Connect** — Sous Coran dès Basic.
+- **Masjid Connect** — Cherchez mosquée, langue ou direct.
+- **Live** — Le rouge signale le direct.
+- **Audio** — Onde sonore fixe en mouvement réduit.
+- **Agenda** — Deux activités, dépliez la suite.
+- **★** — Choisissez votre mosquée favorite.
+- **Live** — Activez l’alerte via ⚙.
+- **Audio** — Écoute auto sur enceinte via ⚙.
+- **NoorHub Connect** — Ajoutez l’appli à l’accueil chez vous en HTTPS.
+- **Connect** — Le propriétaire associe appareil et profil dans Gestion.
+- **VPN** — Nouvel assistant. Gérez les accès externes à part.
+- **Connect** — Autorisez ou retirez l’accès distant par appareil.
+- **Webapp** — Mise à jour à domicile après écoute.
+- **Wall Display** — En local dans l’appli web.
+- **Audio** — Pilotez Studio et radio sur mobile compatible.
+- **📚** — 120 leçons sourcées en neuf langues.
+- **📖** — Exercices pratiques seul ou en famille.
 - **99 noms d’Allah** — Dès Basic, cherchez par nom, son ou sens.
-- **Plus** — Un abonnement couvre tous les profils du foyer.
-- **Quran Studio** — L’actualisation garde la sourate et la position.
-- **Abonnement** — Chaque profil peut payer sans code admin.
-- **Mollie** — Seul le payeur peut reprendre le paiement.
-- **Basic · Plus · Family** — 15, 23 et 27 cartes.
+- **Plus** — Tous les profils.
+- **Studio** — Reprise au rechargement.
+- **Abonnement** — Tout profil sans PIN admin.
+- **Mollie** — Seul l’acheteur reprend.
+- **Basic · Plus · Family** — 16 · 24 · 28
 - **Modules** — Toutes actives par défaut.
-- **Modules** — Masquez vos cartes sans code dans Réglages.
+- **Modules** — Masquez sans PIN dans Réglages.
 - **99 noms** — Verset par nom.
 - **99 noms** — Cinq vues via ⚙.
 - **99 noms** — Favoris et fiches.
 - **99 noms** — En-tête à vos couleurs.
 - **99 noms** — Vos couleurs et touches bronze.
-- **Zakat Center** — Vérifiez votre année de zakat en bref ou par étapes.
-- **Zakat Center** — Comparez les seuils or et argent ou fixez le vôtre.
-- **Zakat Center** — Masquez les montants. Ils s’effacent en quittant.
-- **Sadaqah** — Choisissez une bonne action au jardin, seul ou en famille.
+- **Zakat** — Calcul rapide ou guidé.
+- **Zakat** — Nisab or, argent ou libre.
+- **Zakat** — Masquez les montants, effacés en sortant.
+- **Sadaqah** — Bonne action seul ou ensemble.
 - **Sadaqah** — Fleur du jour sans montant.
-- **Parcours** — 10 parcours, 24 chapitres.
-- **Parcours** — 5 exercices en néerlandais, 115 prévus.
-- **Parcours** — Reprenez en privé et révisez à J+1 et J+7.
-- **Parcours** — Repères conservés.
-- **Gestion** — Ouvrez Gestion dans Réglages avec le code admin.
+- **📚** — 10 parcours, 24 chapitres.
+- **📚** — Révision privée à J+1 et J+7.
+- **📚** — Repères conservés.
+- **Gestion** — Réglages → Gestion avec PIN.
 - **Gestion** — Un bouton par rubrique.
 - **Profil** — Préférences dans Personnel.
 - **Profil** — ⚙ ne modifie que votre carte.
-- **Control Center** — Installation et activité passent dans Gestion.
+- **Control Center** — Installation et journal dans Gestion.
 - **Control Center** — Admin voit CPU, RAM, disque et °C.
 - **Control Center** — Pics sur 7 jours.
-- **Family Focus** — Blocages TV dans Gestion uniquement.
+- **Family Focus** — Blocage TV dans Gestion.
 - **TV** — L’admin règle la durée et l’accès à la soirée cinéma.
 - **TV** — Tous voient les durées et la soirée cinéma.
-- **Calendrier** — L’admin choisit la source. Rappels personnels.
-- **Ramadan** — L’admin choisit les enceintes du souhour, vous l’heure.
-- **Sunnah Fasting Planner** — L’admin choisit les enceintes, vous les jours de jeûne.
-- **Défi familial** — L’admin gère objectifs communs et points.
-- **Sadaqah** — L’admin choisit les projets IHH visibles.
-- **Adhan** — Les scènes restent dans HA sans déclenchement.
+- **Calendrier** — Source gérée, alertes privées.
+- **Ramadan** — Enceinte gérée, heure du suhoor libre.
+- **Sunnah** — Enceinte gérée, jours au choix.
+- **🏆** — Buts et points dans Gestion.
+- **Sadaqah** — Projets IHH via Gestion.
+- **Adhan** — Scènes lumineuses dans HA seul.
 - **Jumu’ah** — L’admin règle horaires, récitateur, enceintes et lecture auto.
 - **Adhan** — L’admin règle listes, enceintes et volume.
 - **Prayer Journey** — Votre vue via ⚙.
-- **Iqama** — L’admin règle l’affichage de l’iqama dans Adhan.
-- **Ramadan** — L’en-tête reste après rotation et réouverture.
-- **Défi familial** — L’admin peut accorder aux hommes deux points par prière en mosquée.
-- **Défi** — Dua et dhikr le même jour +2.
-- **Défi** — Exercices ablutions et prière le même jour +2.
-- **Quran Studio** — Écouter 95 % d’Al-Kahf ici vendredi compte.
-- **Défi familial** — Confirmez la remise à zéro dans Gestion → Profils.
-- **PIN** — TV et Privé partagent le code. Profil principal avec code admin.
+- **Iqama** — Affichage via Gestion → Adhan.
+- **Ramadan** — En-tête stable après rotation et retour.
+- **🏆** — Option hommes +2 par prière en mosquée.
+- **🏆** — Dua et dhikr le même jour +2.
+- **🏆** — Exercices ablutions et prière le même jour +2.
+- **Studio** — Vendredi, Al-Kahf local compte dès 95 %.
+- **🏆** — Confirmez la remise à zéro dans Profils.
+- **PIN** — TV et Privé liés. PIN admin pour le titulaire.
 - **Quiz** — Fermer et son sous la barre.
 - **Quiz** — Sortie sous les scores.
-- **Wall Display** — Sans 2.0 dans le menu.
-- **Wall Display** — Modifiez widgets et fond sur tout appareil.
-- **Wall Display** — Profils actuels avec copie, nouveaux avec Panorama.
-- **Wall Display** — Les widgets gardent leur place en portrait.
-- **Wall Display** — Sur tablette, utilisez votre profil sans code de liaison.
-- **NoorHub TV** — L’admin active la réception dans Diffuser.
-- **Écran de veille** — Gestion → Général propose arrêt, décompte ou Wall Display.
-- **Veille** — L’admin choisit un profil fixe ou actif.
-- **Veille** — Admin règle 1–60 min par appareil.
+- **Wall** — Sans 2.0 dans le menu.
+- **Wall** — Disposition et fond sur tout appareil.
+- **Wall** — Copie par profil, Panorama pour les nouveaux.
+- **Wall** — Disposition fixe en portrait.
+- **Wall** — Profil tablette sans code.
+- **NoorHub TV** — Réception via Gestion → Cast.
+- **Écran de veille** — Général → Arrêt, minuteur ou Wall.
+- **Veille** — Profil fixe ou actif via Gestion.
+- **Veille** — 1–60 min par appareil.
 - **Veille** — Aperçu admin dans Général.
-- **Wall Display** — Veille en plein écran sans couper le son.
-- **Apparence** — Couleurs de carte au choix.
-- **Apparence** — Couleurs d’en-tête au choix.
-- **Apparence** — Les en-têtes classiques suivent le thème.
-- **Apparence** — Gardez les couleurs ou suivez le mode clair ou sombre.
-- **Apparence** — Cartes claires ou sombres. Le ciel reste dynamique.
-- **Apparence** — Les cartes suivent l’appareil ou le soleil.
-- **Apparence** — Touchez Auto ou Soleil pour les détails.
-- **Calendrier** — Dates et flèches lisibles sur la roue lunaire.
-- **Calendrier** — La lune révèle des cratères et un halo chaud.
+- **Wall** — Plein écran avec son.
+- **🎨** — Couleurs de carte au choix.
+- **🎨** — Couleurs d’en-tête au choix.
+- **🎨** — En-tête classique assorti.
+- **🎨** — Original ou clair/sombre.
+- **🎨** — Mode par carte, ciel dynamique.
+- **🎨** — Suivez appareil ou soleil.
+- **🎨** — Aide via Auto ou Soleil.
+- **Calendrier** — Dates et flèches lisibles sur la roue.
+- **Calendrier** — Cratères et lueur chaude.
 - **Quran Journey** — L’éventail suit la couleur de la carte.
-- **Quran Studio** — Le moushaf suit la couleur de la carte.
-- **Ayah of the Day** — Verset et phonétique changent de couleur ensemble.
+- **Studio** — Le moushaf suit la couleur de la carte.
+- **Ayah** — Verset et phonétique assortis.
 - **Hadith** — Pupitre et sommaire suivent la carte.
-- **Hifz Academy** — La cour prend les tons du ciel.
-- **NoorHub Live** — Titres foncés sur les cartes claires.
+- **Hifz** — La cour prend les tons du ciel.
+- **NoorHub Live** — Titres foncés sur fond clair.
 - **TV** — Minuteur et anneau suivent la carte.
-- **Défi** — Conseil et coupe suivent la carte.
-- **Tailscale** — Le propriétaire installe via Gestion sur HA OS.
-- **Tailscale** — Associez le mobile via le code de Gestion.
-- **Tailscale** — Testez l’accès mobile via Gestion.
-- **Tailscale** — Le propriétaire lie un compte HA par profil.
-- **Tailscale** — Partagez un appareil par QR ou lien et vérifiez le compte.
-- **Tailscale** — Révoquez chaque invitation dans Gestion.
-- **Support** — Le propriétaire partage l’état 30 min maximum via Gestion.
-- **Support** — Accord distinct pour voir et piloter NoorHub et HA.
-- **Support** — Avec accord, le support peut enregistrer les réglages.
-- **Support** — Masquez les données privées avant de partager l’onglet HA.
-- **Support** — Arrêtez le contrôle ou l’aide depuis HA.
-- **Utilisation** — Partage avec identifiant d’installation. Désactivez dans Général.
-- **Utilisation** — Dernière confirmation du propriétaire dans Général.
+- **🏆** — Conseil et coupe suivent la carte.
+- **Support** — Statut partagé par le titulaire 30 min max.
+- **Support** — Accord pour voir et piloter les deux applis.
+- **Support** — Enregistrement avec accord.
+- **Support** — Fermez les données privées avant partage.
+- **Support** — Arrêt de l’aide ou du contrôle via HA.
+- **Utilisation** — ID inclus. Désactivation dans Général.
+- **Utilisation** — Reçu du titulaire dans Général.
 - **Plus** — Essai sur invitation par bon. Deux jours à 0,01 € puis 4,99 €/mois jusqu’à résiliation.
-- **Messagerie** — Tous les changements dans votre langue même après installation.
+- **Messagerie** — Traduits même après installation.
 - **Messagerie** — Les 24 points de 1.0.3b1.
 
 ## Installation
@@ -110,27 +127,29 @@ Les mises à jour disponibles apparaissent dans votre boîte de réception perso
 
 Basic est gratuit. Plus et Family couvrent tous les profils du foyer.
 
-### Basic · 15 modules gratuits
+### Basic · 16 modules gratuits
 
 - Horaires de prière et adhan partagé
 - Quran Studio et Live Quran Radio
 - 245 invocations et 85 adhkar en huit séances
+- Masjid Connect
 
-### Plus · 23 modules pour tous les profils
+### Plus · 24 modules pour tous les profils
 
 - Tout Basic et huit modules de plus
 - Tahajjud et Sunnah Fasting Planner
 - Couleurs personnalisées et thèmes Signature
+- 120 leçons en neuf langues. Lisez la source, exercez-vous et révisez après un et sept jours.
 
-### Family · 27 modules pour tous les profils
+### Family · 28 modules pour tous les profils
 
 - Plus et 4 modules familiaux de plus
 - Tous voient les durées et la soirée cinéma.
-- Quiz familial de 2 500 questions en néerlandais
+- Quiz familial de 2 500 questions en neuf langues
 
 ### Dans NoorHub uniquement
 
-Dans chaque profil, ouvrez NoorHub → Abonnement. Choisissez Plus ou Family au mois ou à l’année. Vérifiez le prix et le renouvellement automatique, puis payez via Mollie. Seul le propriétaire de Home Assistant peut résilier après déverrouillage de la gestion.
+Dans chaque profil, ouvrez NoorHub → Abonnement. Choisissez Plus ou Family au mois ou à l’année. Vérifiez le prix et le renouvellement automatique, puis payez via Mollie. Seul le propriétaire de Home Assistant peut résilier après déverrouillage de la gestion. Après vérification, essayez Plus ou Family pendant 30 jours. Avec iDEAL, la vérification coûte 0,01 €. Vérifiez le montant, la date du premier prélèvement et le renouvellement. Si le paiement ne s’ouvre pas dans l’appli, copiez le lien dans votre navigateur.
 
 NoorHub active automatiquement votre licence après confirmation du paiement, y compris au renouvellement. Aucun code à saisir.
 
@@ -141,6 +160,7 @@ NoorHub active automatiquement votre licence après confirmation du paiement, y 
 ### Basic – inclus
 
 - **Parcours de prière** — Horaires de prière, iqama, compte à rebours et adhan. Favoris distincts pour le Fajr et les autres prières.
+- **Masjid Connect** — Découvrez les mosquées, le programme du jour et le direct. Choisissez une mosquée par profil et réglez alertes et écoute automatique avec la roue dentée.
 - **Radio Coran en direct** — Écoutez trois stations en direct et consultez les récitations en cours et à venir.
 - **Studio Coran** — Quran Studio enchaîne avec la sourate suivante du même récitateur.
 - **99 noms d’Allah** — Dès Basic, cherchez par nom, son ou sens. Verset par nom. Cinq vues via ⚙. Favoris et fiches.
@@ -165,7 +185,7 @@ NoorHub active automatiquement votre licence après confirmation du paiement, y 
 - **Académie de hifz** — Écoutez, récitez de mémoire et programmez votre prochaine révision.
 - **Planificateur de jeûne surérogatoire** — Planifiez vos jours de jeûne surérogatoire et réglez un réveil pour le suhoor.
 - **Réveil coranique** — Réveillez-vous avec les versets choisis et une augmentation progressive du volume en option.
-- **Parcours d'apprentissage** — 10 parcours, 24 chapitres. 5 exercices en néerlandais, 115 prévus. Reprenez en privé et révisez à J+1 et J+7.
+- **Parcours d'apprentissage** — 120 leçons en neuf langues. Lisez la source, exercez-vous et révisez après un et sept jours.
 
 ### En plus avec Family
 

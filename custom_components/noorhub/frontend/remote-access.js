@@ -1,26 +1,17 @@
 import {makeView,captureTab,canCapture} from './remote-view.js';
-import {familyWizard, familyLabels} from './remote-family.js';
 const remoteLabels={
- ...familyLabels,
+ failed:["Controleer de koppelcode en probeer opnieuw.", "Check the code and try again.", "Code prüfen und erneut versuchen.", "Vérifiez le code.", "Comprueba el código.", "Kodu kontrol edin.", "Periksa kode.", "تحقق من الرمز", "کوڈ چیک کریں"],
+ steps:["Scan op de wifi thuis. Voeg NoorHub toe aan het beginscherm. Open het icoon en vul de code van dat apparaat hieronder in.", "Scan on home Wi-Fi. Add NoorHub to the home screen. Open the icon and enter its code here.", "Im Heimnetz scannen. Zum Startbildschirm hinzufügen, öffnen und Code eingeben.", "Scannez à la maison. Ajoutez à l’écran d’accueil, ouvrez et entrez le code.", "En casa, escanea, añade al inicio, abre e introduce el código.", "Evde tarayın, ana ekrana ekleyin, açın ve kodu girin.", "Pindai di rumah, tambahkan ke layar utama, buka dan masukkan kode.", "امسح في المنزل وأضف إلى الشاشة الرئيسية ثم افتح وأدخل الرمز.", "گھر پر اسکین کریں، ہوم اسکرین پر شامل کریں، کھولیں اور کوڈ درج کریں۔"],
+ secure:["Open NoorHub thuis via HTTPS om een apparaat te koppelen.", "Use HTTPS at home to pair a device.", "Zu Hause HTTPS verwenden.", "Utilisez HTTPS chez vous.", "Usa HTTPS en casa.", "Evde HTTPS kullanın.", "Gunakan HTTPS di rumah.", "استخدم HTTPS في المنزل.", "گھر پر HTTPS استعمال کریں۔"],
+ away:["Ook buitenshuis", "Also away from home", "Auch unterwegs", "Aussi à distance", "También fuera de casa", "Ev dışında da", "Juga di luar rumah", "خارج المنزل أيضًا", "گھر سے باہر بھی"],
+ here:["Alleen thuis", "Home only", "Nur zu Hause", "À la maison", "Solo en casa", "Yalnızca evde", "Hanya di rumah", "في المنزل فقط", "صرف گھر پر"],
+ approve:["Apparaat koppelen", "Pair device", "Gerät koppeln", "Associer", "Vincular", "Cihazı eşleştir", "Pasangkan", "ربط الجهاز", "آلہ جوڑیں"],
+ connected:["Verbonden", "Connected", "Verbunden", "Connecté", "Conectado", "Bağlı", "Terhubung", "متصل", "منسلک"],
+ pin:["Koppelcode", "Pairing code", "Kopplungscode", "Code", "Código", "Kod", "Kode", "رمز الربط", "کوڈ"],
  title:["NoorHub op afstand","Remote access","Fernzugriff","Accès à distance","Acceso remoto","Uzaktan erişim","Akses jarak jauh","الوصول عن بُعد","دور سے رسائی"],
  open:["Instellen en beheren","Set up and manage","Einrichten und verwalten","Configurer et gérer","Configurar y gestionar","Kur ve yönet","Atur dan kelola","الإعداد والإدارة","ترتیب اور انتظام"],
  help:["Hulp op afstand","Remote help","Fernhilfe","Assistance à distance","Asistencia remota","Uzaktan destek","Bantuan jarak jauh","المساعدة عن بُعد","دور سے مدد"],
- enable:["Tailscale inschakelen","Enable Tailscale","Tailscale aktivieren","Activer Tailscale","Activar Tailscale","Tailscale’i aç","Aktifkan Tailscale","تفعيل Tailscale","Tailscale فعال کریں"],
  off:["Uitgeschakeld","Off","Aus","Désactivé","Desactivado","Kapalı","Nonaktif","متوقف","غیر فعال"],
- pending:["Wachten op koppeling","Waiting for pairing","Warte auf Kopplung","En attente de connexion","Esperando conexión","Eşleştirme bekleniyor","Menunggu koneksi","بانتظار الربط","جوڑنے کا انتظار"],
- connected:["Privéadres beschikbaar","Private address ready","Private Adresse verfügbar","Adresse privée disponible","Dirección privada disponible","Özel adres hazır","Alamat pribadi tersedia","العنوان الخاص متاح","نجی پتہ دستیاب"],
- failed:["Controleer de app in Home Assistant en probeer opnieuw.","Check the app in Home Assistant and retry.","App in Home Assistant prüfen und erneut versuchen.","Vérifiez l’application dans Home Assistant et réessayez.","Revisa la aplicación en Home Assistant y vuelve a intentar.","Home Assistant uygulamasını kontrol edip tekrar deneyin.","Periksa aplikasi di Home Assistant dan coba lagi.","تحقق من التطبيق في Home Assistant وأعد المحاولة.","Home Assistant میں ایپ چیک کر کے دوبارہ کوشش کریں۔"],
- unsupported:["Voor automatische installatie is Home Assistant OS nodig.","Automatic setup requires Home Assistant OS.","Automatische Einrichtung erfordert Home Assistant OS.","L’installation automatique nécessite Home Assistant OS.","La instalación automática requiere Home Assistant OS.","Otomatik kurulum Home Assistant OS gerektirir.","Instalasi otomatis memerlukan Home Assistant OS.","يلزم Home Assistant OS للتثبيت التلقائي.","خودکار تنصیب کے لیے Home Assistant OS درکار ہے۔"],
- external:["Bestaande instellingen blijven intact. Beheer Tailscale in Home Assistant.","Existing settings are preserved. Manage Tailscale in Home Assistant.","Bestehende Einstellungen bleiben erhalten. Tailscale in Home Assistant verwalten.","Réglages préservés. Gérez Tailscale dans Home Assistant.","Ajustes conservados. Gestiona Tailscale en Home Assistant.","Mevcut ayarlar korundu. Tailscale’i Home Assistant’ta yönetin.","Pengaturan lama dipertahankan. Kelola Tailscale di Home Assistant.","تبقى الإعدادات الحالية كما هي. أدر Tailscale في Home Assistant.","موجودہ ترتیبات محفوظ ہیں۔ Home Assistant میں Tailscale کا انتظام کریں۔"],
- warning:["Tailscale installeren en automatisch starten? Gebruik alleen je eigen privénetwerk. Andere apparaten daarin kunnen ook andere diensten op deze computer bereiken. Controleer de toegangsregels.","Install and auto-start Tailscale? Use your own private network. Other devices on it can also reach other services on this computer. Check access rules.","Tailscale installieren und automatisch starten? Nur das eigene private Netz nutzen. Andere Geräte können weitere Dienste dieses Computers erreichen. Zugriffsregeln prüfen.","Installer et démarrer Tailscale automatiquement ? Utilisez votre réseau privé. Les autres appareils peuvent accéder à d’autres services de ce PC. Vérifiez les règles.","¿Instalar e iniciar Tailscale automáticamente? Usa tu red privada. Otros dispositivos pueden acceder a otros servicios del equipo. Revisa los permisos.","Tailscale kurulsun ve otomatik başlasın mı? Kendi özel ağınızı kullanın. Diğer cihazlar bilgisayarın diğer hizmetlerine erişebilir. İzinleri kontrol edin.","Pasang dan jalankan Tailscale otomatis? Gunakan jaringan pribadi sendiri. Perangkat lain dapat mengakses layanan lain di komputer ini. Periksa izin.","هل تريد تثبيت Tailscale وتشغيله تلقائيًا؟ استخدم شبكتك الخاصة فقط. قد تصل الأجهزة الأخرى إلى خدمات أخرى على هذا الحاسوب. راجع الصلاحيات.","Tailscale نصب اور خودکار شروع کریں؟ اپنا نجی نیٹ ورک استعمال کریں۔ دوسرے آلات اس کمپیوٹر کی دیگر خدمات تک بھی پہنچ سکتے ہیں۔ اجازتیں چیک کریں۔"],
- download:["Installeer Tailscale op je telefoon, sta VPN toe en log in.","Install Tailscale on your phone, allow VPN and sign in.","Tailscale auf dem Handy installieren, VPN zulassen und anmelden.","Installez Tailscale sur le téléphone, autorisez le VPN et connectez-vous.","Instala Tailscale en el móvil, permite la VPN e inicia sesión.","Telefona Tailscale yükleyin, VPN izni verin ve giriş yapın.","Pasang Tailscale di ponsel, izinkan VPN dan masuk.","ثبّت Tailscale على الهاتف واسمح باتصال VPN وسجّل الدخول.","فون پر Tailscale نصب کریں، VPN کی اجازت دیں اور لاگ ان کریں۔"],
- pair:["Scan met je camera en bevestig met hetzelfde account. Houd deze code privé.","Scan with your camera and confirm with the same account. Keep this code private.","Mit der Kamera scannen und mit demselben Konto bestätigen. Code geheim halten.","Scannez et confirmez avec le même compte. Gardez ce code confidentiel.","Escanea y confirma con la misma cuenta. Mantén el código privado.","Kamerayla tarayın ve aynı hesapla onaylayın. Kodu paylaşmayın.","Pindai dan konfirmasi dengan akun yang sama. Rahasiakan kode.","امسح بالكاميرا وأكّد بالحساب نفسه. لا تشارك الرمز.","کیمرے سے اسکین کر کے اسی اکاؤنٹ سے تصدیق کریں۔ کوڈ خفیہ رکھیں۔"],
- qr:["Koppelcode tonen","Show pairing code","Code anzeigen","Afficher le code","Mostrar código","Kodu göster","Tampilkan kode","عرض رمز الربط","کوڈ دکھائیں"],
- direct:["Direct koppelen","Pair here","Direkt koppeln","Connecter ici","Vincular aquí","Şimdi eşleştir","Hubungkan di sini","الربط هنا","یہیں جوڑیں"],
- test:["Verbinding testen","Test connection","Verbindung testen","Tester la connexion","Probar conexión","Bağlantıyı test et","Uji koneksi","اختبار الاتصال","کنکشن آزمائیں"],
- probe:["Zet wifi uit, laat Tailscale aan en scan met je telefoon. Gebruik dit adres alleen met Tailscale aan.","Turn off Wi-Fi, leave Tailscale on and scan with your phone. Use this address only with Tailscale on.","WLAN aus, Tailscale anlassen und mit dem Handy scannen. Adresse nur mit Tailscale nutzen.","Coupez le Wi-Fi et scannez avec le téléphone. Utilisez cette adresse uniquement avec Tailscale actif.","Desactiva el wifi y escanea con el móvil. Usa esta dirección solo con Tailscale activo.","Wi-Fi’yi kapatın ve telefonla tarayın. Adresi yalnızca Tailscale açıkken kullanın.","Matikan Wi-Fi dan pindai dengan ponsel. Gunakan alamat ini hanya saat Tailscale aktif.","أوقف الواي فاي وامسح بهاتفك. استخدم العنوان فقط عند تشغيل Tailscale.","وائی فائی بند کریں اور فون سے اسکین کریں۔ پتہ صرف Tailscale چلتے وقت استعمال کریں۔"],
- ok:["Verbinding via Tailscale bevestigd","Tailscale connection verified","Verbindung bestätigt","Connexion confirmée","Conexión confirmada","Bağlantı doğrulandı","Koneksi terverifikasi","تم تأكيد الاتصال","کنکشن کی تصدیق ہو گئی"],
- disable:["Uitschakelen en externe verbindingen verbreken","Disable and disconnect remote access","Fernzugriff ausschalten und trennen","Désactiver et déconnecter","Desactivar y desconectar","Kapat ve bağlantıyı kes","Matikan dan putuskan koneksi","إيقاف وفصل الاتصال","بند کریں اور رابطہ منقطع کریں"],
  add:["Telefoon toevoegen","Add phone","Handy hinzufügen","Ajouter un téléphone","Añadir teléfono","Telefon ekle","Tambah ponsel","إضافة هاتف","فون شامل کریں"],
  retry:["Vernieuwen","Refresh","Aktualisieren","Actualiser","Actualizar","Yenile","Segarkan","تحديث","تازہ کریں"],
  status:["Technische status delen","Share technical status","Technischen Status teilen","Partager l’état technique","Compartir estado técnico","Teknik durumu paylaş","Bagikan status teknis","مشاركة الحالة التقنية","تکنیکی حالت شیئر کریں"],
@@ -55,7 +46,7 @@ const controllers=new WeakMap();
 function mount(panel){
  let root=panel.shadowRoot,lifetime,capture,cancelled=false,topDock=false;
  const app=document.querySelector('home-assistant'),connection=panel._hass?.connection;
- let holder,bar,net={},opened=false,share={mode:'off'},ticker,refresh,beat,busy=false,error=false,epoch=0,logs=false,qrTimer;
+ let holder,bar,net={},opened=false,share={mode:'off'},ticker,beat,busy=false,error=false,epoch=0,logs=false;
  const frames=new Map();
  const actor=panel._hass?.user?.id;
  const allowed=()=>panel.isConnected&&panel._hass?.user?.id===actor&&panel._hass.connection===connection&&panel.profilesUI.admin&&panel.data?.household?.active==='self';
@@ -75,8 +66,6 @@ function mount(panel){
   a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
  };
  const active=()=>['status','control'].includes(share.mode);
- const family=familyWizard({getPanel:()=>panel,allowed,call,label,el,button,link,showCode,
-  close:()=>{clearTimeout(qrTimer);opened=true;draw();},redraw:draw});
  const report=()=>{error=true;draw();};
  const consent=(key,mode)=>{if(confirm(label(key)))change(mode);};
  function drawLog(){
@@ -92,47 +81,37 @@ function mount(panel){
   const top=el(holder,'div','','row split');
   el(top,'h3',label('title'));
   const box=el(holder,'div','','remote-steps');
-  if(active())family.reset();
-  if(family.visible){
-   button(top,'finishFamily',family.close);
-   if(busy)el(box,'strong','…').role='status';
-   else family.draw(box,net);
-   return;
-  }
-  if(!active()&&!busy)button(top,'family',()=>{family.open();request('status');},true);
-  if(!opened){
-   button(top,'open',()=>{opened=true;request('status');},true);
-  }else{
-   const state=el(box,'div','','row split');
-   el(state,'strong',busy?'…':label(net.state||'off')).role='status';
-   if(!busy)button(state,'retry',()=>request('status'));
-   if(!busy&&['off','pending','connected'].includes(net.state)){
-    el(box,'p',label('download'),'muted');
-    const stores=el(box,'div','','row');
-    link(stores,'Android','https://tailscale.com/download/android');
-    link(stores,'iPhone','https://tailscale.com/download/ios');
-    if(net.state==='off'){
-     button(stores,'qr',()=>showCode(box,'https://tailscale.com/download','download','Tailscale')).textContent='QR · Tailscale';
-     button(box,'enable',()=>{if(confirm(label('warning')))request('enable');},true);
+  if(!active()&&!panel._hass?.standalone){
+   button(top,opened?'retry':'open',()=>{opened=true;request('status');},true);
+   if(opened&&!busy){
+    const members=panel.data.household.members||{};
+    const status=el(box,'div','NoorHub Connect · '+(net.online?label('connected'):label('here')),'muted');
+    status.setAttribute('role','status');
+    if(net.room&&net.devices?.some(d=>d.away&&d.valid)&&!net.online){
+     const details=el(box,'details');
+     el(details,'summary','NoorHub Connect · ID');
+     const code=el(details,'code',net.room);
+     code.style.overflowWrap='anywhere';
     }
-    if(net.state==='pending'){
-     if(net.login)showCode(box,net.login,'pair','direct');
-     else button(box,'qr',()=>request('pair'),true);
-     link(box,'Home Assistant · Tailscale','/hassio/ingress/a0d7b954_tailscale');
+    if(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)){
+     const url=new URL('/noorhub-static/app.html',location.origin).href;
+     showCode(box,url,'steps','NoorHub');
+     const row=el(box,'div','','row');
+     const select=el(row,'select');select.setAttribute('aria-label',label('approve'));
+     for(const [id,name] of Object.entries(members))select.append(new Option(name,id));
+     if(!Object.hasOwn(members,'self'))select.prepend(new Option(panel._hass.user.name||'NoorHub','self'));
+     const input=el(row,'input');input.inputMode='numeric';input.autocomplete='one-time-code';
+     input.placeholder=label('pin');input.maxLength=8;input.setAttribute('aria-label',label('pin'));
+     const choice=el(box,'label','','row'),away=el(choice,'input');away.type='checkbox';
+     el(choice,'span',label('away'));
+     button(box,'approve',()=>request('approve',{member:select.value,code:input.value,away:away.checked}),true);
+    }else el(box,'p',label('secure'));
+    for(const device of net.devices||[]){
+     const row=el(box,'div','','row split');
+     el(row,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here')+' · '+new Date(device.until*1000).toLocaleDateString());
+     button(row,'revoke',()=>{if(confirm(label('revoke')+'?'))request('remove',{device:device.id});});
     }
-    if(net.state==='connected'){
-     if(net.tested)el(box,'p','✓ '+label('ok')+' · '+new Date(net.tested*1000).toLocaleString());
-     if(net.probe)showCode(box,net.probe,'probe','test');
-     else{
-      const actions=el(box,'div','','row');
-      button(actions,'test',()=>request('test'),true);
-      button(actions,'add',()=>showCode(box,net.url,'probe','title'));
-      link(actions,'NoorHub',net.url);
-     }
-    }
-    if(net.state!=='off')button(box,'disable',()=>{if(confirm(label('disable')+'?'))request('disable');});
    }
-   if(['failed','external'].includes(net.state))link(box,'Home Assistant · Tailscale','/hassio/addon/a0d7b954_tailscale/info');
   }
   const help=el(holder,'div','','remote-help');
   el(help,'h3',label('help'));
@@ -156,9 +135,7 @@ function mount(panel){
    el(details,'summary',label('log'));el(details,'ul').dataset.helpLog='';drawLog();
   }
  }
- async function showCode(box,url,description,caption,invite=false){
-  if(invite?!/^https:\/\/(?:login|console)\.tailscale\.com\/admin\/invite\/[a-zA-Z0-9._~-]{6,512}$/.test(url):
-   url!=='https://tailscale.com/download'&&!/^https:\/\/login\.tailscale\.com\/a\/[a-zA-Z0-9_-]+$/.test(url)&&!/^https?:\/\/100\.\d+\.\d+\.\d+:\d+\/(?:noorhub|api\/noorhub\/remote_probe\/[a-zA-Z0-9_-]+)$/.test(url))return;
+ async function showCode(box,url,description,caption){
   box.querySelector('[data-code]')?.remove();
   const block=el(box,'div');block.dataset.code='';
   el(block,'p',label(description));
@@ -171,33 +148,17 @@ function mount(panel){
    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';
    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))ctx.fillRect((x+4)*6,(y+4)*6,6,6);
   }catch{el(block,'p',label('failed'));}
-  if(invite){
-   const copy=button(block,'copyInvite',async()=>{
-    try{await navigator.clipboard.writeText(url);copy.textContent=label('copied');}
-    catch{
-     if(!block.isConnected||!allowed())return;
-     const field=el(block,'input');field.value=url;field.readOnly=true;field.select();
-     field.setAttribute('aria-label',label('copyInvite'));
-    }
-   });
-  }else link(block,label(caption),url);
-  clearTimeout(qrTimer);
-  qrTimer=setTimeout(()=>{block.remove();if(net.login===url||net.probe===url){delete net.login;delete net.probe;draw();}},1000*(invite?120:net.expires??120));
+  link(block,label(caption),url);
  }
- async function request(action,passive=false){
+ async function request(action,extra={}){
   if(!allowed()||busy)return;
-  clearTimeout(refresh);
-  const old=net;
-  if(!passive){busy=true;error=false;draw();}
+  busy=true;error=false;
   try{
-   const value=await call(action);
+   const value=await call(action,extra);
    if(!allowed()||!holder?.isConnected)return;
    net=value;
-   busy=false;
-   if(!passive||old.state!==net.state||old.login!==net.login||old.probe!==net.probe||old.tested!==net.tested)draw();
-   if(net.probe||net.state==='pending')refresh=setTimeout(()=>{if(holder?.isConnected&&allowed())request('status',true);},3000);
-  }catch{net={state:'failed'};busy=false;draw();}
-  finally{busy=false;}
+  }catch{error=true;}
+  finally{busy=false;draw();}
  }
  function free(){
   frames.clear();capture?.close();capture=null;
@@ -334,8 +295,7 @@ function mount(panel){
   }catch{if(id===epoch){await change('stop');report();}}
  }
  function detach(){
-  family.reset();
-  clearTimeout(refresh);clearTimeout(qrTimer);holder=null;net={};opened=false;
+  holder=null;net={};opened=false;
   controllers.delete(panel);
   if(active()&&!ongoing())change('stop');
  }
@@ -345,10 +305,11 @@ function mount(panel){
  }
  function render(){
   holder=root.querySelector('[data-management] section[data-remote]');
-  if(!allowed()){family.reset();clearTimeout(qrTimer);holder?.replaceChildren();if(active())change('stop');return;}
-  if(!holder){family.reset();clearTimeout(qrTimer);clearTimeout(refresh);opened=false;net={};return;}
+  if(!allowed()){holder?.replaceChildren();if(active())change('stop');return;}
+  if(!holder){opened=false;net={};return;}
+  if(opened&&holder.querySelector("[data-code]")&&!active())return;
   draw();
-  if(opened&&!busy&&!family.visible)request('status',true);
+
  }
  const api={attach,render,matches:p=>p._hass?.connection===connection&&p._hass?.user?.id===actor};
  attach(panel);

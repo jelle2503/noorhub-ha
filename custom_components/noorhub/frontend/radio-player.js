@@ -551,7 +551,8 @@ export class RadioPlayer {
       }
       if(sequence!==this.sequence||this.audioRetry)return;
       if(this.panel.adhanPause?.active){this.pauseForAdhan();return;}
-      this.panel.trackListening?.(audio,'radio');
+      this.panel.trackListening?.(audio,'radio',{album:'Live Quran Radio',title:track.title,artist:track.voice,
+        live:true,onStop:()=>this.stop(),onResume:()=>this.play(key)});
     }catch{
       if(sequence===this.sequence&&!this.adhanStation){this.note=this.t('Audio niet beschikbaar');await this.stop();}
     }finally{
