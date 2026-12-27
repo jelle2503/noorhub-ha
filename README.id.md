@@ -1,6 +1,6 @@
 # NoorHub · Bahasa Indonesia
 
-## Yang baru di 1.0.6
+## Yang baru di 1.0.7
 
 - **Aplikasi lokal** — PC mini terdaftar memperbarui alamat dan sertifikat HTTPS otomatis. Admin bisa menjeda tanpa mengubah Home Assistant.
 - **Di luar rumah** — Dengan Connect, izinkan per perangkat di Ponsel dan tablet. Utamakan jaringan rumah. Hanya di rumah menjaga tautan, pencabutan menghapusnya. Tablet admin tetap lokal.

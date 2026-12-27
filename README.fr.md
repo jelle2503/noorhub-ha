@@ -1,6 +1,6 @@
 # NoorHub · Français
 
-## Nouveautés de 1.0.6
+## Nouveautés de 1.0.7
 
 - **Appli locale** — Les mini-PC enregistrés renouvellent adresse et certificat HTTPS automatiquement. L’admin peut suspendre ce service sans modifier Home Assistant.
 - **À distance** — Avec Connect, autorisez chaque appareil dans Téléphones et tablettes. Réseau local prioritaire. Maison uniquement conserve le lien, révoquer le supprime. Tablette admin locale.

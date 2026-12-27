@@ -1,4 +1,4 @@
-# NoorHub 1.0.6b1
+# NoorHub 1.0.7b1
 
 **Pre-release** · Back up Home Assistant before updating. Restart after installation.
 

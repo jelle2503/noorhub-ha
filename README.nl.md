@@ -1,6 +1,6 @@
 # NoorHub · Nederlands
 
-## Nieuw in 1.0.6
+## Nieuw in 1.0.7
 
 - **Lokale webapp** — De voorbereide mini-pc werkt zijn lokale adres en certificaat automatisch bij zodra de registratiedienst actief is. De beheerder kan deze verbinding pauzeren en hervatten. De bestaande Home Assistant-verbinding blijft apart.
 - **Ook buitenshuis** — Op een geregistreerde Mini Computer met actieve NoorHub Connect-dienst kan de beheerder in Telefoons en tablets per gekoppeld apparaat toegang buitenshuis toestaan. Dezelfde app kiest eerst de thuisverbinding. Met Alleen thuis behoud je de lokale koppeling. Met Toegang intrekken verwijder je de toegang helemaal. De voorbereide beheertablet blijft lokaal.

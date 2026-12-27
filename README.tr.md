@@ -1,6 +1,6 @@
 # NoorHub · Türkçe
 
-## Yenilikler · 1.0.6
+## Yenilikler · 1.0.7
 
 - **Yerel web uygulaması** — Kayıtlı mini bilgisayarlarda adres ve HTTPS sertifikası otomatik yenilenir. Yönetici Home Assistant’ı etkilemeden duraklatabilir.
 - **Ev dışında** — Connect ile Telefonlar ve tabletler bölümünden cihaz bazında izin verin. Önce ev ağı denenir. Yalnızca evde eşleşmeyi korur, iptal siler. Yönetici tableti yereldir.

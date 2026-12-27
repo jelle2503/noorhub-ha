@@ -1,6 +1,6 @@
 # NoorHub · Deutsch
 
-## Neu in 1.0.6
+## Neu in 1.0.7
 
 - **Lokale Web-App** — Registrierte Mini-PCs erneuern Adresse und HTTPS-Zertifikat automatisch. Admins können das unabhängig von Home Assistant pausieren.
 - **Unterwegs** — Mit Connect pro Gerät unter Telefone und Tablets erlauben. Zuerst Heimnetz. Nur zu Hause behält die Kopplung, Entziehen löscht sie. Admin-Tablet nur lokal.

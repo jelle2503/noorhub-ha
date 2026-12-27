@@ -1,6 +1,6 @@
 # NoorHub · Español
 
-## Novedades de 1.0.6
+## Novedades de 1.0.7
 
 - **Aplicación local** — Los mini-PC registrados renuevan dirección y certificado HTTPS automáticamente. El administrador puede pausarlo sin cambiar Home Assistant.
 - **Fuera de casa** — Con Connect, autoriza cada dispositivo en Teléfonos y tabletas. Primero la red local. Solo en casa mantiene el vínculo, revocar lo borra. Tableta de administración solo local.

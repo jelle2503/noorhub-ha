@@ -1,6 +1,6 @@
 # NoorHub · English
 
-## New in 1.0.6
+## New in 1.0.7
 
 - **Local web app** — Registered mini PCs renew the local address and HTTPS certificate automatically. Admins can pause this without changing Home Assistant.
 - **Away access** — With Connect active, allow each device in Phones and tablets. Home first. Home only keeps pairing, revoke removes it. Admin tablet stays local.
