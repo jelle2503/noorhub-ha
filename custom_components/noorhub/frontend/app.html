@@ -16,6 +16,8 @@
 main{width:min(92%,460px);margin:max(7vh,env(safe-area-inset-top)) auto;padding:32px;border-radius:26px;background:#fffcf5;box-shadow:0 12px 58px #59401814;text-align:center}
 h1{font:36px Georgia,serif;margin:10px 0}output{display:block;font:34px ui-monospace,monospace;letter-spacing:3px;color:#754616}
 button{color:white;background:#07564d;padding:14px 22px;font:inherit;border:0;border-radius:14px;cursor:pointer;margin:8px}
+#code:not(:empty){background:#f8eed8;border-radius:16px;padding:12px 4px;font-size:clamp(23px,7vw,34px);line-height:1.35;white-space:nowrap}#remaining{font-variant-numeric:tabular-nums}#hint:not(:empty){margin:12px auto;font-size:15px;max-width:320px}#browser{color:#07564d;background:transparent;text-decoration:underline}button{min-height:44px}#install:not([hidden])+#go{background:transparent;color:#07564d}
+@media(max-width:420px){main{padding:24px 18px}}@media(prefers-color-scheme:dark){body{background:#102e2a;color:#fff4d8}main{background:#183c36}#hint,#remaining,small,#install:not([hidden])+#go,#browser{color:#e1d5bc}#code:not(:empty){background:#102e2a;color:#ffdd97}button{background:#f1d7a2;color:#12382d}}
 [hidden]{display:none!important}small{display:block;color:#605037}#banner{position:fixed;inset:auto 10px max(16px,env(safe-area-inset-bottom));margin:auto;max-width:28em;z-index:50000;font-size:14px}
 </style>
 <script type="module" src="./app.js"></script>
@@ -23,7 +25,9 @@ button{color:white;background:#07564d;padding:14px 22px;font:inherit;border:0;bo
 <body>
 <main id="intro"><img src="./noorhub-mark.png" width="68" height="68" alt="">
 <h1>NoorHub</h1><p id="status" role="status">NoorHub Connect</p><output id="code" dir="ltr"></output>
-<button id="go" hidden></button><button id="install" hidden></button>
+<small id="remaining" dir="auto"></small>
 <small id="hint"></small>
+<button id="install" hidden></button><button id="go" hidden></button>
+<button id="browser" hidden></button>
 </main><div id="mount"></div><button hidden id="banner"></button>
 </body></html>

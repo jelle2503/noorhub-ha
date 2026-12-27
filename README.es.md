@@ -1,119 +1,41 @@
 # NoorHub · Español
 
-## Novedades de 1.0.5
+## Novedades de 1.0.6
 
-- **iDEAL** — Retoma el pago en Suscripción.
-- **Plus · Family** — Prueba 30 días desde la verificación.
-- **App** — ¿Pago bloqueado? Copia el enlace.
-- **Mollie** — Elige un método compatible.
-- **€0,01** — Prueba con iDEAL o tarjeta.
-- **Bancontact · EPS** — 0,02 € / 1 € con permiso, sin reembolso.
-- **Family Lifetime** — Código bajo la periodicidad.
-- **Masjid Connect** — En Corán desde Basic.
-- **Masjid Connect** — Busca mezquita, idioma o emisión.
-- **Live** — Rojo indica el directo.
-- **Audio** — Onda fija con movimiento reducido.
-- **Agenda** — Dos eventos, despliega el resto.
-- **★** — Elige Mi mezquita en favoritos.
-- **Live** — Activa avisos en ⚙.
-- **Audio** — Reproducción automática en altavoz vía ⚙.
-- **NoorHub Connect** — Añade la app al inicio por HTTPS en casa.
-- **Connect** — El titular vincula dispositivo y perfil en Gestión.
-- **VPN** — Nuevo asistente. Gestiona aparte los accesos externos.
-- **Connect** — Permite o revoca acceso remoto por dispositivo.
-- **Webapp** — Se actualiza en casa tras escuchar.
-- **Wall Display** — Solo local en la app web.
-- **Audio** — Controla Studio y radio en móviles compatibles.
-- **📚** — 120 lecciones con fuentes en nueve idiomas.
-- **📖** — Practica situaciones a solas o en familia.
-- **99 nombres de Alá** — Desde Basic busca por nombre, sonido o sentido.
-- **Plus** — Todos los perfiles.
-- **Studio** — Continúa al recargar.
-- **Suscripción** — Todo perfil sin PIN admin.
-- **Mollie** — Solo el comprador reanuda.
-- **Basic · Plus · Family** — 16 · 24 · 28
-- **Módulos** — Todas activas de inicio.
-- **Módulos** — Oculta en Ajustes sin PIN.
-- **99 nombres** — Aleya por nombre.
-- **99 nombres** — Cinco vistas en ⚙.
-- **99 nombres** — Favoritos y fichas.
-- **99 nombres** — Cabecera a tu color.
-- **99 nombres** — Tus colores con bronce.
-- **Zakat** — Cálculo rápido o guiado.
-- **Zakat** — Nisab de oro, plata o manual.
-- **Zakat** — Oculta importes. Salir los borra.
-- **Sadaqah** — Buena acción solo o juntos.
-- **Sadaqah** — Flor diaria sin importe.
-- **📚** — 10 rutas, 24 capítulos.
-- **📚** — Repaso privado a 1 y 7 días.
-- **📚** — Se guardan las marcas.
-- **Gestión** — Ajustes → Gestión con PIN.
-- **Gestión** — Un botón por sección.
-- **Perfil** — Ajustes en Personal.
-- **Perfil** — ⚙ solo cambia tu tarjeta.
-- **Control Center** — Instalación y registro en Gestión.
-- **Control Center** — Admin ve CPU, RAM, disco y °C.
-- **Control Center** — Máximos de 7 días.
-- **Family Focus** — Bloqueo de TV en Gestión.
-- **TV** — Gestión fija límites y acceso al cine en casa.
-- **TV** — Todos ven los tiempos y la noche de cine.
-- **Calendario** — Fuente del admin, avisos propios.
-- **Ramadan** — Altavoz del admin, tú eliges hora.
-- **Sunnah** — Altavoz del admin, tú los días.
-- **🏆** — Metas y puntos en Gestión.
-- **Sadaqah** — Proyectos IHH en Gestión.
-- **Adhan** — Luces solo en HA.
-- **Jumu’ah** — Gestión elige horas, recitador, altavoces e inicio.
-- **Adhan** — Gestión configura listas, altavoces y volumen.
-- **Prayer Journey** — Tu diseño en ⚙.
-- **Iqama** — Visible vía Gestión → Adhan.
-- **Ramadan** — Cabecera estable al girar y reabrir.
-- **🏆** — Opción hombres +2 por rezo en mezquita.
-- **🏆** — Dua y dhikr el mismo día +2.
-- **🏆** — Practicar ablución y oración el mismo día +2.
-- **Studio** — Viernes, Al-Kahf local cuenta al 95 %.
-- **🏆** — Confirma reinicio en Perfiles.
-- **PIN** — TV y Privado juntos. Titular con PIN admin.
-- **Quiz** — Cerrar y audio bajo la barra.
-- **Quiz** — Salida bajo la puntuación.
-- **Wall** — Sin 2.0 en el menú.
-- **Wall** — Diseño y fondo en cada dispositivo.
-- **Wall** — Copia por perfil, Panorama para nuevos.
-- **Wall** — Diseño fijo en vertical.
-- **Wall** — Perfil de tableta sin código.
-- **NoorHub TV** — Recibir en Gestión → Cast.
-- **Salvapantallas** — General → No, reloj o Wall.
-- **Reposo** — Perfil fijo o activo en Gestión.
-- **Reposo** — 1–60 min por equipo.
-- **Reposo** — Vista admin en General.
-- **Wall** — Pantalla completa con audio.
-- **🎨** — Colores de tarjeta propios.
-- **🎨** — Color de cabecera propio.
-- **🎨** — Cabecera clásica según tema.
-- **🎨** — Original o claro/oscuro.
-- **🎨** — Modo por tarjeta, cielo dinámico.
-- **🎨** — Sigue dispositivo o sol.
-- **🎨** — Ayuda en Auto o Sol.
-- **Calendario** — Fechas y flechas claras en la rueda.
-- **Calendario** — Cráteres y brillo cálido.
-- **Quran Journey** — El abanico adopta el color de la tarjeta.
-- **Studio** — El mushaf adopta el color de la tarjeta.
-- **Ayah** — Aleya y fonética a juego.
-- **Hadith** — Mesa e índice adoptan el color de la tarjeta.
-- **Hifz** — El patio toma los tonos del cielo.
-- **NoorHub Live** — Títulos oscuros en fondo claro.
-- **TV** — Temporizador y aro usan tu color.
-- **🏆** — Pista y copa usan el color de la tarjeta.
-- **Support** — Titular comparte estado hasta 30 min.
-- **Support** — Permiso para ver y controlar ambas apps.
-- **Support** — Guardar con permiso.
-- **Support** — Cierra datos privados antes de compartir.
-- **Support** — Detén ayuda o control en HA.
-- **Uso** — Incluye ID. Desactiva en General.
-- **Uso** — Confirmación del titular en General.
-- **Plus** — Prueba con cupón por invitación. Dos días por 0,01 €, después 4,99 €/mes hasta cancelar.
-- **Buzón** — Traducidos tras instalar.
-- **Buzón** — Los 24 puntos de 1.0.3b1.
+- **Aplicación local** — Los mini-PC registrados renuevan dirección y certificado HTTPS automáticamente. El administrador puede pausarlo sin cambiar Home Assistant.
+- **Fuera de casa** — Con Connect, autoriza cada dispositivo en Teléfonos y tabletas. Primero la red local. Solo en casa mantiene el vínculo, revocar lo borra. Tableta de administración solo local.
+- **Mushaf** — En Corán hay 13 ediciones para todos los planes. Pasa páginas o ve a una sura.
+- **Primer inicio** — Conecta la tableta preparada al wifi y elige PIN de administración y perfiles. Home Assistant puede venir configurado.
+- **Mezquita** — Elige tu mezquita con MAWAQIT durante la configuración de la tableta.
+- **Vincular** — Último paso o Ajustes → Administración → Teléfonos y tabletas en la tableta preparada. Los móviles familiares no pueden autorizar.
+- **QR móvil** — En Acceso remoto el administrador del equipo preparado muestra el QR de la app. Por sí solo no da acceso.
+- **Inicio** — En casa, escanea, añade a inicio y abre el icono. En dos minutos confirma perfil, ocho cifras y PIN de administrador en la tableta.
+- **Altavoces** — Ayuda wifi para Compact y equipos compatibles en el asistente o Administración → Altavoces.
+- **Detección** — En casa el administrador ve juntos los altavoces sin nombre. Aplaza un día o abre Altavoces.
+- **Habitaciones** — Prueba el sonido y da nombres para todos. En blanco se conserva el original. Marca los ocultos para mostrarlos.
+- **Retomar** — Home Assistant guarda la página por perfil y edición.
+- **Favoritos y notas** — Guarda y recupera libros, páginas y también versículos en las cuatro ediciones de texto.
+- **Estilo** — Plus y Family eligen Iluminado o Clásico en ⚙ o Apariencia. Basic ofrece vista previa.
+- **Ilustraciones** — Página iluminada y vista previa siguen los colores de ilustración independientemente de la tarjeta.
+- **Audio Mushaf** — Todos pueden guardar por perfil una recitación de Studio por versículo en Hafs Madinah y Tajwid.
+- **Seguir** — Toca el versículo y reproduce. Se resalta hasta el final de página en este dispositivo. Desplázate dentro del versículo en la onda.
+- **Plan de lectura** — Activa ambos módulos. Plus y Family abren el primer versículo pendiente de la sesión o del día en Hafs Madinah o Tajwid.
+- **Audio del plan** — Journey reproduce los versículos previstos. Escucharlos no los marca como leídos.
+- **Progreso** — Pasar página o completar la sesión vinculada actualiza el plan. La lectura libre queda aparte.
+- **Parar antes** — Marca hasta el último versículo leído. Retoma en el siguiente pendiente.
+- **Masjid Connect** — En Corán todos pueden escuchar aquí cualquier mezquita en directo. Los altavoces se controlan aparte.
+- **Directo** — Pausa o detén desde la tarjeta o el panel de escucha. Vuelve en directo, automáticamente cinco minutos tras el adhan si sigue la emisión.
+- **Burbujas** — Ve perfil y mezquita en pantalla, altavoz o grupo. Controla tu emisión en el panel de escucha.
+- **Puntos familiares** — Masjid suma ¼ de punto por 15 min como Studio y radio, incluso en altavoz con pantalla apagada. Sin pausas, silencio, volumen cero ni duplicados.
+- **Prayer Journey** — Reloj abajo a la izquierda incluso en vista previa. El sol y la luna recorren el arco libremente.
+- **Wall Display** — Una cruz vuelve a la tarjeta o vista previa incluso en tabletas sin pantalla completa nativa.
+- **Tras actualizar** — Editar diseño junto a Pantalla completa incluso con la vista anterior cargada. Guarda sin PIN de administrador.
+- **Wall a distancia** — Con acceso remoto y dispositivo vinculado edita tu diseño. En casa el administrador escoge el perfil del salvapantallas en Ajustes → Administración.
+- **Módulos** — Home Assistant actualiza la misma sección al terminar la reproducción, edición o formulario.
+- **Dispositivos vinculados** — En casa la app aplica descargas completas desde cualquier módulo y reintenta comprobaciones interrumpidas.
+- **Prueba Family** — Suscripción indica tres días y primer cobro en la prueba especial confirmada. La habitual sigue en 30 días.
+- **Planes** — Basic 17, Plus 25 y Family 29 módulos. Elige tarjetas por perfil en Ajustes → Módulos.
+- **Historial** — Lee los cambios de 1.0.5b1 en tu idioma en Mensajes tras actualizar.
 
 ## Instalación
 
@@ -127,21 +49,22 @@ Las actualizaciones disponibles aparecen en tu bandeja de entrada personal. Prim
 
 Basic es gratis. Plus y Family incluyen todos los perfiles del hogar.
 
-### Basic · 16 módulos gratuitos
+### Basic · 17 módulos gratuitos
 
 - Horarios de oración y adhan compartido
 - Quran Studio y Live Quran Radio
 - 245 súplicas y 85 adhkar en ocho sesiones
 - Masjid Connect
+- Mushaf
 
-### Plus · 24 módulos para todos los perfiles
+### Plus · 25 módulos para todos los perfiles
 
 - Todo lo de Basic y ocho módulos más
 - Tahajjud y Sunnah Fasting Planner
 - Colores personalizados y temas Signature
 - 120 lecciones en nueve idiomas. Lee la fuente, practica y repasa al cabo de uno y siete días.
 
-### Family · 28 módulos para todos los perfiles
+### Family · 29 módulos para todos los perfiles
 
 - Plus y 4 módulos familiares más
 - Todos ven los tiempos y la noche de cine.
@@ -162,6 +85,7 @@ NoorHub activa tu licencia automáticamente al confirmarse el pago, también en 
 - **Prayer Journey** — Horarios, iqama, cuenta atrás y adhan. Favoritos distintos para el Fajr y las demás oraciones.
 - **Masjid Connect** — Descubre mezquitas, consulta el programa del día y escucha en directo. Elige una por perfil y configura avisos y reproducción automática en el engranaje.
 - **Radio del Corán en directo** — Escucha tres emisoras en directo y consulta las recitaciones actuales y las próximas.
+- **Mushaf** — En Corán hay 13 ediciones para todos los planes. Pasa páginas o ve a una sura.
 - **Quran Studio** — Quran Studio continúa con la siguiente sura del mismo recitador.
 - **99 nombres de Alá** — Desde Basic busca por nombre, sonido o sentido. Aleya por nombre. Cinco vistas en ⚙. Favoritos y fichas.
 - **Daily Hadith** — Lee el hadiz diario con una explicación y una referencia a la fuente.

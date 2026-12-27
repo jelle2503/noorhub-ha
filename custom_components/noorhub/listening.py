@@ -1,4 +1,5 @@
 """Short-lived household listening state. No history, arbitrary playback URLs or HA user IDs."""
+from copy import deepcopy
 from functools import lru_cache
 import math
 import re
@@ -7,16 +8,16 @@ import time
 from . import household
 from .const import CHAPTER_TRACKS
 from .friday import speaker_group
-from .multiroom import online, visible_targets
+from .multiroom import group_members, online, visible_targets
 from .quran_transport import ACTIVE
 from .radio import STATIONS
 
 BUSY = "Speaker is bezet"
 PROTECTED = "De adhan is beschermd"
 STALE = "Deze stream is niet meer beschikbaar"
-ROUTES = {"quran", "radio", "hifz", "dua", "verse_schedule"}
+ROUTES = {"quran", "radio", "hifz", "dua", "verse_schedule", "masjid"}
 COMMANDS = {"pause": ("media_pause", 1), "resume": ("media_play", 16384), "stop": ("media_stop", 4096)}
-LOCAL = {"quran", "radio", "hifz", "dua", "adhkar", "journey", "ayah", "kids", "live"}
+LOCAL = {"quran", "radio", "hifz", "dua", "adhkar", "journey", "ayah", "kids", "live", "masjid"}
 
 
 def coverage(rt, entity, catalog=None):
@@ -112,6 +113,12 @@ def chapter_for(url):
     return None
 
 
+def mosque_name(rt, station):
+    # Resolve only the public directory ID. Never accept names or URLs from a client.
+    return next((s["name"][:150] for s in getattr(getattr(rt, "masjid", None), "stations", ())
+                 if s.get("id") == station and isinstance(s.get("name"), str)), None)
+
+
 def title_info(route, url, slot):
     # Only public programme fields or numeric references. Never forward HA media metadata.
     if route == "radio" and (radio := slot.get("radio")):
@@ -185,6 +192,22 @@ def overview(rt, account, member, admin, connection):
     return items, result
 
 
+def quiet(rt, entity, state, matched):
+    pause = getattr(rt, "adhan_pause", None)
+    if pause and entity in pause.items:
+        return True
+    def silent(s):
+        return s.attributes.get("is_volume_muted") or s.attributes.get("volume_level") == 0
+    if silent(state):
+        return True
+    members = [s for child in group_members(state) if child != entity
+               and online(s := rt.hass.states.get(child))]
+    if members:
+        playing = [s for s in members if s.state == "playing"]
+        return all(silent(s) for s in (playing or members))
+    return bool(matched and silent(matched))
+
+
 def rows(rt, account, member, admin, connection=None, *, radio=None):
     family = rt.families.get(account, {})
     avatars = household.avatars(family)
@@ -209,9 +232,10 @@ def rows(rt, account, member, admin, connection=None, *, radio=None):
             row = dict(name=name, avatar=avatars.get(key, 0), speaker=entity, route=route, own=own,
                        state=matched.state if matched else "starting", **title_info(route, url, slot))
             pause = getattr(rt, "adhan_pause", None)
-            if (pause and entity in pause.items or any(
-                    s.attributes.get("is_volume_muted") or s.attributes.get("volume_level") == 0
-                    for s in (state, matched) if s is not None)):
+            if route == "masjid":
+                if title := mosque_name(rt, url.rpartition("/")[0].rpartition("/")[2]):
+                    row["title"] = title
+            if quiet(rt, entity, state, matched):
                 row["quiet"] = True
             if (own or admin) and not (pause and entity in pause.items):
                 row["token"] = str(token)
@@ -226,17 +250,21 @@ def rows(rt, account, member, admin, connection=None, *, radio=None):
                 levels = [rt.hass.states.get(t).attributes.get("volume_level") for t in volume_targets(rt, entity)]
                 if matched and levels and all(level_ok(v) for v in levels):
                     row["volume"] = round(sum(levels) / len(levels), 3)
-            if radio is not None and route == "radio" and row["state"] == "playing" and not row.get("quiet"):
+            if radio is not None and route in ("radio", "masjid") and row["state"] == "playing" and not row.get("quiet"):
                 radio.add(key)
             result.append(row)
     for client, (actor, local) in getattr(rt, "local_listening", {}).items():
         key = household.selected_member(account, actor)
         name = profile(family, key)
-        if radio is not None and name and any(item["route"] == "radio" and item["state"] == "playing" for item in local):
+        if radio is not None and name and any(item["route"] in ("radio", "masjid") and item["state"] == "playing" for item in local):
             radio.add(key)
         if name and client != id(connection):
             for item in local:
-                result.append({**item, "name": name, "avatar": avatars.get(key, 0), "own": key == member})
+                row = {**item, "name": name, "avatar": avatars.get(key, 0), "own": key == member}
+                if item["route"] == "masjid":
+                    if title := mosque_name(rt, row.pop("station")):
+                        row["title"] = title
+                result.append(row)
     return result
 
 
@@ -249,7 +277,13 @@ def presence(rt, connection, user, value):
                 or not isinstance(item.get("route"), str) or item["route"] not in LOCAL
                 or item.get("state") not in ("playing", "paused")
                 or type(item.get("chapter", 1)) is not int or not 1 <= item.get("chapter", 1) <= 114
-                or item.get("station", "all") not in STATIONS):
+                or not isinstance(item.get("station", "all"), str)):
+            raise ValueError(STALE)
+        if item["route"] == "masjid":
+            if (set(item) != {"route", "state", "station"} or not rt.active(34, user)
+                    or not re.fullmatch(r"pilot|[a-f0-9]{16}", item["station"])):
+                raise ValueError(STALE)
+        elif item.get("station", "all") not in STATIONS:
             raise ValueError(STALE)
     if value:
         rt.local_listening[id(connection)] = (user, value)
@@ -307,6 +341,111 @@ async def control(rt, account, member, admin, value):
             rt.temporary_audio[entity]["radio"]["seek"] = True
         return
     raise ValueError(STALE)
+
+# Keep only recent monotonic seconds in memory. All sources for one profile
+# share these seconds, including two open dashboards and overlapping groups.
+class ListeningClock:
+    def __init__(self):
+        self.windows = {}
+        self.previous = {}
+
+    def reset(self, account):
+        for key in list(self.windows):
+            if household.selected_member(account, key[0]):
+                del self.windows[key]
+        for user in list(self.previous):
+            if household.selected_member(account, user):
+                del self.previous[user]
+
+    @staticmethod
+    def eligible(rt, user):
+        account, _, member = user.partition("/")
+        family = rt.families.get(account, {})
+        if (family.get("competition") and family.get("members")
+                and (not member or member in family["members"]) and rt.active(25, user)):
+            return family
+
+    def add(self, user, day, round_id, now, seconds):
+        window = self.windows.setdefault((user, day, round_id), dict(seen=set(), pending=0))
+        seen = window["seen"]
+        seen.intersection_update(range(now - 15, now + 1))
+        window["pending"] += len(seconds - seen)
+        seen.update(seconds)
+        window["last"] = now
+
+    def local(self, rt, user, value, today):
+        family = self.eligible(rt, user)
+        if (not family or not isinstance(value, dict) or set(value) != {"day", "round", "ages"}
+                or value["day"] != today or type(value["round"]) is not int
+                or value["round"] != family.get("competition_round", 0)
+                or not isinstance(value["ages"], list) or not 1 <= len(value["ages"]) <= 15
+                or any(type(a) is not int or not 0 <= a < 15 for a in value["ages"])):
+            raise ValueError(STALE)
+        now = int(time.monotonic())
+        self.add(user, today, value["round"], now, {now - a for a in value["ages"]})
+
+    def speakers(self, rt):
+        for route, module in (("masjid", 34), ("radio", 26), ("quran", 3)):
+            for entity, (_, _, owner) in rt.audio_sessions.get(route, {}).items():
+                if not owner or not visible_targets(rt.settings, [entity]):
+                    continue
+                state = rt.hass.states.get(entity)
+                request = request_for(rt, route, entity)
+                if not request or not online(state):
+                    continue
+                matched = request.group_state(state, rt.hass.states)
+                if not matched or matched.state != "playing" or quiet(rt, entity, state, matched):
+                    continue
+                family = self.eligible(rt, owner)
+                if family and rt.active(module, owner):
+                    yield owner, family.get("competition_round", 0)
+
+    async def tick(self, rt, today):
+        # Called under the runtime lock. Do not extrapolate across a suspended
+        # system, a changed profile, midnight or a competition reset.
+        now = int(time.monotonic())
+        current = {}
+        for user, round_id in self.speakers(rt):
+            prior = self.previous.get(user)
+            current[user] = (today, round_id, now)
+            if prior and prior[:2] == (today, round_id) and 0 < now - prior[2] <= 3:
+                self.add(user, today, round_id, now, set(range(prior[2] + 1, now + 1)))
+        self.previous = current
+        due, written = {}, []
+        for key, w in list(self.windows.items()):
+            user, day, round_id = key
+            idle = day != today or now - w["last"] > 15
+            if not w["pending"]:
+                if idle:
+                    del self.windows[key]
+                continue
+            account, _, member = user.partition("/")
+            # A prior pause may have saved a partial minute. Flush at the next
+            # whole minute so the quarter point appears at 15:00, even on resume.
+            if w["pending"] < 60 and not idle:
+                scores = rt.families.get(account, {}).get("scores", {}).get(member or household.BASE, {})
+                if scores.get(day, {}).get("media_seconds", 0) % 60 + w["pending"] < 60:
+                    continue
+            family = self.eligible(rt, user)
+            if not family or round_id != family.get("competition_round", 0):
+                del self.windows[key]
+                continue
+            if account not in due:
+                due[account] = deepcopy(family)
+            scores = due[account].setdefault("scores", {}).setdefault(member or household.BASE, {})
+            row = scores.setdefault(day, {})
+            written.append(w)
+            # Keep the legacy fixed points on old days, as in household.update.
+            if not household.MEDIA_EVENTS.intersection(row):
+                row["media_seconds"] = min(25 * 3600, row.get("media_seconds", 0) + w["pending"])
+        if due:
+            families = {**rt.families, **due}
+            await rt.save(families=families)
+            rt.families = families
+            for w in written:
+                w["pending"] = 0
+            rt.hass.bus.async_fire("noorhub_family_changed")
+
 
 def publish(rt):
     """The existing wake tick only emits a new list when it actually changes."""

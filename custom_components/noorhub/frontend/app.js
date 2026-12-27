@@ -1,6 +1,9 @@
 // Standalone shell for the existing versioned dashboard. The LAN is always tried first.
 import {releaseMedia} from './mobile-media.js';
 const $=id=>document.getElementById(id);
+// A public launch hint only. The permission stays with the USB operator.
+const workshop=location.hash==='#werkplaats' && /^nh-[0-9a-f]{32}\.lan\.noorhubhome\.com$/.test(location.hostname);
+if(workshop)history.replaceState(null,'',location.pathname);
 const nl=navigator.language.startsWith('nl'), t=(a,b)=>nl?a:b;
 document.documentElement.lang=nl?'nl':'en';
 const local=new URL('/api/noorhub/app/socket',location.href);
@@ -26,9 +29,21 @@ function store(data){
     };
   });
 }
-let device,active,hub,retry,connecting=false,backoff=1000,installPrompt;
+let device,active,hub,retry,connecting=false,backoff=1000,installPrompt,countdown;
+const installed=()=>matchMedia('(display-mode: standalone)').matches||!!navigator.standalone;
+const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const homeOnly=t('Dit apparaat werkt alleen thuis. Verbind met je thuiswifi of laat de beheerder ‘Ook buitenshuis’ aanzetten.','Home access only. Connect to your home Wi-Fi or ask the administrator to enable access away from home.');
+async function setRelay(relay){
+  if(!device||device.relay===relay)return;
+  // Only accept the two deployment URLs from an authenticated LAN message.
+  if(relay!==null&&!/^wss:\/\/(?:connect\.noorhubhome\.com\/v1|noorhubhome\.com\/api\/connect)\/[a-f0-9]{64}$/.test(relay))return;
+  device.relay=relay;
+  await store(device);
+}
 const retryText=t('Opnieuw proberen','Try again');
 function show(text,action,handler){
+  clearInterval(countdown);
+  $('remaining').textContent='';
   $('intro').hidden=false;
   $('status').textContent=text;
   $('code').textContent='';
@@ -37,10 +52,16 @@ function show(text,action,handler){
   $('go').onclick=handler||null;
 }
 window.addEventListener('beforeinstallprompt',event=>{
-  event.preventDefault();installPrompt=event;
+  event.preventDefault();
+  if(installed()||workshop||device)return;
+  installPrompt=event;
   $('install').textContent=t('Op beginscherm zetten','Install NoorHub');
   $('install').hidden=false;
-  $('install').onclick=async()=>{await installPrompt.prompt();$('install').hidden=true;};
+  $('install').onclick=async()=>{
+    $('install').hidden=true;
+    try{await installPrompt.prompt();}catch{}
+    installPrompt=null;
+  };
 });
 async function cacheHome(command='prepare'){
   const reg=await navigator.serviceWorker.ready;
@@ -51,72 +72,119 @@ async function cacheHome(command='prepare'){
     reg.active.postMessage(command,[port.port2]);
   });
 }
-// The new release is already cached, so a busy phone can keep its current
-// document. Only reload on the start screen, without media or an open task.
-let updating,waiting=false,reloadTimer,lastInput=-Infinity;
-for(const name of ['pointerdown','keydown','input','wheel','touchstart']){
-  window.addEventListener(name,()=>{lastInput=performance.now();},{capture:true,passive:true});
-}
-function inUse(root){
-  if(!root)return false;
-  if(root.querySelector('dialog[open], [aria-modal="true"], input:focus, textarea:focus, [contenteditable]:focus'))return true;
-  for(const media of root.querySelectorAll('audio,video'))if(!media.paused&&!media.ended)return true;
-  for(const el of root.querySelectorAll('*'))if(el.shadowRoot&&inUse(el.shadowRoot))return true;
-  return false;
-}
+// Use the same activity and draft checks as the Home Assistant dashboard.
+// Wait for the worker to commit the whole release, including lazy modules.
+let updating,waiting=false,reloadTimer,retrySync;
 function applyUpdate(){
   clearTimeout(reloadTimer);
   if(!waiting||document.hidden||!active||active.remote||!device)return;
-  const panel=hub?.main?.firstElementChild;
-  if(performance.now()-lastInput<5000||hub&&(hub.current!=='home'||!panel?.data||
-    panel.page!=='home'||panel.busy||panel.idleWall||panel.adhanPause?.active||
-    panel.activePlayback?.()||navigator.mediaSession?.playbackState==='playing'||inUse(panel.shadowRoot))){
-    reloadTimer=setTimeout(applyUpdate,5000);
+  if(!hub?.safeToRefresh()){
+    reloadTimer=setTimeout(applyUpdate,2000);
     return;
   }
   waiting=false;
+  hub.rememberPage();
   location.reload();
 }
-function checkHome(){
+function checkHome(retried=false){
   if(!active||active.remote||updating)return;
   // No background network poll. HA restarts, local reconnection and returning
   // to the foreground are the opportunities to pick up a new installation.
+  clearTimeout(retrySync);
   updating=cacheHome('check').then(result=>{
-    if(!result||!device)return;
+    if(!device)return;
+    if(!result){
+      // A restart can leave the asset server briefly unavailable. No
+      // permanent poll. Retry the interrupted check once on the same LAN.
+      if(!retried)retrySync=setTimeout(()=>checkHome(true),15000);
+      return;
+    }
     waiting=!!result.reload;
     applyUpdate();
   }).catch(()=>{}).finally(()=>{updating=null;});
 }
-function pair(){
-  show(t('Houd de beheerder bij de hand.','Have your administrator ready.'));
+function pair(factory=false){
+  factory=factory===true;
+  $('install').hidden=true;
+  $('hint').textContent='';
+  show(t('Verbinden met je NoorHub…','Connecting to your NoorHub…'));
   const ws=new WebSocket(local);
-  let paired=false;
-  ws.onopen=()=>ws.send('pair');
+  let paired=false,provisional;
+  const again=()=>pair(factory);
+  ws.onopen=()=>ws.send(factory?'pair_set':'pair');
   ws.onmessage=async e=>{
     const result=JSON.parse(e.data);
+    if(factory){
+      if(result.saved&&provisional){
+        paired=true;device=provisional;
+        $('hint').textContent='';
+        show(t('Tablet gekoppeld · ','Tablet paired · ')+device.id.slice(-6),t('Open NoorHub','Open NoorHub'),connect);
+        return;
+      }
+      if(!result.workshop){ws.close();return;}
+      if(result.code){
+        show(t('Laat deze pagina open voor de Tablethulp. De code is twee minuten geldig.','Keep this page open for tablet setup. The code is valid for two minutes.'));
+        $('code').style.cssText='font-size:18px;letter-spacing:0;overflow-wrap:anywhere';
+        $('code').textContent='NoorHub '+location.hostname.slice(27,35).toUpperCase()+' / '+result.code;
+        return;
+      }
+    }
     if(result.code){
       show(t('Laat de beheerder deze code binnen twee minuten bij jouw profiel invoeren.','Ask your administrator to enter this code for your profile within two minutes.'));
       $('code').textContent=result.code.slice(0,4)+' '+result.code.slice(4);
+      const expires=Date.now()+1000*Math.min(120,result.ttl||120);
+      function tick(){
+        const n=Math.max(0,Math.ceil((expires-Date.now())/1000));
+        $('remaining').textContent=t('Nog ','Time left ')+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+        if(!n){clearInterval(countdown);ws.close();}
+      }
+      tick();countdown=setInterval(tick,1000);
       return;
     }
     paired=true;
     try{
       const key=await crypto.subtle.importKey('raw',decode(result.secret),'AES-GCM',false,['encrypt','decrypt']);
-      device={id:result.device,member:result.profile,key,relay:result.relay};
-      await store(device);
+      const record={id:result.device,member:result.profile,key,relay:result.relay};
+      if(factory){
+        if(result.profile!=='self'||result.relay!==null)throw Error('scope');
+        await store(record);
+        provisional=record;
+        ws.send('stored');
+        return;
+      }
+      await store(record);
+      device=record;
       $('hint').textContent='';
       show(t('Gekoppeld apparaat · ','Paired device · ')+device.id.slice(-6),t('Open NoorHub','Open NoorHub'),connect);
-    }catch{show(t('Opslaan mislukt. Controleer privébrowsen.','Storage unavailable. Check private browsing.'),retryText,pair);}
+      $('hint').textContent=device.relay?t('Thuis en onderweg via hetzelfde icoon.','Use the same icon at home and away.'):t('Alleen thuis op je eigen wifi.','At home on your own Wi-Fi.');
+    }catch{show(t('Opslaan mislukt. Controleer privébrowsen.','Storage unavailable. Check private browsing.'),retryText,again);ws.close();}
   };
-  ws.onclose=()=>{if(!paired)show(t('Koppelen lukt alleen thuis. Vraag een nieuwe code aan.','Pair at home. Request a new code.'),retryText,pair);};
+  ws.onclose=()=>{
+    if(!paired&&factory){
+      if(provisional)show(t('Controleer de koppeling door NoorHub opnieuw te openen.','Reopen NoorHub to verify pairing.'),retryText,()=>location.reload());
+      else show(t('Controleer de werkorder en de verbinding met de HP.','Check the setup order and connection to the hub.'),retryText,again);
+      return;
+    }
+    if(!paired)show(t('Koppelen lukt alleen thuis. Vraag een nieuwe code aan.','Pair at home. Request a new code.'),retryText,pair);};
 }
 async function enroll(){
   show(t('NoorHub voorbereiden…','Preparing NoorHub…'));
   const ready=await cacheHome().catch(()=>false);
   if(!ready){show(t('Open thuis op wifi en controleer vrije opslagruimte.','Open on home Wi-Fi and check free space.'),retryText,enroll);return;}
-  show(t('Voeg NoorHub toe aan je beginscherm en open het icoon om te koppelen.','Add NoorHub to your home screen and open the icon to pair.'),t('Koppel dit apparaat','Pair this device'),pair);
-  if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)
-    $('hint').textContent=t('iPhone · Deel → Zet op beginscherm. Android · ⋮ → Installeren.','iPhone · Share → Add to Home Screen. Android · ⋮ → Install.');
+  if(workshop){pair(true);return;}
+  if(installed()){pair();return;}
+  const heading=t('Zet NoorHub op je beginscherm','Add NoorHub to your home screen');
+  const how=apple?t('Tik op Deel en kies ‘Zet op beginscherm’. Open daarna het NoorHub-icoon voor je koppelcode.','Tap Share and select Add to Home Screen. Open the NoorHub icon for your pairing code.'):
+    t('Kies in het browsermenu ‘App installeren’ of ‘Toevoegen aan startscherm’. Open daarna het NoorHub-icoon voor je koppelcode.','Choose Install app or Add to Home screen from the browser menu. Open the NoorHub icon for your pairing code.');
+  show(heading,t('Koppel dit apparaat','Pair this device'),pair);
+  $('hint').textContent=how;
+  // A browser tab on iOS may have different storage from the installed web app.
+  if(apple){
+    $('go').hidden=true;
+    $('browser').textContent=t('Alleen in deze browser koppelen','Pair in this browser only');
+    $('browser').hidden=false;
+    $('browser').onclick=()=>{$('browser').hidden=true;pair();};
+  }
 }
 function dial(remote){
   return new Promise((resolve,reject)=>{
@@ -163,6 +231,7 @@ function dial(remote){
       receive=receive.then(async()=>{
         if(event.data==='-'){ws.close(4003);return;}
         if(event.data==='!'){ws.close();return;}
+        if(event.data==='~'&&remote){ws.close(4004);return;}
         if(!challenge){
           if(!/^[a-f0-9]{48}$/.test(event.data))throw Error();
           challenge=event.data;transmit({hello:1});return;
@@ -172,10 +241,13 @@ function dial(remote){
         const msg=JSON.parse(decoder.decode(plain));
         if(!started){
           if(msg.type!=='ready'||msg.profile!==device.member||msg.remote!==remote)throw Error();
+          if(!remote&&Object.hasOwn(msg,'relay'))await setRelay(msg.relay);
           started=true;clearTimeout(timer);
+          hass.noorhubFactory=msg.factory===true&&!remote;
           hass.user={id:device.id,is_admin:msg.manager,is_owner:false,name:'NoorHub'};
           resolve(link);return;
         }
+        if(msg.type==='access'&&!remote&&active===link){await setRelay(msg.relay);return;}
         if(msg.type==='states'){
           hass.states={...(msg.replace?{}:hass.states),...msg.states};
           if(hub&&active===link&&!msg.replace)hub.hass={...hass};
@@ -197,6 +269,7 @@ function dial(remote){
       if(active!==link)return;
       active=null;
       if(event.code===4003){void revoked();return;}
+      if(remote&&event.code===4004)void setRelay(null).catch(()=>{});
       // A card with incomplete state during a restart must not prevent reconnection.
       offline();
       if(hub){
@@ -209,7 +282,7 @@ function dial(remote){
   });
 }
 async function revoked(){
-  clearTimeout(retry);clearTimeout(reloadTimer);waiting=false;
+  clearTimeout(retry);clearTimeout(reloadTimer);clearTimeout(retrySync);waiting=false;
   active=null;
   // Revocation is final. A routine network handoff must never stop the player.
   const panel=hub?.main?.firstElementChild;
@@ -221,10 +294,11 @@ async function revoked(){
   show(t('De koppeling is verlopen of ingetrokken.','Pairing expired or revoked.'),t('Opnieuw koppelen','Pair again'),enroll);
 }
 function offline(){
-  if(!hub)show(t('Thuis niet bereikbaar. Controleer de verbinding.','Home offline. Check your connection.'),retryText,connect);
+  const reason=device?.relay?t('NoorHub is even niet bereikbaar. Controleer of de Mini Computer thuis aan staat en internet heeft.','NoorHub is offline. Check your Mini Computer and home internet connection.'):homeOnly;
+  if(!hub)show(reason,retryText,connect);
   else{
     $('banner').hidden=false;
-    $('banner').textContent=t('Verbinding verbroken · Opnieuw proberen','Disconnected · Retry');
+    $('banner').textContent=reason+' · '+retryText;
     $('banner').onclick=connect;
   }
   clearTimeout(retry);
@@ -240,7 +314,11 @@ async function connect(){
     catch(code){
       if(code===4003){await revoked();return;}
       if(active||!device?.relay||document.hidden)throw Error('LAN');
-      try{next=await dial(true);}catch(e){if(e===4003){await revoked();return;}throw e;}
+      try{next=await dial(true);}catch(e){
+        if(e===4003){await revoked();return;}
+        if(e===4004)await setRelay(null);
+        throw e;
+      }
     }
     const old=active;active=next;old?.ws.close();backoff=1000;
     if(!next.remote)checkHome();
@@ -254,7 +332,7 @@ async function connect(){
     }else{
       const panel=hub.main?.firstElementChild;
       const changed=hub._hass?.noorhubRemote!==next.remote;
-      if(next.remote&&panel){panel.wakeWall?.();if(panel.page==='wall')panel.page='home';}
+      if(next.remote)panel?.wakeWall?.();
       const wasConnected=hub._hass?.connected!==false;
       hub.hass=next.hass;
       if(changed&&panel?.data&&hub.current==='home')panel.render({studio:panel.cards.get(3)});
@@ -275,10 +353,18 @@ navigator.connection?.addEventListener?.('change',connect);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect();});
 async function main(){
   if(!isSecureContext||!navigator.serviceWorker||!crypto.subtle)throw Error('HTTPS');
-  await navigator.serviceWorker.register('./app-worker.js',{scope:'./',updateViaCache:'none'}).catch(async e=>{
-    if(!navigator.serviceWorker.controller)throw e;
-  });
+  // A saved copy can start on mobile data even when the LAN update check stalls.
+  // Only the very first setup needs to wait for the worker registration.
+  const worker=navigator.serviceWorker;
+  const registration=worker.register('./app-worker.js',{scope:'./',updateViaCache:'none'});
+  if(worker.controller)void registration.catch(()=>{});
+  else await registration;
   device=await store();
+  if(device)$('install').hidden=true;
+  if(device&&workshop){
+    show(t('Dit apparaat is al gekoppeld. Controleer het NoorHub-icoon.','This device is already paired. Check the NoorHub icon.'));
+    return;
+  }
   if(device)await connect();else await enroll();
 }
 main().catch(()=>show(t('Open NoorHub via HTTPS op je thuisnetwerk.','Open NoorHub over HTTPS at home.'),retryText,()=>location.reload()));

@@ -159,6 +159,17 @@ def remap_speaker(settings, families, old, new):
             remap_levels(alarm.get("fast_alarm_volumes"))
 
 
+def reviewable_speakers(settings, rows, reviewed):
+    """Offer individual playback endpoints only, never a group's members as a single speaker."""
+    known = set(reviewed) | set(settings.get("speaker_aliases", {}))
+    return [row["id"] for row in rows
+            if row["id"] not in known and row["id"].startswith("media_player.")
+            and row.get("state") not in (None, "unknown", "unavailable")
+            and not row.get("is_group") and not row.get("is_tv")
+            and row.get("platform") != "group"
+            and not set(row.get("group") or ()) - {row["id"]}]
+
+
 def visible_targets(settings, ids):
     menu=settings.get("speaker_menu")
     return [entity for entity in ids if menu is None or entity in menu]

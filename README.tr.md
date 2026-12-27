@@ -1,119 +1,41 @@
 # NoorHub · Türkçe
 
-## Yenilikler · 1.0.5
+## Yenilikler · 1.0.6
 
-- **iDEAL** — Ödemeyi Abonelik’ten sürdürün.
-- **Plus · Family** — Doğrulamadan itibaren 30 gün deneme.
-- **App** — Ödeme açılmıyor mu? Bağlantıyı kopyalayın.
-- **Mollie** — Uygun ödeme yöntemini seçin.
-- **€0,01** — iDEAL veya kartla deneme.
-- **Bancontact · EPS** — Onayla €0,02 / €1, iadesiz.
-- **Family Lifetime** — Dönem altında kupon.
-- **Masjid Connect** — Basic’ten itibaren Kur’an’da.
-- **Masjid Connect** — Cami, dil veya yayın arayın.
-- **Live** — Kırmızı canlı yayını gösterir.
-- **Audio** — Az hareketle ses dalgası durur.
-- **Agenda** — İki etkinlik, devamı açılır.
-- **★** — Favorilerden caminizi seçin.
-- **Live** — Canlı bildirim için ⚙.
-- **Audio** — ⚙ ile hoparlörde otomatik yayın.
-- **NoorHub Connect** — Evde HTTPS ile ana ekrana ekleyin.
-- **Connect** — Sahip, cihaz ve profili Yönetim’de eşler.
-- **VPN** — Yeni kurulum. Dış izinleri ayrı yönetin.
-- **Connect** — Uzaktan erişimi cihaz başına yönetin.
-- **Webapp** — Evde dinleme sonrası güncellenir.
-- **Wall Display** — Web uygulamasında yalnız yerel.
-- **Audio** — Uyumlu telefondan Studio ve radyo kontrolü.
-- **📚** — 9 dilde 120 kaynaklı ders.
-- **📖** — Günlük örnekleri tek veya birlikte çözün.
-- **Allah’ın 99 ismi** — Basic’ten itibaren ad, okunuş veya anlamla ara.
-- **Plus** — Tüm profiller.
-- **Studio** — Yenileyince sürdür.
-- **Abonelik** — Her profil, PIN’siz.
-- **Mollie** — Yalnız alıcı sürdürebilir.
-- **Basic · Plus · Family** — 16 · 24 · 28
-- **Modüller** — Tüm kartlar açık başlar.
-- **Modüller** — Ayarlarda PIN’siz gizle.
-- **99 isim** — Her isme bir ayet.
-- **99 isim** — ⚙ ile beş görünüm.
-- **99 isim** — Favoriler ve öğrenme kartları.
-- **99 isim** — Başlık tema renginde.
-- **99 isim** — Kart rengi ve bronz.
-- **Zakat** — Hızlı veya adım adım.
-- **Zakat** — Altın, gümüş veya özel nisap.
-- **Zakat** — Tutarı gizle. Çıkınca silinir.
-- **Sadaqah** — Tek veya ortak iyilik.
-- **Sadaqah** — Günün çiçeği, tutar kaydedilmez.
-- **📚** — 10 yol, 24 bölüm.
-- **📚** — 1 ve 7 gün sonra özel tekrar.
-- **📚** — İşaretler korunur.
-- **Yönetim** — Ayarlar → Yönetim, PIN ile.
-- **Yönetim** — Her bölüme bir düğme.
-- **Profil** — Tercihler Kişisel’de.
-- **Profil** — ⚙ sadece kartını değiştirir.
-- **Control Center** — Kurulum ve kayıt Yönetim’de.
-- **Control Center** — Yönetici CPU, RAM, disk ve °C görür.
-- **Control Center** — 7 günlük zirveler.
-- **Family Focus** — TV kilidi Yönetim’de.
-- **TV** — Yönetici süreyi ve film gecesi iznini belirler.
-- **TV** — Süreler ve film gecesi herkese görünür.
-- **Takvim** — Kaynak yönetimde, uyarı özel.
-- **Ramadan** — Hoparlör yönetimde, sahur saati sizde.
-- **Sunnah** — Hoparlör yönetimde, günler sizde.
-- **🏆** — Hedef ve puan Yönetim’de.
-- **Sadaqah** — IHH seçimi Yönetim’de.
-- **Adhan** — Işık sahneleri sadece HA’da.
-- **Jumu’ah** — Saat, kâri, hoparlör ve otomatik çalma Yönetim’de.
-- **Adhan** — Listeler, hoparlör ve ses düzeyi Yönetim’de.
-- **Prayer Journey** — ⚙ ile kendi düzenin.
-- **Iqama** — Görünüm Yönetim → Ezan.
-- **Ramadan** — Dönüşte başlık kalır.
-- **🏆** — Erkeklere cami namazı başına isteğe bağlı +2.
-- **🏆** — Aynı gün dua ve zikir +2.
-- **🏆** — Aynı gün abdest ve namaz alıştırması +2.
-- **Studio** — Cuma yerel Kehf ≥%95 sayılır.
-- **🏆** — Sıfırlamayı Aile’de onayla.
-- **PIN** — TV ve Özel ortak. Sahip yönetici PIN’iyle.
-- **Quiz** — Kapat ve ses çubuğun altında.
-- **Quiz** — Puan altında çıkış.
-- **Wall** — Menüde 2.0 kaldırıldı.
-- **Wall** — Her cihazda düzen ve fon.
-- **Wall** — Profile kopya, yeniye Panorama.
-- **Wall** — Dikeyde düzen korunur.
-- **Wall** — Kod yerine tablet profili.
-- **NoorHub TV** — Alım Yönetim → Cast.
-- **Ekran koruyucu** — Genel → Kapalı, sayaç veya Wall.
-- **Bekleme** — Yönetici sabit veya etkin profil seçer.
-- **Bekleme** — Cihaz başı 1–60 dk.
-- **Bekleme** — Genel’de yönetici önizlemesi.
-- **Wall** — Sesli tam ekran.
-- **🎨** — Özel kart renkleri.
-- **🎨** — Özel başlık renkleri.
-- **🎨** — Klasik başlık temaya uyar.
-- **🎨** — Özgün ya da açık/koyu.
-- **🎨** — Kart başına mod, gökyüzü dinamik.
-- **🎨** — Cihazı veya güneşi izle.
-- **🎨** — Bilgi için Otomatik veya Güneş.
-- **Takvim** — Ay çarkında net tarih ve oklar.
-- **Takvim** — Krater ve sıcak parıltı.
-- **Quran Journey** — Zaman yelpazesi kart rengini izler.
-- **Studio** — Mushaf kart rengini izler.
-- **Ayah** — Ayet ve okunuş renge uyar.
-- **Hadith** — Masa ve dizin kart rengini izler.
-- **Hifz** — Avlu gökyüzünün rengini izler.
-- **NoorHub Live** — Açık kartta koyu başlık.
-- **TV** — Sayaç ve profil halkası kart renginde.
-- **🏆** — Puan ipucu ve kupa kart renginde.
-- **Support** — Sahip durumu en çok 30 dk paylaşır.
-- **Support** — İki uygulamada izleme ve kontrol izinli.
-- **Support** — İzinle kaydetme.
-- **Support** — Paylaşmadan özel bilgileri kapatın.
-- **Support** — Yardım veya kontrolü HA’da bitir.
-- **Kullanım** — Kurulum kimliği dahil. Genel’de kapatın.
-- **Kullanım** — Sahip onayı Genel’de görür.
-- **Plus** — Davet kuponuyla iki gün 0,01 €, sonra iptale kadar aylık 4,99 €.
-- **Gelen kutusu** — Kurulumdan sonra da çevrili.
-- **Gelen kutusu** — 1.0.3b1 için 24 madde.
+- **Yerel web uygulaması** — Kayıtlı mini bilgisayarlarda adres ve HTTPS sertifikası otomatik yenilenir. Yönetici Home Assistant’ı etkilemeden duraklatabilir.
+- **Ev dışında** — Connect ile Telefonlar ve tabletler bölümünden cihaz bazında izin verin. Önce ev ağı denenir. Yalnızca evde eşleşmeyi korur, iptal siler. Yönetici tableti yereldir.
+- **Mushaf** — Her pakette Kur’an altında 13 baskı var. Sayfa çevirin veya sureye gidin.
+- **İlk açılış** — Hazır tableti Wi-Fi ağına bağlayıp yönetici PIN’i ve profilleri seçin. Home Assistant önceden kurulabilir.
+- **Cami** — Tablet kurulumu sırasında MAWAQIT ile caminizi seçin.
+- **Eşleştirme** — Hazır tablette son adımı veya Ayarlar → Yönetim → Telefonlar ve tabletler yolunu kullanın. Aile telefonları onay veremez.
+- **Telefon QR kodu** — Hazır sistemde yönetici Uzaktan erişim altında uygulama kodunu gösterir. Kod tek başına erişim sağlamaz.
+- **Ana ekran** — Evde tarayın, ana ekrana ekleyip simgeyi açın. İki dakika içinde tablette profil, sekiz rakam ve yönetici PIN’iyle onaylayın.
+- **Hoparlörler** — Compact Wi-Fi ve uyumlu cihaz yardımı sihirbazda ve Yönetim → Hoparlörler altında.
+- **Algılama** — Evde yönetici adsız hoparlörleri tek pencerede görür. Bir gün erteleyin veya Hoparlörler bölümünde açın.
+- **Oda adları** — Sesi deneyip herkes için ad verin. Boşsa eski ad kalır. Gizli cihazları göstermek için seçin.
+- **Kaldığın yer** — Home Assistant her profil ve baskı için sayfayı saklar.
+- **Favoriler ve notlar** — Kitapları, sayfaları ve dört metin baskısında ayetleri kaydedip tekrar açın.
+- **Görünüm** — Plus ve Family, ⚙ veya Görünüm üzerinden Tezhipli ya da Klasik seçer. Basic önizleyebilir.
+- **Renkler** — Tezhipli sayfa ve önizleme karttan bağımsız olarak çizim renklerine uyar.
+- **Mushaf sesi** — Her pakette Hafs Medine ve Tecvid için profilde Studio ayet kaydı seçebilirsiniz.
+- **Takip** — Ayete dokunup başlatın. Bu cihazda sayfa sonuna kadar okunan ayet vurgulanır. Dalga üzerinde ayet içinde ilerleyin.
+- **Okuma planı** — İki modülü de açın. Plus ve Family, oturumun veya günün ilk okunmamış ayetini Hafs Medine veya Tecvid’de açar.
+- **Planı dinle** — Journey planlanan ayetleri çalar. Yalnız dinlemek okundu sayılmaz.
+- **İlerleme** — Bağlı oturumda sayfa çevirmek veya oturumu bitirmek planı günceller. Serbest okuma ayrıdır.
+- **Ara ver** — Son ayeti buraya kadar okundu diye işaretleyin. Sıradaki okunmamış ayetten sürdürün.
+- **Masjid Connect** — Kur’an altında her pakette canlı camileri bu cihazda dinleyin. Hoparlörler ayrı yönetilir.
+- **Canlıya dön** — Kartta veya dinleme panelinde duraklatın ya da durdurun. Yayın sürüyorsa ezandan beş dakika sonra otomatik canlıya dönülür.
+- **Dinleme balonları** — Ekran, hoparlör ve grupta profil ve camiyi görün. Yayınınızı dinleme panelinde yönetin.
+- **Aile puanı** — Masjid, Studio ve radyo gibi 15 dakikada ¼ puan verir. Ekran kapalıyken hoparlör sayılır. Duraklama, sessiz ve sıfır ses sayılmaz. Çakışma bir kez sayılır.
+- **Prayer Journey** — Saat önizlemede de sol altta. Güneş ve ay yayda serbestçe ilerler.
+- **Wall Display** — Tek çarpıyla karta veya önizlemeye dönün. Tam ekranı desteklemeyen tabletlerde de çalışır.
+- **Güncelleme sonrası** — Eski görünümde bile Düzeni düzenle, Tam ekran yanında. Yönetici PIN’i olmadan kendi düzeninizi kaydedin.
+- **Uzaktan Wall** — Uzaktan erişimli eşleşmiş cihazdan kendi düzeninizi değiştirin. Evde yönetici Ayarlar → Yönetim altında ekran koruyucu profilini seçer.
+- **Modüller** — Home Assistant aynı bölümü yenilemek için oynatma, düzenleme ve form girişinin bitmesini bekler.
+- **Eşleşmiş cihazlar** — Evde uygulama her modülden tamamlanmış sürüme geçer ve kesilen denetimi tekrarlar.
+- **Family denemesi** — Abonelik, onaylı özel denemede üç günü ve ilk tahsilatı gösterir. Standart süre 30 gündür.
+- **Paketler** — Basic 17, Plus 25, Family 29 modül. Ayarlar → Modüller altında profil kartlarını seçin.
+- **Geçmiş** — Güncellemeden sonra 1.0.5b1 değişikliklerini Mesajlar’da kendi dilinizde okuyun.
 
 ## Kurulum
 
@@ -127,21 +49,22 @@ Güncellemeleri kişisel gelen kutunuzda görebilirsiniz. Önce yedek alın. Yö
 
 Basic ücretsizdir. Plus ve Family tüm ev profillerini kapsar.
 
-### Basic · 16 ücretsiz modül
+### Basic · 17 ücretsiz modül
 
 - Namaz vakitleri ve ortak ezan
 - Quran Studio ve Live Quran Radio
 - 245 dua ve sekiz oturumda 85 zikir
 - Masjid Connect
+- Mushaf
 
-### Plus · 24 modül, tüm profiller için
+### Plus · 25 modül, tüm profiller için
 
 - Basic paketine ek sekiz modül
 - Tahajjud ve Sunnah Fasting Planner
 - Özel renkler ve Signature temaları
 - Dokuz dilde 120 ders. Kaynağı okuyun, uygulayın ve bir ve yedi gün sonra tekrarlayın.
 
-### Family · 28 modül, tüm profiller için
+### Family · 29 modül, tüm profiller için
 
 - Plus ve 4 ek aile modülü
 - Süreler ve film gecesi herkese görünür.
@@ -162,6 +85,7 @@ Herhangi bir profilden NoorHub → Abonelik açın. Aylık veya yıllık Plus ya
 - **Namaz Yolculuğu** — Namaz vakitleri, kamet, geri sayım ve ezan. Sabah namazı ve diğer vakitler için ayrı favoriler.
 - **Masjid Connect** — Camileri keşfedin, günlük programı görün ve canlı dinleyin. Her profil için cami seçin, bildirimleri ve otomatik dinlemeyi dişli simgesinden ayarlayın.
 - **Canlı Kur'an Radyosu** — Üç canlı istasyonu dinleyin; mevcut ve yaklaşan tilavetleri görün.
+- **Mushaf** — Her pakette Kur’an altında 13 baskı var. Sayfa çevirin veya sureye gidin.
 - **Kur'an Stüdyosu** — Quran Studio aynı okuyucunun bir sonraki suresine geçer.
 - **Allah’ın 99 ismi** — Basic’ten itibaren ad, okunuş veya anlamla ara. Her isme bir ayet. ⚙ ile beş görünüm. Favoriler ve öğrenme kartları.
 - **Günün Hadisi** — Günün hadisini açıklaması ve kaynak bilgisiyle okuyun.

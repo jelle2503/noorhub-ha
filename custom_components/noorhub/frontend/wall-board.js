@@ -3,7 +3,7 @@ export const wallCatalog = await readCatalog('./wall-catalog.json');
 import './arabic-reading.js';
 import {WallStudio,solarDark} from './wall-studio.js';
 import {donationCode} from './sadaqah.js';
-(() => {
+export const wallBoardTag=(() => {
 const phrases={
  nl:'Klok|Volgend gebed|Gebedstijden|Islamitische datum|Suhoor en iftar|Jumu’ah|Laatste derde van de nacht|Dua van de dag|Indeling bewerken|Opslaan|Annuleren|Widget toevoegen|Breedte|Hoogte|Eerder|Later|Verwijderen|Volledig scherm|Sluiten|Nog geen widgets|Kies een widget|Geen tijden beschikbaar|Opslaan mislukt|Open widget|Afmetingen|Widgets',
  en:'Clock|Next prayer|Prayer times|Islamic date|Suhoor and iftar|Jumu’ah|Last third of the night|Dua of the day|Edit layout|Save|Cancel|Add block|Width|Height|Earlier|Later|Remove|Full screen|Close|No blocks yet|Choose a block|No times available|Could not save|Open block|Dimensions|Blocks',
@@ -287,12 +287,54 @@ class WallBoard extends HTMLElement {
   }
  }
  render(){this.studio.render();this.clocks();}
+ closeOverlay(){
+  if(!this.hasAttribute('data-wide'))return;
+  this.removeAttribute('data-wide');
+  const root=this.studio.root;
+  if(root.hasAttribute('popover')){
+   if(root.isConnected&&root.matches(':popover-open'))root.hidePopover();
+   root.removeAttribute('popover');
+  }
+  document.removeEventListener('keydown',this.escapeOverlay);
+ }
+ async exitBoard(){
+  this.closeOverlay();
+  // Inside nested HA shadow roots document.fullscreenElement can be the
+  // outer app. Only exit fullscreen if this board owns it.
+  if(this.getRootNode().fullscreenElement===this){
+   try{await document.exitFullscreen();}catch{return;}
+  }
+  this.studio.q('.external [data-cmd=full]')?.focus({preventScroll:true});
+ }
  async action(name){
-  if(name!=='fullscreen')return;
-  try{if(document.fullscreenElement)await document.exitFullscreen();else await this.requestFullscreen();}catch{}
+  if(name!=='fullscreen'||!this.saveDesign||this.hasAttribute('data-wide'))return;
+  try{await this.requestFullscreen();}
+  catch{
+   if(!this.isConnected)return;
+   // Some tablet browsers and embedded webviews disallow native fullscreen.
+   // Keep the existing board mounted so playback and edit previews survive.
+   this.setAttribute('data-wide','');
+   const root=this.studio.root;
+   if(root.showPopover){
+    root.setAttribute('popover','manual');
+    try{root.showPopover();}catch{root.removeAttribute('popover');}
+   }
+   this.escapeOverlay=e=>{
+    if(e.key==='Escape'&&!this.studio.q('.sheet')?.open){e.preventDefault();this.exitBoard();}
+   };
+   document.addEventListener('keydown',this.escapeOverlay);
+  }
+  this.studio.q('.exit-wide')?.focus({preventScroll:true});
  }
 }
 WallBoard.studio=WallStudio;
 WallBoard.solarDark=solarDark;
-if(!customElements.get('noorhub-wall-board'))customElements.define('noorhub-wall-board',WallBoard);
+// HA can load a newer dashboard in a document that still has the previous
+// board registered. A custom element cannot be redefined. Keep the existing
+// view alive and give this module its own board, controls and preview.
+const base='noorhub-wall-board';
+let tag=base;
+for(let i=2;customElements.get(tag);i++)tag=base+'-'+i;
+customElements.define(tag,WallBoard);
+return tag;
 })();

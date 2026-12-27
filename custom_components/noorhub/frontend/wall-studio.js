@@ -96,8 +96,8 @@ const style=`
 .ws:is([data-theme=makkah],[data-theme=madinah]) .arc text{paint-order:stroke fill;stroke:var(--w-bg);stroke-width:3.5px}
 .ws[data-theme=makkah] .face.glass,.ws[data-theme=makkah] .face.wide{background:color-mix(in srgb,var(--w-bg) 92%,transparent);backdrop-filter:none}
 .ws[data-theme=makkah] [data-kind=next] .face.clear,.ws[data-theme=madinah] [data-kind=next] .face.clear{text-shadow:0 0 3px var(--w-bg),0 0 6px var(--w-bg),0 0 11px var(--w-bg)}
-:host(:fullscreen) .ws:not(.editing) .stage,:host([data-passive]) .ws .stage{border-radius:0;height:100vh;height:100dvh;aspect-ratio:auto}
-:host(:fullscreen) .ws:not(.editing) .external,:host([data-passive]) .ws .external{display:none}
+:host(:is(:fullscreen,[data-wide])) .ws:not(.editing) .stage,:host([data-passive]) .ws .stage{border-radius:0;height:100vh;height:100dvh;aspect-ratio:auto}
+:host(:is(:fullscreen,[data-wide])) .ws:not(.editing) .external,:host([data-passive]) .ws .external{display:none}
 :host([data-saver]) .ws .stage{position:absolute;inset:0;height:100%;aspect-ratio:auto;border-radius:0}
 .ws .external,.ws .row2,.ws .control,.ws .small-buttons{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .ws .external{margin:.75rem 0;justify-content:flex-end}
@@ -204,12 +204,13 @@ const style=`
 .ws dialog{font-size:1.1rem;min-width:min(28rem,90vw);max-width:min(40rem,94vw);padding:1.25rem}
 .ws dialog button{margin:.3rem}.ws dialog .month{font-size:1rem;gap:.5rem}.ws dialog .verse{font-size:1.45rem}
 .ws dialog .reading-ref{margin:1rem 0}
-.ws .stage-actions{position:absolute;top:0;inset-inline-end:0;z-index:6;padding:.5rem;display:flex;gap:.5rem;background:var(--w-bg);border-radius:0 0 0 12px}
-.ws .stage-actions button{background:var(--w-bg);color:var(--w-fg)}
+:host([data-wide]) .ws{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;z-index:2147483647;margin:0;padding:0;border:0;overflow:hidden;background:var(--w-bg)}
+.ws button.exit-wide{display:none}
+:host(:is(:fullscreen,[data-wide])) .ws button.exit-wide{position:absolute;top:calc(.5rem + env(safe-area-inset-top,0px));right:calc(.5rem + env(safe-area-inset-right,0px));z-index:6;display:grid;place-items:center;min-width:44px;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--w-muted);background:var(--w-bg);color:var(--w-fg);font:400 28px/1 system-ui;box-shadow:0 2px 8px #0002}
 @media(prefers-reduced-motion:reduce){.ws .wash{transition:none}}
 @container(max-width:650px){.ws .scenes{grid-template-columns:repeat(3,minmax(0,1fr))}.ws .panel{padding:.75rem}.ws .external b{width:100%}}
 @media(orientation:portrait){
- :host(:is([data-passive],:fullscreen)) .ws:not(.editing) .sky{background-position:72% 50%}
+ :host(:is([data-passive],:fullscreen,[data-wide])) .ws:not(.editing) .sky{background-position:72% 50%}
 }
 `;
 
@@ -382,7 +383,7 @@ export class WallStudio {
   ${[50,51,52].map((i,j)=>this.btn('size',this.t(i),j)).join('')}${this.btn('front',this.t(45))}${this.btn('remove',this.b.words[16])}</div>
   <div class="control"><label>${this.t(26)}${this.select('look',Object.fromEntries(looks.map((k,i)=>[k,this.t(i+10)])),b.look)}</label>
   ${['x','y','w','h'].map((k,i)=>`<label>${['X','Y',this.b.words[12],this.b.words[13]][i]} (%)<input type="range" min="${i<2?0:45}" max="${i<2?955:1000}" value="${b[k]}" data-change="${k}"></label>`).join('')}</div>`:''}
-  <label class="tick"><input type="checkbox" data-change="share" ${this.share?'checked':''}>${this.t(30)}</label>
+  ${this.s.canShare===false?'':`<label class="tick"><input type="checkbox" data-change="share" ${this.share?'checked':''}>${this.t(30)}</label>`}
   <small>${this.t(57)}</small><div class="row2">${this.btn('save',this.b.words[9],'','class="primary"')}</div></div>`;
  }
  styleWidget(w){return `left:${w.x/10}%;top:${w.y/10}%;width:${w.w/10}%;height:${w.h/10}%`;}
@@ -408,7 +409,7 @@ export class WallStudio {
   <div class="face ${w.look}" dir="${b.getAttribute('dir')}" ${this.editing?'inert':''}>${this.content(w.kind)}</div>${this.editing&&w.kind===this.selected?'<i class="handle"></i>':''}</section>`).join('');
   // The screensaver has no toolbar, alert strip or editor controls, even after a refresh.
   const saver=b.hasAttribute('data-saver');
-  const controls=saver?'':`<div class="stage-actions" hidden>${this.btn('full',this.t(53))}${this.btn('dismiss','×')}</div>`;
+  const controls=saver||!b.saveDesign||this.editing?'':this.btn('dismiss','×','',`class="exit-wide" aria-label="${this.esc(this.t(67))}"`);
   const stage=`<div class="stage"${saver?'':' tabindex="0"'}><div class="sky"></div><div class="wash"></div>${html||this.t(48)}${controls}</div>`;
   this.q('.workspace').innerHTML=saver?stage:this.header()+'<div data-error role="alert"></div>'+stage+(this.editing?this.inspector():'');
   if(this.live?.viewer&&viewer)this.live.tile(playing)?.append(viewer);
@@ -563,7 +564,7 @@ export class WallStudio {
  }
  stop(){
   this.live?.close(false);this.radio?.cancel();this.stopAudio();this.radio=null;this.live=null;
-  this.held=false;this.q('.sheet')?.close();clearTimeout(this.hide);
+  this.held=false;this.q('.sheet')?.close();this.b.closeOverlay();
  }
  async listen(){
   if(this.audio&&!this.audio.paused){this.audio.pause();this.tick();return;}
@@ -649,7 +650,7 @@ export class WallStudio {
   }
   if(k==='profiles'){
    if(!this.b.panel||this.b.hasAttribute('data-saver'))return;
-   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+   this.b.exitBoard();
    this.b.panel.profilesUI.show('profile_switch');return;
   }
   const sheet=this.q('.sheet');
@@ -658,23 +659,17 @@ export class WallStudio {
   else if(k==='calendar')body=this.btn('month','‹',-1)+this.btn('month',this.t(68),0)+this.btn('month','›',1)+this.calendar(this.month);
   else if(k==='prayers'||k==='arch'||k==='next')body='<div class="rows">'+this.times().map(p=>'<div>'+this.esc(p.label)+'<time>'+this.b.fmt(p.start)+'</time></div>').join('')+'</div>';
   else if(k==='studio'||k==='radio'||k.startsWith('live_'))return;
-  else if(k==='brand'||k==='clock'){this.actions();return;}
+  else if(k==='brand'||k==='clock')return;
   else body=this.content(k);
   sheet.innerHTML='<h2>'+this.esc(this.label(k))+'</h2>'+body+this.btn('close',this.t(67));
   this.b.clocks();
   if(!sheet.open)sheet.showModal();
- }
- actions(){
-  const menu=this.q('.stage-actions');if(!menu)return;
-  menu.hidden=!menu.hidden;clearTimeout(this.hide);
-  this.hide=setTimeout(()=>menu.hidden=true,4500);
  }
  async click(event){
   const el=event.target.closest('[data-cmd]'),kind=event.target.closest('[data-kind]')?.dataset.kind;
   if(!el){
    if(this.editing||event.target.closest('button,select,input,.sheet'))return;
    if(kind){this.month=0;this.detail(kind);}
-   else if(event.target.closest('.stage'))this.actions();
    return;
   }
   const {cmd,id}=el.dataset;
@@ -682,7 +677,7 @@ export class WallStudio {
   const d=this.draft;
   if(cmd==='edit'){this.open();return;}
   if(cmd==='full'){await this.b.action('fullscreen');return;}
-  if(cmd==='dismiss'){this.actions();return;}
+  if(cmd==='dismiss'){await this.b.exitBoard();return;}
   if(cmd==='close'){this.q('.sheet').close();return;}
   if(cmd==='period'){this.period=id;this.detail('leaderboard');this.q('[data-kind=leaderboard] .face').innerHTML=this.ranking();return;}
   if(cmd==='month'){this.month=+id?this.month+Number(id):0;this.detail('calendar');return;}

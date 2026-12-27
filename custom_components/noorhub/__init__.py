@@ -79,7 +79,7 @@ async def ws_feedback(hass,connection,msg):
     vol.Optional("member"): str,
     vol.Optional("device"): str,
     vol.Optional("away"): bool,
-    vol.Required("action"): vol.In(("status", "approve", "remove",
+    vol.Required("action"): vol.In(("status", "approve", "remove", "set_away", "lan_pause", "lan_resume", "lan_check",
                                     "support_start", "support_stop", "support_decline",
                                     "support_allow_both", "support_revoke", "support_sync")),
     vol.Optional("offer"): str,
@@ -545,6 +545,8 @@ async def _profile_change(hass,connection,msg,runtime):
             audio=await runtime.edit_alarm_voice(account,member,value)
             if value.get("op")=="read":
                 connection.send_result(msg["id"],{"audio":audio}); return
+        elif action == "speaker_review":
+            await runtime.review_speakers(value, connection, member)
         elif action == "device_volume_test":
             async with runtime.lock:
                 await runtime.test_device_volume(value, user)
@@ -637,6 +639,13 @@ async def _profile_change(hass,connection,msg,runtime):
             if value not in ("", "quran"):
                 raise ValueError("Ongeldige status")
             listening.note_activity(runtime, connection, account, member, value)
+            connection.send_result(msg["id"], None)
+            return
+        elif action == "audio_progress":
+            from homeassistant.util import dt as dt_util
+            async with runtime.lock:
+                access.check(runtime, connection, member, action, value)
+                runtime.listening_clock.local(runtime, user, value, dt_util.now().date().isoformat())
             connection.send_result(msg["id"], None)
             return
         elif action == "audio_presence":
@@ -804,9 +813,9 @@ def ws_views(hass, connection, msg):
         return
     user = connection.user
     if bound := access.linked_profile(runtime, user):
-        connection.send_result(msg["id"], {"views": ["home"], "profile": bound[1], "inbox": True})
+        connection.send_result(msg["id"], {"views": ["home"], "profile": bound[1], "inbox": True, "version": VERSION})
         return
-    connection.send_result(msg["id"], {"views": ["lezen"], "inbox": _personal_inbox_allowed(runtime, user)})
+    connection.send_result(msg["id"], {"views": ["lezen"], "inbox": _personal_inbox_allowed(runtime, user), "version": VERSION})
 
 
 @websocket_api.websocket_command({"type":"noorhub/profile_watch"})
@@ -880,6 +889,8 @@ async def async_setup_entry(hass,entry):
     from .connect import Connect
     from .remote_support import RemoteSupport
     runtime.connect = Connect(runtime, Store(hass, 1, f"noorhub.connect.{entry.entry_id}", private=True))
+    from .home_app import HomeApp
+    runtime.home_app = HomeApp(hass, Store(hass, 1, f"noorhub.lan.{entry.entry_id}", private=True))
     runtime.remote_support = RemoteSupport(runtime)
     from .usage import Usage
     runtime.usage=Usage(hass,entry,runtime.feedback)
@@ -891,6 +902,7 @@ async def async_setup_entry(hass,entry):
         from .start_screen import retire_wall_access
         await retire_wall_access(hass, entry.entry_id)
         await runtime.start()
+        await runtime.home_app.start()
         await runtime.connect.start()
         assets = f"/noorhub-ui-{VERSION}"
         await panel_custom.async_register_panel(
@@ -944,6 +956,7 @@ async def async_remove_entry(hass,entry):
     await Store(hass,1,f"noorhub.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.feedback.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.connect.{entry.entry_id}").async_remove()
+    await Store(hass,1,f"noorhub.lan.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.remote.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.shares.{entry.entry_id}").async_remove()
     await Store(hass,1,f"noorhub.screen_time.{entry.entry_id}").async_remove()

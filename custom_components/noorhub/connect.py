@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -12,6 +13,7 @@ from types import SimpleNamespace
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 RELAY = "wss://noorhubhome.com/api/connect/"
+REGISTERED_RELAY = "wss://connect.noorhubhome.com/v1/"
 MAX_FRAME = 5 * 1024 * 1024
 TTL = 120
 DEVICE_LIFETIME = 90 * 86400
@@ -30,9 +32,12 @@ class Connect:
     def __init__(self, rt, store):
         self.rt, self.store = rt, store
         self.pending, self.devices, self.sessions = {}, {}, {}
+        self.factory_used = False
+        self.factory_requests = {}
         self.lock = asyncio.Lock()
-        self.token = None
+        self.token = self.installation = None
         self.task = None
+        self.registration_lost = False
         self.online = False
         self.closed = False
         self.failures = []
@@ -40,8 +45,18 @@ class Connect:
 
     async def start(self):
         data = await self.store.async_load() or {}
-        self.token = data.get("route") or secrets.token_hex(32)
         self.devices = data.get("devices", {})
+        self.token = data.get("route") or secrets.token_hex(32)
+        # Keep any existing pilot connection intact. A registered home can use
+        # Connect without giving the relay its DNS/certificate credential.
+        ticket = getattr(getattr(self.rt, "home_app", None), "ticket", None)
+        if ticket and re.fullmatch(r"[a-f0-9]{32}\.[a-f0-9]{64}", ticket):
+            uid, proof = ticket.split(".")
+            if data.get("installation") == uid or (not data.get("installation") and not any(d.get("away") for d in self.devices.values())):
+                self.installation = uid
+                self.token = hmac.new(bytes.fromhex(proof), b"noorhub-connect-v1", hashlib.sha256).hexdigest()
+        self.registration_lost = data.get("installation") if not self.installation else None
+        self.factory_used = data.get("factory_used",False) is True
         from homeassistant.core import callback
 
         @callback
@@ -54,12 +69,86 @@ class Connect:
     def room(self):
         return hashlib.sha256(self.token.encode()).hexdigest()
 
+    @property
+    def endpoint(self):
+        return (REGISTERED_RELAY if self.installation else RELAY) + self.room
+
+    def remote_url(self, key):
+        return self.endpoint if self.valid(key, True) else None
+
     def valid(self, key, remote=False):
         d = self.devices.get(key)
-        if self.closed or not d or remote and not d["away"] or d["until"] <= time.time():
+        if self.closed or not d or remote and (not d["away"] or d.get("factory") or self.registration_lost) or d["until"] <= time.time():
             return False
         family = self.rt.families.get(d["account"], {})
+        if (d.get("factory") is True and not remote and not d["away"] and d["profile"]=="self"
+                and not family.get("pin") and self.factory_used):
+            return self._fresh(d["account"])
         return bool(family.get("pin") and (d["profile"] == "self" or d["profile"] in family.get("members", {})))
+
+    def _fresh(self, account):
+        return (not getattr(self.rt,"house_profile",None)
+                and getattr(self.rt,"setup_account",None) in (None,account)
+                and not self.rt.settings.get("wizard_done",False)
+                and not any(f.get("pin") or f.get("members") for f in self.rt.families.values()))
+
+    def _factory_order(self):
+        order = self.rt.hass.data.get("noorhub_factory",{}).get("workshop_order") or {}
+        home = getattr(self.rt,"home_app",None)
+        if (self.closed or self.factory_used or self.devices or not order.get("proof")
+                or order.get("phase")!="prepared" or order["expires"]<=time.time()
+                or not self._fresh(order["owner"]) or not home or not home.ticket
+                or order["id"]!=home.ticket[:32]):
+            raise PermissionError
+        return order
+
+    def factory_request(self):
+        self._factory_order()
+        code, future = self.request()
+        # A workshop code must never be selectable in ordinary profile management.
+        self.factory_requests[code] = (future,asyncio.Event(),asyncio.Event())
+        return code, self.factory_requests[code]
+
+    async def factory_pair(self, proof, code):
+        """One local tablet, no HA session or relay. Commit only after IndexedDB confirms."""
+        async with self.lock:
+            order = self._factory_order()
+            if (not hmac.compare_digest(order["proof"],hashlib.sha256(proof.encode("ascii")).hexdigest())
+                    or code not in self.factory_requests or code not in self.pending):
+                raise PermissionError
+            owner = await self.rt.hass.auth.async_get_owner()
+            grant, ack, committed = self.factory_requests.get(code,(None,None,None))
+            until, pending = self.pending.get(code,(0,None))
+            if (not owner or owner.id != order["owner"] or not owner.is_active or not owner.is_owner
+                    or owner.system_generated or not grant or grant is not pending or grant.done()
+                    or time.monotonic() >= until):
+                raise PermissionError
+            key = secrets.token_hex(16)
+            device = {"account":owner.id,"profile":"self","secret":encode(secrets.token_bytes(32)),
+                      "away":False,"factory":True,"until":int(time.time())+DEVICE_LIFETIME}
+            grant.set_result({"device":key,"secret":device["secret"],"profile":"self","relay":None,"workshop":True})
+            async with asyncio.timeout(min(12,until-time.monotonic())):
+                await ack.wait()
+            async with self.rt.lock:
+                if (self._factory_order() is not order or time.monotonic()>=until
+                        or self.factory_requests.get(code, (None,))[0] is not grant):
+                    raise PermissionError
+                devices = {key:device}
+                await self.save_devices(devices, factory_used=True)
+                self.devices, self.factory_used = devices, True
+                self.refresh()
+                committed.set()
+                return key[-6:]
+
+    async def save_devices(self, devices, *, factory_used=False):
+        data = {"devices":devices}
+        if self.installation or self.registration_lost:
+            data["installation"] = self.installation or self.registration_lost
+        else:
+            data["route"] = self.token
+        if self.factory_used or factory_used:
+            data["factory_used"] = True
+        await self.store.async_save(data)
 
     def request(self):
         now = time.monotonic()
@@ -67,15 +156,58 @@ class Connect:
         if len(self.pending) >= 12 or self.closed:
             raise PermissionError
         code = f"{secrets.randbelow(100_000_000):08}"
-        while code in self.pending:
+        while code in self.pending or code in self.factory_requests:
             code = f"{secrets.randbelow(100_000_000):08}"
         future = asyncio.get_running_loop().create_future()
         self.pending[code] = (now + TTL, future)
         return code, future
 
     async def manage(self, msg, connection, permitted):
+        if isinstance(connection.user, DeviceUser):
+            raise PermissionError
+        return await self._manage(msg, connection, permitted)
+
+    async def household_phone(self, msg, connection):
+        """Only the local set tablet can manage a second device, with fresh approval."""
+        from . import profile_access as access
+        from .connect_api import AppConnection
+        if not isinstance(connection, AppConnection):
+            raise PermissionError
+        ch = connection.channel
+        verified = None
+        def permitted():
+            return ((verified is None or self.rt.families.get(connection.account,{}).get("pin") == verified)
+                    and ch.manager is self and self.sessions.get(id(ch)) is ch and not ch.remote
+                    and self.valid(ch.key) and self.devices[ch.key].get("factory") is True
+                    and connection.principal.is_owner and connection.principal.is_active
+                    and connection.account==connection.principal.id and connection.member=="self"
+                    and access.current(self.rt,connection)=="self" and access.allowed(self.rt,connection))
+        fields = {"status":{"action"}, "approve":{"action","pin","member","code"},
+                  "remove":{"action","pin","device"}, "set_away":{"action","pin","device","away"}}
+        if not permitted() or not isinstance(msg,dict) or not isinstance(msg.get("action"),str):
+            raise PermissionError
+        action = msg["action"]
+        if action == "approve" and "away" in msg:
+            fields["approve"].add("away")
+        if (set(msg)!=fields.get(action) or
+                any(type(v) is not bool if k=="away" else not isinstance(v,str) or len(v)>128 for k,v in msg.items())
+                or msg.get("away") and not self.installation):
+            raise PermissionError
+        if action!="status":
+            async with self.rt.lock:
+                if not permitted():
+                    raise PermissionError
+                verified = self.rt.families[connection.account]["pin"]
+                await access.verify_pin(self.rt,verified,msg["pin"])
+                if action in ("remove","set_away") and self.devices.get(msg["device"],{}).get("factory"):
+                    raise PermissionError
+        result = await self._manage({k:v for k,v in msg.items() if k!="pin"},connection,permitted)
+        return {"online": result["online"], "registered": bool(self.installation),
+                "devices":[d for d in result["devices"] if d["id"]!=ch.key]}
+
+    async def _manage(self, msg, connection, permitted):
         async with self.lock:
-            if not permitted() or isinstance(connection.user, DeviceUser):
+            if not permitted():
                 raise PermissionError
             account = connection.user.id
             action = msg["action"]
@@ -86,7 +218,7 @@ class Connect:
                 if len(self.failures) >= 5:
                     raise PermissionError
                 code, profile = msg["code"], msg["member"]
-                if not re.fullmatch(r"[0-9]{8}", code) or code not in self.pending:
+                if not re.fullmatch(r"[0-9]{8}", code) or code not in self.pending or code in self.factory_requests:
                     self.failures.append(now)
                     raise PermissionError
                 until, future = self.pending.pop(code)
@@ -99,28 +231,48 @@ class Connect:
                 device = {"account": account, "profile": profile, "secret": encode(secrets.token_bytes(32)),
                           "away": msg.get("away") is True, "until": int(time.time()) + DEVICE_LIFETIME}
                 updated[key] = device
-                await self.store.async_save({"route": self.token, "devices": updated})
+                await self.save_devices(updated)
                 if future.done() or time.monotonic() >= until or not permitted() or self.closed:
-                    await self.store.async_save({"route": self.token, "devices": self.devices})
+                    await self.save_devices(self.devices)
                     raise PermissionError
                 self.devices = updated
                 future.set_result({"device": key, "secret": device["secret"], "profile": profile,
-                                   "relay": RELAY + self.room if device["away"] else None})
+                                   "relay": self.remote_url(key)})
                 self.refresh()
+            elif action == "set_away":
+                key = msg["device"]
+                item = updated.get(key, {})
+                if (item.get("account") != account or item.get("factory") or not self.valid(key)
+                        or type(msg.get("away")) is not bool or self.registration_lost):
+                    raise PermissionError
+                updated[key] = {**item,"away":msg["away"]}
+                await self.save_devices(updated)
+                if self.closed or not permitted():
+                    await self.save_devices(self.devices)
+                    raise PermissionError
+                self.devices = updated
+                self.refresh()
+                for client in list(self.sessions.values()):
+                    if client.key == key and not client.remote:
+                        client.reply({"type":"access","relay":self.remote_url(key)})
             elif action == "remove":
                 key = msg["device"]
                 if updated.get(key, {}).get("account") != account:
                     raise PermissionError
                 del updated[key]
-                await self.store.async_save({"route": self.token, "devices": updated})
+                await self.save_devices(updated)
                 self.devices = updated
                 self.refresh()
+            elif action in ("lan_check", "lan_pause", "lan_resume"):
+                await self.rt.home_app.control(action)
             elif action != "status":
                 raise ValueError
             if not permitted():
                 raise PermissionError
-            return {"online": self.online, "room": self.room, "devices": [
-                {"id":k,"profile":v["profile"],"away":v["away"],"until":v["until"],"valid":self.valid(k)}
+            home = getattr(self.rt, "home_app", None)
+            return {"lan":home.status() if home else {"state":"off"},
+                    "online": self.online, "room": self.room, "registered":bool(self.installation), "devices": [
+                {"id":k,"profile":v["profile"],"away":v["away"],"until":v["until"],"valid":self.valid(k),**({"factory":True} if v.get("factory") else {})}
                 for k,v in self.devices.items() if v["account"]==account]}
 
     def refresh(self):
@@ -161,7 +313,10 @@ class Connect:
             clients = {}
             try:
                 http = async_get_clientsession(self.rt.hass)
-                async with http.ws_connect(RELAY + self.room, headers={"Authorization":"Bearer "+self.token},
+                headers = {"Authorization":"Bearer "+self.token}
+                if self.installation:
+                    headers["X-NoorHub-Installation"] = self.installation
+                async with http.ws_connect(self.endpoint, headers=headers,
                                            max_msg_size=MAX_FRAME, heartbeat=60) as socket:
                     if self.closed or asyncio.current_task() is not self.task:
                         return
@@ -239,7 +394,11 @@ class Channel:
 
     async def finish(self, revoked):
         with suppress(Exception):
-            await self.send("-" if revoked else "!")
+            # A home-only device retains its local key when away access ends.
+            if revoked and self.remote and self.manager.valid(self.key):
+                await self.send("~")
+            else:
+                await self.send("-" if revoked else "!")
 
     def receive(self, data):
         if self.closed:

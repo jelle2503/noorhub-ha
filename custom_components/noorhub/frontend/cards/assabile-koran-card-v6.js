@@ -268,6 +268,7 @@ class AssabileKoranCard extends HTMLElement {
 
   showReciter() {
     const reciter = this.chosen;
+    this.config?.onReciter?.(reciter);
     const keep = this.ui.surah.value;
     const source = reciter?.recording;
     this.ui.origin.href = source?.source || 'https://www.assabile.com/quran';

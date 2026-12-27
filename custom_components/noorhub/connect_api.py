@@ -22,6 +22,8 @@ class AppConnection:
         self.last = 0
         self.visible = set()
         self.states = {}
+        self.mosque = None
+        self.factory = device.get("factory") is True and not channel.remote and self.member=="self"
         self.user = DeviceUser(id=self.account if self.member=="self" else "device-"+channel.key,
                                binding=(self.account,self.member), is_admin=self.member=="self",
                                is_owner=False, is_active=True, name="NoorHub", system_generated=False)
@@ -57,7 +59,11 @@ class AppConnection:
                 self.send_message({"type":"change"})
 
         self.subscriptions[0] = self.hass.bus.async_listen("noorhub_family_changed",changed)
+        if not self.channel.remote:
+            self.subscriptions[-2] = self.hass.bus.async_listen("noorhub_speakers_changed",changed)
         self.send_message({"type":"ready", "profile":self.member,"manager":self.user.is_admin,
+                           **({"factory":True} if self.factory else {}),
+                           **({"relay":self.channel.manager.remote_url(self.channel.key)} if not self.channel.remote else {}),
                            "remote": self.channel.remote})
 
     def send_message(self, message):
@@ -81,8 +87,10 @@ class AppConnection:
             if self.channel.remote:
                 safe={**data,"household":dict(data["household"]),"settings":dict(data["settings"])}
                 safe["household"].pop("device_saver",None)
-                for key in ("wall_layout","wall_display","wall_share"):
-                    safe["settings"].pop(key,None)
+                safe["household"].pop("speaker_setup",None)
+                # The authenticated snapshot already belongs to this device's bound
+                # profile. Only its design may follow it away from home.
+                safe["settings"].pop("wall_share",None)
                 result={**result,"snapshot":safe} if "snapshot" in result else safe
             self.states={entity:self.describe(entity) for entity in self.visible}
             self.send_message({"type":"states","replace":True,"states":self.states})
@@ -92,6 +100,8 @@ class AppConnection:
         self.send_message({"id":ref,"type":"result","success":False,"error":{"code":code,"message":message}})
 
     def close(self):
+        if self.mosque:
+            self.mosque.close()
         for stop in list(self.subscriptions.values()):
             with suppress(Exception):
                 stop()
@@ -115,15 +125,51 @@ class AppConnection:
             self.send_result(ref)
             return
         kind = msg.get("type","").removeprefix("noorhub/")
+        if (channel.manager.devices[channel.key].get("factory")
+                and not self.rt.families.get(self.account,{}).get("pin")
+                and not (kind in ("views","get","profile_watch","release_watch","release_info")
+                         or kind=="change" and msg.get("action")=="profile_unlock")):
+            self.send_error(ref,"unauthorized","Stel eerst de beheerderscode in")
+            return
+        if msg.get("type")=="noorhub/household_phone":
+            try:
+                if not self.factory or set(msg)!={"type","id","request"}:
+                    raise PermissionError
+                result=await channel.manager.household_phone(msg["request"],self)
+                self.send_result(ref,result)
+            except (ValueError,TypeError,KeyError,PermissionError,OSError):
+                self.send_error(ref,"unauthorized","Controleer je code en het apparaat.")
+            return
+        if msg.get("type")=="noorhub/first_mosque":
+            def allowed():
+                return (self.factory and not channel.remote and self.principal.is_owner
+                        and not self.rt.settings.get("wizard_done",True)
+                        and channel.manager.valid(channel.key) and access.current(self.rt,self)=="self"
+                        and access.allowed(self.rt,self))
+            try:
+                if set(msg)!={"type","id","request"} or not allowed():
+                    raise PermissionError
+                if not self.mosque:
+                    self.mosque=self.hass.data["noorhub_factory"]["mosque_setup"](self.hass)
+                result=await self.mosque.call(msg["request"],allowed)
+                if not allowed():
+                    raise PermissionError
+                self.send_result(ref,result)
+            except Exception:
+                if self.mosque:
+                    self.mosque.close()
+                self.send_error(ref,"unavailable","Controleer MAWAQIT en ontgrendel het beheer opnieuw.")
+            return
         if (msg.get("type")!="noorhub/"+kind or
             kind not in PUBLIC and not (kind in MANAGER and self.user.is_admin) and not (kind=="recitation_sample" and not channel.remote)
             or msg.get("profile", self.member) != self.member
             or kind=="change" and msg.get("action") in ("select_profile","profile_recovery","profile_edit")
             or channel.remote and kind=="change" and (
-                msg.get("action")=="family_saver" and (not isinstance(msg.get("value"),dict)
-                    or msg["value"].get("mode")=="wall")
-                or msg.get("action")=="configure" and isinstance(msg.get("value"),dict) and
-                    any(key.startswith("wall_") for key in msg["value"]))
+                msg.get("action")=="speaker_review"
+                or msg.get("action")=="family_saver"
+                or msg.get("action")=="configure" and isinstance(msg.get("value"),dict)
+                    and any(str(key).startswith("wall_") for key in msg["value"])
+                    and (set(msg["value"]) != {"wall_display"} or msg.get("profile") != self.member))
             or kind in WATCH and len(self.subscriptions)>16
             or kind=="cast" and channel.remote and msg.get("mode") in ("board","screen")):
             self.send_error(ref,"unauthorized","Geen toegang")

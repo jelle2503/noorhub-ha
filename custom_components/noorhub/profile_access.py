@@ -25,11 +25,11 @@ ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minute
 PERSONAL = set(LEARNING_GATES) | set("""
     family_learning family_score family_dhikr family_overview family_module family_status private_pin profile_activity sierah_mark sierah_bookmark
     guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
-    audio_control audio_presence audio_level radio_play masjid
+    audio_control audio_presence audio_progress audio_level radio_play masjid
     dua_play dua_pause dua_resume dua_stop claim_news verse_schedule
     suhoor_stop tahajjud_stop quran_pause quran_resume quran_stop beginner phonetic
     zakat_reminder recitation_library ayah_library ayah_reciter tafsir_source ayah_favorite fast_plan deed_settings
-    dhikr_goal salah salah_period prayer_state journey kids_lesson hifz_stop hifz_clear_position hifz_forget hifz_range hifz_review hifz_goal hifz_done
+    dhikr_goal salah salah_period prayer_state journey mushaf kids_lesson hifz_stop hifz_clear_position hifz_forget hifz_range hifz_review hifz_goal hifz_done
     fasting ramadan_day erase_profile dhikr dua_daily_mode
 """.split())
 
@@ -445,7 +445,11 @@ def snapshot(rt, connection, member, *, saver_device=None):
                                      (not screen["unlocked"] or rt.screen_time.member == member))
     if admin:
         from .const import LOCAL_ADHAN
+        from .multiroom import reviewable_speakers
         result["local_adhan"] = LOCAL_ADHAN
+        if not getattr(getattr(connection, "channel", None), "remote", False):
+            info["speaker_setup"] = reviewable_speakers(
+                result["settings"], result["catalog"].get("speakers", []), getattr(rt, "speaker_reviewed", []))
         if getattr(rt, "hardware", None):
             result["hardware_monitor"] = rt.hardware.view()
         info["family_managers"] = list(family.get("family_managers", {}))

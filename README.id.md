@@ -1,119 +1,41 @@
 # NoorHub · Bahasa Indonesia
 
-## Yang baru di 1.0.5
+## Yang baru di 1.0.6
 
-- **iDEAL** — Lanjutkan pembayaran di Langganan.
-- **Plus · Family** — Uji coba 30 hari sejak verifikasi.
-- **App** — Pembayaran macet? Salin tautan.
-- **Mollie** — Pilih cara bayar yang tersedia.
-- **€0,01** — Uji coba via iDEAL atau kartu.
-- **Bancontact · EPS** — €0,02 / €1 dengan izin, tanpa pengembalian.
-- **Family Lifetime** — Voucher di bawah periode.
-- **Masjid Connect** — Di Al-Qur’an mulai Basic.
-- **Masjid Connect** — Cari masjid, bahasa atau siaran.
-- **Live** — Merah berarti siaran langsung.
-- **Audio** — Gelombang diam saat gerak dikurangi.
-- **Agenda** — Dua acara, buka untuk lainnya.
-- **★** — Pilih masjid Anda dari favorit.
-- **Live** — Aktifkan notifikasi via ⚙.
-- **Audio** — Putar otomatis di speaker via ⚙.
-- **NoorHub Connect** — Tambah ke layar utama via HTTPS di rumah.
-- **Connect** — Pemilik menautkan perangkat dan profil di Admin.
-- **VPN** — Panduan baru. Kelola akses luar terpisah.
-- **Connect** — Atur akses jarak jauh per perangkat.
-- **Webapp** — Pembaruan di rumah setelah audio.
-- **Wall Display** — Lokal saja di aplikasi web.
-- **Audio** — Kontrol Studio dan radio di ponsel kompatibel.
-- **📚** — 120 pelajaran bersumber dalam 9 bahasa.
-- **📖** — Latihan kasus sendiri atau bersama.
-- **99 Nama Allah** — Mulai Basic, cari nama, bunyi atau arti.
-- **Plus** — Semua profil.
-- **Studio** — Lanjut usai muat ulang.
-- **Langganan** — Semua profil tanpa PIN admin.
-- **Mollie** — Hanya pembeli bisa lanjut.
-- **Basic · Plus · Family** — 16 · 24 · 28
-- **Modul** — Semua kartu aktif sejak awal.
-- **Modul** — Sembunyikan di Setelan tanpa PIN.
-- **99 Nama** — Ayat tiap nama.
-- **99 Nama** — Lima tampilan di ⚙.
-- **99 Nama** — Favorit dan kartu belajar.
-- **99 Nama** — Tajuk sesuai tema.
-- **99 Nama** — Warna kartu dan aksen perunggu.
-- **Zakat** — Hitung cepat atau bertahap.
-- **Zakat** — Nisab emas, perak atau manual.
-- **Zakat** — Sembunyikan nilai. Keluar menghapusnya.
-- **Sadaqah** — Amal sendiri atau bersama.
-- **Sadaqah** — Bunga harian tanpa nilai.
-- **📚** — 10 jalur, 24 bab.
-- **📚** — Ulang pribadi setelah 1 dan 7 hari.
-- **📚** — Penanda tetap ada.
-- **Admin** — Setelan → Admin dengan PIN.
-- **Admin** — Satu tombol per bagian.
-- **Profil** — Preferensi di Pribadi.
-- **Profil** — ⚙ hanya mengubah kartumu.
-- **Control Center** — Pengaturan dan log di Admin.
-- **Control Center** — Admin melihat CPU, RAM, disk dan °C.
-- **Control Center** — Puncak 7 hari.
-- **Family Focus** — Kunci TV di Admin.
-- **TV** — Admin mengatur batas dan izin malam film.
-- **TV** — Semua melihat waktu dan malam film.
-- **Kalender** — Sumber admin, pengingat pribadi.
-- **Ramadan** — Speaker admin, jam sahur Anda.
-- **Sunnah** — Speaker admin, hari puasa Anda.
-- **🏆** — Target dan skor di Admin.
-- **Sadaqah** — Admin pilih proyek IHH.
-- **Adhan** — Adegan lampu hanya di HA.
-- **Jumu’ah** — Admin mengatur jam, qari, pengeras suara dan putar otomatis.
-- **Adhan** — Admin mengatur daftar putar, pengeras suara dan volume.
-- **Prayer Journey** — Tata letakmu di ⚙.
-- **Iqama** — Tampilkan via Admin → Azan.
-- **Ramadan** — Judul tetap setelah rotasi dan buka ulang.
-- **🏆** — Opsional +2 per salat pria di masjid.
-- **🏆** — Doa dan zikir sehari +2.
-- **🏆** — Latihan wudu dan salat sehari +2.
-- **Studio** — Jumat, Al-Kahfi lokal ≥95% dihitung.
-- **🏆** — Konfirmasi reset di profil keluarga.
-- **PIN** — TV dan Pribadi sama. Pemilik pakai PIN admin.
-- **Quiz** — Tutup dan suara di bawah bilah.
-- **Quiz** — Keluar di bawah skor.
-- **Wall** — Menu tanpa 2.0.
-- **Wall** — Tata letak dan latar di semua perangkat.
-- **Wall** — Salinan per profil, Panorama untuk profil baru.
-- **Wall** — Tata letak tetap saat tegak.
-- **Wall** — Profil tablet menggantikan kode.
-- **NoorHub TV** — Terima via Admin → Cast.
-- **Penghemat layar** — Umum → Mati, timer atau Wall.
-- **Siaga** — Admin pilih profil tetap atau aktif.
-- **Siaga** — 1–60 menit per perangkat.
-- **Siaga** — Pratinjau admin di Umum.
-- **Wall** — Layar penuh dengan audio.
-- **🎨** — Warna kartu khusus.
-- **🎨** — Warna tajuk khusus.
-- **🎨** — Judul klasik ikuti tema.
-- **🎨** — Asli atau ikuti terang/gelap.
-- **🎨** — Mode per kartu, langit dinamis.
-- **🎨** — Ikuti perangkat atau matahari.
-- **🎨** — Ketuk Otomatis atau Matahari.
-- **Kalender** — Tanggal dan panah roda bulan jelas.
-- **Kalender** — Kawah dan cahaya hangat.
-- **Quran Journey** — Kipas waktu mengikuti warna kartu.
-- **Studio** — Mushaf mengikuti warna kartu.
-- **Ayah** — Ayat dan lafal ikut warna.
-- **Hadith** — Meja dan daftar isi mengikuti warna kartu.
-- **Hifz** — Halaman mengikuti warna langit.
-- **NoorHub Live** — Judul gelap di kartu terang.
-- **TV** — Timer dan cincin mengikuti warna kartu.
-- **🏆** — Kiat poin dan piala mengikuti warna kartu.
-- **Support** — Pemilik bagikan status maks. 30 menit.
-- **Support** — Izin lihat dan kendalikan kedua aplikasi.
-- **Support** — Simpan dengan izin.
-- **Support** — Tutup data pribadi sebelum berbagi.
-- **Support** — Hentikan bantuan atau kontrol di HA.
-- **Penggunaan** — Termasuk ID instalasi. Matikan di Umum.
-- **Penggunaan** — Pemilik lihat konfirmasi di Umum.
-- **Plus** — Uji voucher undangan dua hari €0,01, lalu €4,99 per bulan hingga dibatalkan.
-- **Kotak masuk** — Tetap diterjemahkan usai instalasi.
-- **Kotak masuk** — 24 butir untuk 1.0.3b1.
+- **Aplikasi lokal** — PC mini terdaftar memperbarui alamat dan sertifikat HTTPS otomatis. Admin bisa menjeda tanpa mengubah Home Assistant.
+- **Di luar rumah** — Dengan Connect, izinkan per perangkat di Ponsel dan tablet. Utamakan jaringan rumah. Hanya di rumah menjaga tautan, pencabutan menghapusnya. Tablet admin tetap lokal.
+- **Mushaf** — Semua paket mendapat 13 edisi di Al-Qur’an. Balik halaman atau pilih surah.
+- **Mulai** — Hubungkan tablet yang disiapkan ke Wi-Fi, lalu pilih PIN admin dan profil. Home Assistant dapat disiapkan sebelumnya.
+- **Masjid** — Pilih masjid dengan akun MAWAQIT saat menyiapkan tablet.
+- **Tautkan** — Langkah terakhir atau Pengaturan → Admin → Ponsel dan tablet di tablet yang disiapkan. Ponsel keluarga tidak bisa menyetujui.
+- **QR ponsel** — Pada sistem siap pakai admin menampilkan QR aplikasi di Akses jarak jauh. QR saja tidak memberi akses.
+- **Layar utama** — Di rumah pindai, tambahkan ke layar utama dan buka ikon. Dalam dua menit konfirmasi profil, delapan angka dan PIN admin di tablet.
+- **Speaker** — Panduan Wi-Fi Compact dan perangkat lain ada di panduan awal atau Admin → Speaker.
+- **Deteksi** — Di rumah admin melihat speaker tanpa nama bersama-sama. Tunda sehari atau buka dari Speaker.
+- **Nama ruangan** — Uji suara dan beri nama untuk semua. Kosongkan agar nama asli tetap ada. Centang speaker tersembunyi untuk menampilkannya.
+- **Lanjut baca** — Home Assistant menyimpan halaman tiap edisi dan profil.
+- **Favorit dan catatan** — Simpan dan buka lagi buku, halaman serta ayat di empat edisi teks.
+- **Gaya** — Plus dan Family memilih Berhias atau Klasik dari ⚙ atau Tampilan. Basic dapat melihat pratinjau.
+- **Warna** — Halaman berhias dan pratinjau mengikuti warna ilustrasi terlepas dari terang gelap kartu.
+- **Audio Mushaf** — Semua paket dapat menyimpan pilihan rekaman ayat dari Studio per profil di Hafs Madinah dan Tajwid.
+- **Ikuti bacaan** — Ketuk ayat lalu putar. Sorotan mengikuti suara di perangkat ini hingga akhir halaman. Geser pada gelombang di dalam ayat.
+- **Rencana** — Aktifkan kedua modul. Plus dan Family membuka ayat pertama yang belum dibaca dari sesi atau hari di Hafs Madinah atau Tajwid.
+- **Audio terjadwal** — Journey memutar ayat sesuai rencana. Mendengarkan saja tidak menandai sudah dibaca.
+- **Kemajuan** — Membalik halaman atau menuntaskan sesi tertaut memperbarui rencana. Bacaan bebas tetap terpisah.
+- **Berhenti dulu** — Tandai ayat terakhir yang dibaca. Lanjut dari ayat berikutnya yang belum dibaca.
+- **Masjid Connect** — Semua paket dapat mendengar siaran masjid di perangkat ini dari Al-Qur’an. Speaker terpisah.
+- **Kembali langsung** — Jeda atau hentikan di kartu atau panel audio. Kembali ke siaran saat ini, otomatis lima menit setelah azan bila masih mengudara.
+- **Gelembung audio** — Lihat profil dan masjid untuk layar, speaker atau grup. Kendalikan pemutaran di panel audio.
+- **Poin keluarga** — Masjid mendapat ¼ poin per 15 menit seperti Studio dan radio. Speaker tetap dihitung saat layar mati. Jeda, bisu dan volume nol dikecualikan. Waktu bersamaan dihitung sekali.
+- **Prayer Journey** — Jam tetap di kiri bawah saat pratinjau. Matahari dan bulan bebas menyusuri busur.
+- **Wall Display** — Satu tombol tutup kembali ke kartu atau pratinjau, juga pada tablet tanpa fitur layar penuh.
+- **Setelah pembaruan** — Edit tata letak di samping Layar penuh meski tampilan lama terbuka. Simpan tanpa PIN admin.
+- **Wall jarak jauh** — Di perangkat tertaut dengan izin luar rumah, edit tata letak sendiri. Di rumah admin memilih profil screensaver di Pengaturan → Admin.
+- **Modul** — Home Assistant memuat ulang bagian yang sama setelah selesai memutar, menyunting atau mengisi formulir.
+- **Perangkat tertaut** — Di rumah aplikasi memakai unduhan lengkap dari modul mana pun dan mengulang pemeriksaan yang terputus.
+- **Uji Family** — Langganan menampilkan tiga hari dan debit pertama untuk uji khusus yang dikonfirmasi. Biasanya tetap 30 hari.
+- **Paket** — Basic 17, Plus 25, Family 29 modul. Pilih kartu per profil di Pengaturan → Modul.
+- **Riwayat** — Baca perubahan 1.0.5b1 dalam bahasa Anda di Pesan setelah pembaruan.
 
 ## Instalasi
 
@@ -127,21 +49,22 @@ Pembaruan yang tersedia muncul di kotak masuk pribadi Anda. Buat cadangan terleb
 
 Basic gratis. Plus dan Family berlaku untuk semua profil serumah.
 
-### Basic · 16 modul gratis
+### Basic · 17 modul gratis
 
 - Waktu salat dan azan bersama
 - Quran Studio dan Live Quran Radio
 - 245 doa dan 85 zikir dalam delapan sesi
 - Masjid Connect
+- Mushaf
 
-### Plus · 24 modul untuk semua profil
+### Plus · 25 modul untuk semua profil
 
 - Semua fitur Basic dan delapan modul tambahan
 - Tahajjud dan Sunnah Fasting Planner
 - Warna pilihan sendiri dan tema Signature
 - 120 pelajaran dalam sembilan bahasa. Baca sumbernya, berlatih dan ulangi setelah satu dan tujuh hari.
 
-### Family · 28 modul untuk semua profil
+### Family · 29 modul untuk semua profil
 
 - Plus dan 4 modul keluarga tambahan
 - Semua melihat waktu dan malam film.
@@ -162,6 +85,7 @@ NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, te
 - **Perjalanan Salat** — Waktu salat, ikamah, hitung mundur, dan azan. Pilih favorit terpisah untuk Subuh dan salat lainnya.
 - **Masjid Connect** — Temukan masjid, lihat jadwal hari ini, dan dengarkan siaran langsung. Pilih masjid per profil dan atur notifikasi serta pemutaran otomatis lewat ikon roda gigi.
 - **Radio Al-Qur'an Langsung** — Dengarkan tiga stasiun langsung dan lihat tilawah yang sedang dan akan diputar.
+- **Mushaf** — Semua paket mendapat 13 edisi di Al-Qur’an. Balik halaman atau pilih surah.
 - **Studio Al-Qur'an** — Quran Studio memutar surah berikutnya dari qari yang sama.
 - **99 Nama Allah** — Mulai Basic, cari nama, bunyi atau arti. Ayat tiap nama. Lima tampilan di ⚙. Favorit dan kartu belajar.
 - **Hadis Harian** — Baca hadis harian dengan penjelasan dan rujukan sumber.

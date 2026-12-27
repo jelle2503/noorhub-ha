@@ -57,7 +57,25 @@ class LocalApp(HomeAssistantView):
         await socket.prepare(request)
         channel=None
         try:
-            if await socket.receive_str(timeout=10)=="pair":
+            opening=await socket.receive_str(timeout=10)
+            if opening=="pair_set":
+                home=getattr(rt,"home_app",None)
+                if (not request.secure or not home or request.host!=getattr(home,"host","")+":18443"):
+                    raise PermissionError
+                code,(future,ack,committed)=rt.connect.factory_request()
+                try:
+                    async with asyncio.timeout(TTL):
+                        await socket.send_json({"code":code,"ttl":TTL,"workshop":True})
+                        await socket.send_json(await future)
+                        if await socket.receive_str(timeout=12)!="stored":
+                            raise PermissionError
+                        ack.set()
+                        await committed.wait()
+                        await socket.send_json({"saved":True})
+                finally:
+                    rt.connect.pending.pop(code,None)
+                    rt.connect.factory_requests.pop(code,None)
+            elif opening=="pair":
                 code, future=rt.connect.request()
                 try:
                     await socket.send_json({"code":code,"ttl":TTL})
@@ -70,6 +88,8 @@ class LocalApp(HomeAssistantView):
                 async def send(frame):
                     if frame=="-":
                         await socket.close(code=4003)
+                    elif frame=="~":
+                        await socket.close(code=4004)
                     elif frame=="!":
                         await socket.close(code=1012)
                     else:

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "1.0.5b1"
+VERSION = "1.0.6b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 LOCAL_ADHAN = {
@@ -61,6 +61,7 @@ MODULES = [
  (2,"Ramadan Command Center","Gebed","basis","Suhoor, iftar en een instelbare suhoorwekker"),
  (34,"Masjid Connect","Koran","basis","Ontdek moskeeën, volg het dagprogramma en luister live"),
  (26,"Live Quran Radio","Koran","basis","Drie livezenders met de huidige en volgende recitaties van Assabile"),
+ (35,"Mushaf","Koran","basis","Lees in dertien uitgaven en bewaar je leesplek, favorieten en notities"),
  (3,"Quran Studio","Koran","basis","Bestaande recitatiekaart, reciteurs en speakers"),
  (29,"Quran Journey","Koran","basis","Een persoonlijk leesplan voor Ramadan of het hele jaar"),
  (33,"99 Namen van Allah","Kennis","basis","Ontdek de Namen, hun betekenis en bronnen"),
@@ -89,7 +90,7 @@ MODULES = [
 # First option is available to every profile, even without a license.
 # Preserve the two existing illustrations until the reader chooses Basic.
 # The Ramadan module remains restricted to Plus/Family, including its quiet view.
-VISUAL_DEFAULTS = {"ramadan_layout": "lanterns", "daily_hadith_layout": "lake"}
+VISUAL_DEFAULTS = {"ramadan_layout": "lanterns", "daily_hadith_layout": "lake", "mushaf_layout": "illuminated"}
 INCLUDED_LAYOUTS = frozenset()
 VISUAL_OPTIONS = {
     **{key: ("classic", value) for key, value in VISUAL_DEFAULTS.items()},
@@ -126,7 +127,7 @@ with (Path(__file__).parent / "frontend/wall-catalog.json").open(encoding="utf-8
     WALL_MODULES = {kind: block["module"] for kind, block in _wall_catalog["blocks"].items()}
     WALL_PANORAMA = {"layout": "panorama", "theme": "inherit", "mode": "inherit",
                      "widgets": _wall_catalog["panorama"]}
-BASIC_MODULES = (1, 3, 4, 6, 7, 9, 14, 16, 17, 19, 23, 24, 26, 31, 33, 34)
+BASIC_MODULES = (1, 3, 4, 6, 7, 9, 14, 16, 17, 19, 23, 24, 26, 31, 33, 34, 35)
 DEFAULTS = {
  "suhoor_program":{}, "tahajjud_program":{}, "fast_alarm_program":{},
  "tahajjud_plan":{},

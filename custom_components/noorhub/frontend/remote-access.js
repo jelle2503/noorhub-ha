@@ -1,5 +1,25 @@
 import {makeView,captureTab,canCapture} from './remote-view.js';
 const remoteLabels={
+ family_devices:["Telefoons en tablets","Phones and tablets","Handys und Tablets","Téléphones et tablettes","Teléfonos y tabletas","Telefonlar ve tabletler","Ponsel dan tablet","الهواتف والأجهزة اللوحية","فون اور ٹیبلٹ"],
+ profile_choice:["Kies een gezinsprofiel","Choose a profile","Profil auswählen","Choisir un profil","Elige un perfil","Profil seçin","Pilih profil","اختر ملفًا شخصيًا","پروفائل منتخب کریں"],
+ connecting:["Verbinding maken…","Connecting…","Verbindung wird hergestellt…","Connexion en cours…","Conectando…","Bağlanıyor…","Menghubungkan…","جارٍ الاتصال…","رابطہ قائم ہو رہا ہے…"],
+ remote_pending:["Nog geen verbinding buitenshuis. Controleer de internetverbinding en tik op Vernieuwen.","Remote connection pending. Check your internet and tap Refresh.","Noch nicht verbunden. Internet prüfen und aktualisieren.","Connexion à distance en attente. Vérifiez Internet et actualisez.","Conexión pendiente. Comprueba Internet y actualiza.","Bağlantı bekleniyor. İnterneti kontrol edip yenileyin.","Menunggu koneksi. Periksa internet dan segarkan.","الاتصال الخارجي قيد الانتظار. تحقق من الإنترنت ثم حدّث.","بیرونی رابطہ زیر انتظار ہے۔ انٹرنیٹ چیک کریں اور تازہ کریں۔"],
+ phone_pin:["Vul je beheerderscode in om te koppelen of toegang te wijzigen.","Enter your administrator PIN to pair or change access.","Für Änderungen Verwaltungs-PIN eingeben.","Saisissez le code administrateur pour modifier l’accès.","Introduce el PIN de administrador para cambiar el acceso.","Erişimi değiştirmek için yönetici kodunu girin.","Masukkan PIN administrator untuk mengubah akses.","أدخل رمز المسؤول لتعديل الوصول.","رسائی تبدیل کرنے کے لیے منتظم کا پن درج کریں۔"],
+ approved:["Apparaat gekoppeld","Device paired","Gerät gekoppelt","Appareil associé","Dispositivo vinculado","Cihaz eşleştirildi","Perangkat terhubung","تم ربط الجهاز","آلہ منسلک ہوگیا"],
+ home_sync:["Open het icoon één keer op de thuiswifi om de wijziging op te halen.","Open the icon once on home Wi-Fi to sync the change.","Zum Synchronisieren einmal im Heimnetz öffnen.","Ouvrez une fois sur le Wi-Fi de la maison.","Abre la app una vez en la red de casa.","Ev ağında bir kez açın.","Buka sekali di Wi-Fi rumah.","افتح التطبيق مرة على شبكة المنزل.","گھر کے وائی فائی پر ایک بار کھولیں۔"],
+
+ admin_code:["Beheerderscode","Administrator PIN","Verwaltungscode","Code administrateur","Código de administración","Yönetici kodu","PIN administrator","رمز المسؤول","منتظم کا پن"],
+ lan_ready:["Lokale webapp gereed","Local web app ready","Lokale Web-App bereit","Application locale prête","Aplicación local lista","Yerel web uygulaması hazır","Aplikasi web lokal siap","تطبيق الويب المحلي جاهز","مقامی ویب ایپ تیار ہے"],
+ lan_preparing:["Het beveiligde adres wordt voorbereid.","Preparing the secure address.","Die sichere Adresse wird eingerichtet.","Préparation de l’adresse sécurisée.","Preparando la dirección segura.","Güvenli adres hazırlanıyor.","Menyiapkan alamat aman.","جارٍ تجهيز العنوان الآمن.","محفوظ پتا تیار ہو رہا ہے۔"],
+ lan_network:["Controleer de netwerkkabel van NoorHub.","Check the NoorHub network cable.","Netzwerkkabel prüfen.","Vérifiez le câble réseau.","Comprueba el cable de red.","Ağ kablosunu kontrol edin.","Periksa kabel jaringan.","تحقق من كابل الشبكة.","نیٹ ورک کیبل چیک کریں۔"],
+ lan_dns:["Het nieuwe netwerkadres is nog niet bereikbaar. Controleer je thuisnetwerk.","The new address is not reachable yet. Check your home network.","Adresse noch nicht erreichbar. Heimnetz prüfen.","Adresse inaccessible. Vérifiez le réseau local.","Dirección no disponible. Revisa la red local.","Adres henüz kullanılamıyor. Ev ağınızı kontrol edin.","Alamat belum dapat dijangkau. Periksa jaringan rumah.","العنوان غير متاح بعد. تحقق من الشبكة المنزلية.","پتا ابھی دستیاب نہیں۔ گھریلو نیٹ ورک چیک کریں۔"],
+ lan_renewal:["Het huidige certificaat blijft geldig. NoorHub probeert de vernieuwing opnieuw.","The current certificate is still valid. NoorHub will retry renewal.","Zertifikat noch gültig. Neuer Versuch folgt.","Certificat encore valide. Nouvel essai prévu.","Certificado aún válido. Se volverá a intentar.","Sertifika geçerli. Yenileme tekrar denenecek.","Sertifikat masih berlaku. Pembaruan akan dicoba lagi.","الشهادة الحالية سارية. ستُعاد محاولة التجديد.","موجودہ سرٹیفکیٹ درست ہے۔ تجدید دوبارہ ہو گی۔"],
+ lan_unavailable:["Lokale webapp nog niet beschikbaar. NoorHub probeert het opnieuw.","Local web app unavailable. NoorHub will retry.","Lokale Web-App nicht verfügbar. Neuer Versuch folgt.","Application indisponible. Nouvel essai prévu.","Aplicación no disponible. Se volverá a intentar.","Web uygulaması hazır değil. Yeniden denenecek.","Aplikasi belum tersedia. Akan dicoba lagi.","التطبيق غير متاح. ستُعاد المحاولة.","ایپ دستیاب نہیں۔ دوبارہ کوشش ہو گی۔"],
+ lan_configuration:["Laat de registratie van deze mini-pc controleren.","Check the registration of this mini PC.","Registrierung des Mini-PCs prüfen.","Vérifiez l’enregistrement du mini-PC.","Revisa el registro del mini PC.","Mini bilgisayar kaydını kontrol edin.","Periksa pendaftaran PC mini.","تحقق من تسجيل الجهاز.","منی پی سی کی رجسٹریشن چیک کریں۔"],
+ lan_pause:["Lokale webapp pauzeren","Pause local web app","Lokale Web-App pausieren","Suspendre l’application locale","Pausar aplicación local","Yerel uygulamayı duraklat","Jeda aplikasi lokal","إيقاف التطبيق المحلي مؤقتًا","مقامی ویب ایپ روکیں"],
+ lan_resume:["Lokale webapp hervatten","Resume local web app","Lokale Web-App fortsetzen","Réactiver l’application locale","Reanudar aplicación local","Yerel uygulamayı sürdür","Lanjutkan aplikasi lokal","استئناف التطبيق المحلي","مقامی ویب ایپ بحال کریں"],
+ lan_confirm:["De lokale webapp stopt voor iedereen. Toegang buitenshuis blijft apart instelbaar. Doorgaan?","Pause the local app for everyone? Remote access remains separate.","Lokale App für alle pausieren? Fernzugriff bleibt separat.","Suspendre pour tous ? L’accès distant reste indépendant.","¿Pausar para todos? El acceso remoto es independiente.","Herkes için duraklatılsın mı? Uzaktan erişim ayrıdır.","Jeda untuk semua? Akses jarak jauh terpisah.","إيقاف للجميع؟ الوصول عن بعد منفصل.","سب کیلئے روکیں؟ دور کی رسائی الگ ہے۔"],
+ lan_release_pending:["Webapp gepauzeerd. Adres wordt nog opgeruimd.","App paused. Address cleanup pending.","Pausiert. Adresse wird entfernt.","En pause. Suppression de l’adresse en attente.","En pausa. Dirección pendiente de eliminar.","Duraklatıldı. Adres kaldırılacak.","Dijeda. Alamat akan dihapus.","متوقف. حذف العنوان قيد الانتظار.","موقوف۔ پتے کی صفائی باقی ہے۔"],
  failed:["Controleer de koppelcode en probeer opnieuw.", "Check the code and try again.", "Code prüfen und erneut versuchen.", "Vérifiez le code.", "Comprueba el código.", "Kodu kontrol edin.", "Periksa kode.", "تحقق من الرمز", "کوڈ چیک کریں"],
  steps:["Scan op de wifi thuis. Voeg NoorHub toe aan het beginscherm. Open het icoon en vul de code van dat apparaat hieronder in.", "Scan on home Wi-Fi. Add NoorHub to the home screen. Open the icon and enter its code here.", "Im Heimnetz scannen. Zum Startbildschirm hinzufügen, öffnen und Code eingeben.", "Scannez à la maison. Ajoutez à l’écran d’accueil, ouvrez et entrez le code.", "En casa, escanea, añade al inicio, abre e introduce el código.", "Evde tarayın, ana ekrana ekleyin, açın ve kodu girin.", "Pindai di rumah, tambahkan ke layar utama, buka dan masukkan kode.", "امسح في المنزل وأضف إلى الشاشة الرئيسية ثم افتح وأدخل الرمز.", "گھر پر اسکین کریں، ہوم اسکرین پر شامل کریں، کھولیں اور کوڈ درج کریں۔"],
  secure:["Open NoorHub thuis via HTTPS om een apparaat te koppelen.", "Use HTTPS at home to pair a device.", "Zu Hause HTTPS verwenden.", "Utilisez HTTPS chez vous.", "Usa HTTPS en casa.", "Evde HTTPS kullanın.", "Gunakan HTTPS di rumah.", "استخدم HTTPS في المنزل.", "گھر پر HTTPS استعمال کریں۔"],
@@ -46,11 +66,12 @@ const controllers=new WeakMap();
 function mount(panel){
  let root=panel.shadowRoot,lifetime,capture,cancelled=false,topDock=false;
  const app=document.querySelector('home-assistant'),connection=panel._hass?.connection;
- let holder,bar,net={},opened=false,share={mode:'off'},ticker,beat,busy=false,error=false,epoch=0,logs=false;
+ let feedback,holder,bar,lanRefresh,net={},opened=false,share={mode:'off'},ticker,beat,busy=false,error=false,epoch=0,logs=false;
  const frames=new Map();
  const actor=panel._hass?.user?.id;
  const allowed=()=>panel.isConnected&&panel._hass?.user?.id===actor&&panel._hass.connection===connection&&panel.profilesUI.admin&&panel.data?.household?.active==='self';
- const call=(action,extra={})=>(app?.hass||panel._hass).callWS({type:'noorhub/remote',action,...extra});
+ const tablet=panel._hass?.noorhubFactory&&!panel._hass.noorhubRemote;
+ const call=(action,extra={})=>tablet?panel._hass.callWS({type:'noorhub/household_phone',request:{action,...extra}}):(app?.hass||panel._hass).callWS({type:'noorhub/remote',action,...extra});
  const label=k=>remoteLabels[k]?.[['nl','en','de','fr','es','tr','id','ar','ur'].indexOf(panel.locale)]||remoteLabels[k]?.[1]||k;
  const el=(parent,tag,text='',cls='')=>{
   const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
@@ -76,25 +97,112 @@ function mount(panel){
   for(const [stamp,action] of share.events||[])el(list,'li',new Date(stamp*1000).toLocaleTimeString()+' · '+label(action));
  }
  function draw(){
+  clearTimeout(lanRefresh);
   if(!holder?.isConnected||!allowed())return;
   holder.replaceChildren();
   const top=el(holder,'div','','row split');
-  el(top,'h3',label('title'));
+  el(top,'h3',label(tablet?'family_devices':'title'));
   const box=el(holder,'div','','remote-steps');
+  if(tablet){
+   const start=button(top,opened?'retry':'open',()=>{opened=true;request('status');},true);
+   if(!opened)start.textContent=label('approve');
+   if(error)el(box,'p',label('failed')+' '+label('phone_pin')).role='alert';
+   if(!opened||busy)return;
+   if(feedback&&!error)el(box,'p',label(feedback),'muted').setAttribute('role','status');
+   if(net.devices?.some(d=>d.away&&d.valid)){
+    const starting=!net.online&&feedback&&!error;
+    const state=key=>'NoorHub Connect · '+label(key);
+    const status=el(box,'p',state(net.online?'connected':starting?'connecting':'remote_pending'),'muted');
+    status.setAttribute('role','status');
+    // The local HP connects asynchronously after the first grant. Check once,
+    // preserving any input already entered for the next family member.
+    if(starting)lanRefresh=setTimeout(async()=>{
+     if(!status.isConnected||!allowed()||busy)return;
+     const snapshot=await call('status').catch(()=>null);
+     if(!status.isConnected||!allowed()||busy)return;
+     net.online=snapshot?.online===true;
+     status.textContent=state(net.online?'connected':'remote_pending');
+    },2500);
+   }
+   const layout=el(box,'div','','phone-pair');
+   showCode(layout,new URL('/noorhub-static/app.html',location.origin).href,'steps','NoorHub');
+   const members=panel.data.household.members||{};
+   const row=el(layout,'div','','phone-fields');
+   const select=el(row,'select');select.setAttribute('aria-label',label('profile_choice'));
+   select.append(new Option(label('profile_choice'),''));
+   if(!Object.hasOwn(members,'self'))select.append(new Option(panel._hass.user.name||'NoorHub','self'));
+   for(const [id,name] of Object.entries(members))select.append(new Option(name,id));
+   const code=el(row,'input'),pin=el(row,'input');
+   for(const [field,title,length] of [[code,'pin',8],[pin,'admin_code',12]]){
+    field.inputMode='numeric';field.maxLength=length;field.autocomplete='off';
+    field.placeholder=label(title);field.setAttribute('aria-label',label(title));
+   }
+   code.dir='ltr';code.autocomplete='one-time-code';
+   code.onpaste=e=>{
+    const digits=e.clipboardData?.getData('text')?.replace(/[\\s-]/g,'');
+    if(/^[0-9]{8}$/.test(digits)){e.preventDefault();code.value=digits;}
+   };
+   pin.type='password';
+   el(row,'small',label('phone_pin'),'muted');
+   const choice=el(row,'label','','row'),away=el(choice,'input');away.type='checkbox';
+   choice.hidden=!net.registered;away.disabled=!net.registered;
+   el(choice,'span',label('away'));
+   const warn=el(row,'small');warn.role='alert';
+   function perform(action,detail){
+    if(!/^[0-9]{4,12}$/.test(pin.value)){warn.textContent=label('phone_pin');pin.focus();return;}
+    const value=pin.value;pin.value='';
+    request(action,{...detail,pin:value});
+   }
+   button(row,'approve',()=>{
+    if(!select.value){warn.textContent=label('profile_choice');select.focus();return;}
+    if(!/^[0-9]{8}$/.test(code.value)){warn.textContent=label('pin')+' · 8';code.focus();return;}
+    perform('approve',{member:select.value,code:code.value,away:away.checked});
+   },true);
+   for(const device of net.devices||[]){
+    const item=el(box,'div','','row split');
+    el(item,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here'));
+    if(device.valid&&net.registered){
+     button(item,device.away?'here':'away',()=>perform('set_away',{device:device.id,away:!device.away}));
+    }
+    button(item,'revoke',()=>{if(confirm(label('revoke')+'?'))perform('remove',{device:device.id});});
+   }
+   return;
+  }
   if(!active()&&!panel._hass?.standalone){
-   button(top,opened?'retry':'open',()=>{opened=true;request('status');},true);
+   button(top,opened?'retry':'open',()=>{
+    opened=true;
+    request(['dns','network','unavailable'].includes(net.lan?.state)?'lan_check':'status');
+   },true);
    if(opened&&!busy){
     const members=panel.data.household.members||{};
     const status=el(box,'div','NoorHub Connect · '+(net.online?label('connected'):label('here')),'muted');
     status.setAttribute('role','status');
-    if(net.room&&net.devices?.some(d=>d.away&&d.valid)&&!net.online){
+    if(!net.registered&&net.room&&net.devices?.some(d=>d.away&&d.valid)&&!net.online){
      const details=el(box,'details');
      el(details,'summary','NoorHub Connect · ID');
      const code=el(details,'code',net.room);
      code.style.overflowWrap='anywhere';
     }
-    if(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)){
-     const url=new URL('/noorhub-static/app.html',location.origin).href;
+    const state=net.lan?.state||'off';
+    if(!error&&['preparing','dns','release_pending'].includes(state)){
+     lanRefresh=setTimeout(()=>{
+      if(opened&&holder?.isConnected&&!document.hidden&&!active())request('status');
+     },5000);
+    }
+    let url='';
+    if(state!=='off'){
+     const paused=state==='paused'||state==='release_pending';
+     const info=el(box,'div','','row split');
+     el(info,'span',label(state==='paused'?'off':'lan_'+state),'muted').setAttribute('role','status');
+     if(state!=='configuration'){
+      if(paused)button(info,'lan_resume',()=>request('lan_resume'));
+      else button(info,'lan_pause',()=>{if(confirm(label('lan_confirm')))request('lan_pause');});
+     }
+     if(/^https:\/\/nh-[a-f0-9]{32}\.lan\.noorhubhome\.com:18443\/noorhub-static\/app\.html$/.test(net.lan.url||''))url=net.lan.url;
+    }else if(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)){
+     url=new URL('/noorhub-static/app.html',location.origin).href;
+    }
+    if(url){
      showCode(box,url,'steps','NoorHub');
      const row=el(box,'div','','row');
      const select=el(row,'select');select.setAttribute('aria-label',label('approve'));
@@ -105,10 +213,11 @@ function mount(panel){
      const choice=el(box,'label','','row'),away=el(choice,'input');away.type='checkbox';
      el(choice,'span',label('away'));
      button(box,'approve',()=>request('approve',{member:select.value,code:input.value,away:away.checked}),true);
-    }else el(box,'p',label('secure'));
+    }else if(state==='off')el(box,'p',label('secure'));
     for(const device of net.devices||[]){
      const row=el(box,'div','','row split');
      el(row,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here')+' · '+new Date(device.until*1000).toLocaleDateString());
+     if(device.valid&&net.registered&&!device.factory)button(row,device.away?'here':'away',()=>request('set_away',{device:device.id,away:!device.away}));
      button(row,'revoke',()=>{if(confirm(label('revoke')+'?'))request('remove',{device:device.id});});
     }
    }
@@ -156,6 +265,7 @@ function mount(panel){
   try{
    const value=await call(action,extra);
    if(!allowed()||!holder?.isConnected)return;
+   feedback=action==='approve'?'approved':action==='set_away'&&extra.away?'home_sync':null;
    net=value;
   }catch{error=true;}
   finally{busy=false;draw();}
@@ -295,6 +405,7 @@ function mount(panel){
   }catch{if(id===epoch){await change('stop');report();}}
  }
  function detach(){
+  clearTimeout(lanRefresh);
   holder=null;net={};opened=false;
   controllers.delete(panel);
   if(active()&&!ongoing())change('stop');
@@ -304,7 +415,7 @@ function mount(panel){
   panel.activityEvents?.signal.addEventListener('abort',detach,{once:true});
  }
  function render(){
-  holder=root.querySelector('[data-management] section[data-remote]');
+  holder=root.querySelector(tablet?'section[data-setup-pair]':'[data-management] section[data-remote]');
   if(!allowed()){holder?.replaceChildren();if(active())change('stop');return;}
   if(!holder){opened=false;net={};return;}
   if(opened&&holder.querySelector("[data-code]")&&!active())return;

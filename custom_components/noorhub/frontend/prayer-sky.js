@@ -403,12 +403,10 @@ export class PrayerSky {
 .pj-sky .pj-when{position:absolute;pointer-events:none;z-index:1;left:var(--x);top:var(--y);color:var(--nh-card-text);font-size:13px;font-weight:650;line-height:1;display:flex;align-items:center;gap:5px;border-radius:20px;white-space:nowrap;padding:5px 9px;height:26px;background:var(--nh-card);box-shadow:0 2px 8px #081c292b;transform:translate(calc(-50% + var(--shift,0px)),calc(-100% - 22px))}
 .pj-sky .pj-when[hidden]{display:none}
 .pj-sky .pj-when::after{content:'';position:absolute;inset:auto auto -18px calc(50% - var(--shift,0px));width:2px;height:18px;background:currentColor;box-shadow:0 0 2px var(--nh-card)}
-.pj-sky .pj-clock{background:var(--nh-action);color:var(--nh-on-action);direction:ltr}
-.pj-sky .pj-clock::before{content:'';position:absolute;top:calc(100% + 22px);left:calc(50% - var(--shift,0px));transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:var(--nh-action);border:2px solid var(--nh-on-action)}
-.pj-sky .pj-clock::after{background:var(--nh-action)}
+.pj-sky .pj-clock{position:absolute;inset-inline-start:12px;bottom:10px;display:flex;align-items:center;gap:6px;pointer-events:none;color:var(--nh-card-text,#213b33);background:var(--nh-card,#fff);background:color-mix(in srgb,var(--nh-card,#fff) 90%,transparent);font-size:13px;font-weight:600;line-height:1;height:26px;padding:0 9px;border-radius:20px}
+.pj-sky .pj-clock svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round}
 .pj-sky .pj-service svg{width:19px;height:19px;color:var(--nh-card-accent-ink)}
 .pj-sky .pj-service::after{color:var(--nh-card-accent-ink);height:21px;bottom:-21px}
-.pj-sky .pj-when[data-offset]::after{width:var(--leader);height:1.5px;left:50%;bottom:0;transform-origin:0 50%;transform:rotate(var(--angle));background:var(--nh-action)}
 .pj-sky .pj-strip svg{color:var(--nh-card-muted);margin-bottom:2px}
 .pj-sky .pj-strip [aria-current="true"] svg{color:inherit}
 .pj-sky .pj-strip [aria-current="true"] span{font-weight:650}
@@ -444,7 +442,7 @@ export class PrayerSky {
   return `<div class="pj-sky">
    <div class="pj-view">
     <canvas aria-hidden="true"></canvas>
-    <div class="pj-when pj-clock" hidden><time dir="ltr"></time></div>
+    <div class="pj-clock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><time dir="ltr"></time></div>
     <div class="pj-when pj-service" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 25h24M4 25V12L2.5 10 5 5l2.5 5L6 12v13m3 0V15h15v10M10 15C8 8 15 9 16.5 5 18 9 25 8 23 15M14 25v-4q2.5-5 5 0v4M16.5 5V2M4 14h2M9 17h15"/></svg><span>Jumu’ah</span><time dir="ltr" data-sky-jumua></time></div>
     <div class="pj-handle" hidden tabindex="0" role="slider" aria-orientation="horizontal" aria-valuemin="0"></div>
     <div class="pj-next" aria-live="polite" aria-atomic="true">
@@ -484,6 +482,8 @@ export class PrayerSky {
   const view=host.querySelector('.pj-view');
   if(!view)return null;
   view.dataset.orb='sun';
+  view.querySelector('.pj-clock').hidden=false;
+  view.querySelector('.pj-clock time').textContent='17:30';
   view.querySelector('.pj-caption').textContent=tr('Volgend gebed',panel.locale);
   view.querySelector('.pj-main strong').textContent=tr(labels.maghrib,panel.locale);
   view.querySelector('.pj-main time').textContent=times.maghrib;
@@ -660,35 +660,20 @@ export class PrayerSky {
    this.fridayEvents=this.events;this.fridayKey=key.join('|');
    this.fridayAt=fridayInstant(panel,day,path);
   }
-  const position=(el,at)=>{
-   const f=path.position(at),x=arcX(f,w),y=arcY(f)*h;
-   el.hidden=false;
-   const time=el.querySelector('time'),text=panel.time(at);
-   if(time.textContent!==text)time.textContent=text;
-   const half=el.offsetWidth/2;
-   let left=half+5,right=w-5-half;
-   if(!this.reset.hidden&&y<96){
-    if(getComputedStyle(this.view).direction==='rtl')left+=44;else right-=44;
-   }
-   const center=Math.min(right,Math.max(left,x));
-   el.style.setProperty('--x',x+'px');el.style.setProperty('--y',y+'px');
-   el.style.setProperty('--shift',(center-x)+'px');
-   return {x,y,half,left,right,center};
-  };
-  const cur=position(clock,now);
-  let shift=cur.center-cur.x;
-  if(this.fridayAt!=null){
-   const fri=position(service,this.fridayAt),space=fri.half+cur.half+7;
-   if(Math.abs(fri.y-cur.y)<33&&Math.abs(fri.center-cur.center)<space){
-    const l=fri.center-space,r=fri.center+space;
-    const dest=(cur.x<=fri.x&&l>=cur.left)||r>cur.right?l:r;
-    shift=Math.min(cur.right,Math.max(cur.left,dest))-cur.x;
-   }
+  const clockTime=clock.querySelector('time'),text=panel.time(now);
+  if(clockTime.textContent!==text)clockTime.textContent=text;
+  if(this.fridayAt==null)return;
+  service.hidden=false;
+  const time=service.querySelector('time'),friday=panel.time(this.fridayAt);
+  if(time.textContent!==friday)time.textContent=friday;
+  const f=path.position(this.fridayAt),x=arcX(f,w),y=arcY(f)*h;
+  const half=service.offsetWidth/2;
+  let left=half+5,right=w-5-half;
+  if(!this.reset.hidden&&y<96){
+   if(getComputedStyle(this.view).direction==='rtl')left+=44;else right-=44;
   }
-  clock.style.setProperty('--shift',shift+'px');
-  clock.toggleAttribute('data-offset',Math.abs(shift)>1);
-  clock.style.setProperty('--leader',Math.hypot(shift,21)+'px');
-  clock.style.setProperty('--angle',Math.atan2(21,-shift)+'rad');
+  service.style.setProperty('--x',x+'px');service.style.setProperty('--y',y+'px');
+  service.style.setProperty('--shift',(Math.min(right,Math.max(left,x))-x)+'px');
  }
 
  placeControls(at,event){

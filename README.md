@@ -26,15 +26,21 @@ Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer N
 
 **Optioneel bètakanaal.** Standaard ontvang je stabiele versies. Met Vroege updates ingeschakeld controleert NoorHub ook bij een gesloten dashboard elke 30 minuten op nieuwe versies. Kies je kanaal bij **NoorHub → Instellingen → Updates**. Gebruik op oudere versies de instellingen van Home Assistant. Open bij een Marketplace-installatie **Instellingen → Apparaten en diensten → Marketplace → NoorHub**. Schakel eerst de uitgeschakelde entiteit **Pre-release** in en zet daarna de schakelaar aan. Nieuwe versies verschijnen onder **Instellingen → Updates**. Maak voor installatie een back-up. Uitschakelen stopt nieuwe bèta-aanbiedingen. De geïnstalleerde versie blijft staan.
 
+### Web app on registered systems
+
+Use **Settings → Admin → Phones and tablets** on the prepared tablet. Scan the QR at home, add the app to the home screen and open its icon. Confirm the profile and eight digits within two minutes. Keep port 18443 local. Installing the integration alone does not register hardware or enable access from outside the home.
+
+Op een geregistreerd systeem open je op de voorbereide tablet **Instellingen → Beheer → Telefoons en tablets**. Scan thuis de QR-code, zet de app op je beginscherm en open het icoon. Bevestig het profiel en de acht cijfers binnen twee minuten. Houd poort 18443 lokaal. De integratie installeren registreert geen apparaat en zet toegang buitenshuis niet aan.
+
 ## Plans and activation
 
 **Basic is free.** Prayer times, the prayer countdown, the standard adhan and Quran playback work without a licence. One optional licence covers one installation. The totals below count module permissions for a new installation. Each plan includes the preceding plan. Monthly and annual terms grant the same permissions.
 
 | Plan | Total | Personal features | Monthly | Annual |
 | --- | ---: | --- | ---: | ---: |
-| Basic | 16 | Everyday features | Free | Free |
-| Plus | 24 | All profiles in the household | €4.99 | €49.90 |
-| Family | 28 | All profiles in the household | €8.99 | €89.90 |
+| Basic | 17 | Everyday features | Free | Free |
+| Plus | 25 | All profiles in the household | €4.99 | €49.90 |
+| Family | 29 | All profiles in the household | €8.99 | €89.90 |
 
 Both **Tahajjud Planner** and **Sunnah Fasting Planner** require Plus or Family, including their classic layouts and alarms. Basic can preview the layouts. The standard adhan and speaker groups stay free. Automatic Al-Kahf playback and separate volume levels per speaker are included from Plus.
 
@@ -42,7 +48,7 @@ Existing installations retain their earlier free access to Kennispaden, Gezinsco
 
 | Plan | Modules added | Appearance |
 | --- | --- | --- |
-| **Basic** | Prayer Journey, Live Quran Radio, Quran Studio, Dagelijkse Hadith, Islamitische kalender, Tasbih & Dhikr, Adhkar¹, Dua Library, Jumu'ah Experience, Zakat Center, Wall Display, Ayah of the Day, Hadith-bibliotheek, Sadaqah, 99 Namen van Allah, Masjid Connect | Six standard themes with light, dark or automatic mode, classic headers and card layouts |
+| **Basic** | Prayer Journey, Live Quran Radio, Quran Studio, Dagelijkse Hadith, Islamitische kalender, Tasbih & Dhikr, Adhkar¹, Dua Library, Jumu'ah Experience, Zakat Center, Wall Display, Ayah of the Day, Hadith-bibliotheek, Sadaqah, 99 Namen van Allah, Masjid Connect, Mushaf | Six standard themes with light, dark or automatic mode, classic headers and card layouts |
 | **Plus** | All of Basic plus Ramadan Command Center, Quran Journey, Sierah, Hifz Academy, Tahajjud Planner, Sunnah Fasting Planner, Koranwekker, Kennispaden | Custom colours, four Signature themes, five additional header styles and optional layouts for the calendar, Prayer Journey, Tahajjud Planner, Sunnah Fasting Planner, Jumu’ah Experience, Daily Hadith, the Hadith Library and Live Quran Radio |
 | **Family** | All of Plus plus TV-schermtijd, Gezinsquiz², NoorHub Kids, Gezinscompetitie | Same as Plus |
 
@@ -67,9 +73,9 @@ Eén licentie geldt voor één NoorHub-installatie. De aantallen geven aan tot h
 
 | Pakket | Modules | Voor wie | Per maand | Per jaar |
 | --- | ---: | --- | ---: | ---: |
-| Basic | 16 | Dagelijks gebruik | Gratis | Gratis |
-| Plus | 24 | Alle profielen in het huishouden | € 4,99 | € 49,90 |
-| Family | 28 | Alle profielen in het huishouden | € 8,99 | € 89,90 |
+| Basic | 17 | Dagelijks gebruik | Gratis | Gratis |
+| Plus | 25 | Alle profielen in het huishouden | € 4,99 | € 49,90 |
+| Family | 29 | Alle profielen in het huishouden | € 8,99 | € 89,90 |
 
 **Plus** voegt acht modules toe aan Basic. De volledige Tahajjud Planner en Sunnah Fasting Planner vallen hieronder, ook de klassieke weergaven en wekkers. Basic toont hiervan voorbeelden. De gewone adhan en speakergroepen blijven gratis. Automatisch Al-Kahf afspelen en een apart volume per speaker zijn beschikbaar vanaf Plus.
 
@@ -93,9 +99,9 @@ Heb je voor die bestelling een handmatige code nodig? Kopieer dan je **Installat
 <details>
 <summary>Deutsch · Basic / Plus / Family</summary>
 
-- **Basic** · 16 kostenlose Module für den Alltag
-- **Plus** · 24 Module für alle Profile · Basic und 8 weitere Module · € 4,99 pro Monat / € 49,90 pro Jahr
-- **Family** · 28 Module für alle Profile · Plus und 4 weitere Familienmodule · € 8,99 pro Monat / € 89,90 pro Jahr
+- **Basic** · 17 kostenlose Module für den Alltag
+- **Plus** · 25 Module für alle Profile · Basic und 8 weitere Module · € 4,99 pro Monat / € 49,90 pro Jahr
+- **Family** · 29 Module für alle Profile · Plus und 4 weitere Familienmodule · € 8,99 pro Monat / € 89,90 pro Jahr
 
 Basic enthält 245 Duas und 85 Adhkar in acht geführten Einheiten. Für die Aufnahmen brauchst du eine Internetverbindung. Ab Plus kannst du den Tahajjud Planner und den Sunnah Fasting Planner mit Weckern nutzen. Family bietet 2.500 Quizfragen in neun Sprachen.
 
@@ -110,9 +116,9 @@ Basic enthält sechs Standardthemen mit hellem, dunklem oder automatischem Modus
 <details>
 <summary>Français · Basic / Plus / Family</summary>
 
-- **Basic** · 16 modules gratuits au quotidien
-- **Plus** · 24 modules pour tous les profils · Basic et 8 modules de plus · € 4,99 par mois / € 49,90 par an
-- **Family** · 28 modules pour tous les profils · Plus et 4 modules familiaux de plus · € 8,99 par mois / € 89,90 par an
+- **Basic** · 17 modules gratuits au quotidien
+- **Plus** · 25 modules pour tous les profils · Basic et 8 modules de plus · € 4,99 par mois / € 49,90 par an
+- **Family** · 29 modules pour tous les profils · Plus et 4 modules familiaux de plus · € 8,99 par mois / € 89,90 par an
 
 Basic inclut 245 invocations et 85 adhkar répartis en huit séances guidées. Une connexion Internet est nécessaire pour écouter les enregistrements. Dès Plus, vous avez accès au Tahajjud Planner et au Sunnah Fasting Planner avec leurs réveils. Family propose 2 500 questions en neuf langues.
 
@@ -127,9 +133,9 @@ Dans chaque profil, ouvrez **NoorHub → Abonnement**. Choisissez Plus ou Family
 <details>
 <summary>Español · Basic / Plus / Family</summary>
 
-- **Basic** · 16 módulos gratuitos para el día a día
-- **Plus** · 24 módulos para todos los perfiles · Basic y 8 módulos más · € 4,99 al mes / € 49,90 al año
-- **Family** · 28 módulos para todos los perfiles · Plus y 4 módulos familiares más · € 8,99 al mes / € 89,90 al año
+- **Basic** · 17 módulos gratuitos para el día a día
+- **Plus** · 25 módulos para todos los perfiles · Basic y 8 módulos más · € 4,99 al mes / € 49,90 al año
+- **Family** · 29 módulos para todos los perfiles · Plus y 4 módulos familiares más · € 8,99 al mes / € 89,90 al año
 
 Basic incluye 245 súplicas y 85 adhkar en ocho sesiones guiadas. Para escuchar las grabaciones necesitas conexión a internet. A partir de Plus puedes usar Tahajjud Planner y Sunnah Fasting Planner con sus alarmas. Family incluye 2500 preguntas en nueve idiomas.
 
@@ -144,9 +150,9 @@ Abre **NoorHub → Suscripción** en cualquier perfil. Elige Plus o Family mensu
 <details>
 <summary>Bahasa Indonesia · Basic / Plus / Family</summary>
 
-- **Basic** · 16 modul gratis untuk sehari-hari
-- **Plus** · 24 modul untuk semua profil · Basic dan 8 modul tambahan · € 4,99 per bulan / € 49,90 per tahun
-- **Family** · 28 modul untuk semua profil · Plus dan 4 modul keluarga tambahan · € 8,99 per bulan / € 89,90 per tahun
+- **Basic** · 17 modul gratis untuk sehari-hari
+- **Plus** · 25 modul untuk semua profil · Basic dan 8 modul tambahan · € 4,99 per bulan / € 49,90 per tahun
+- **Family** · 29 modul untuk semua profil · Plus dan 4 modul keluarga tambahan · € 8,99 per bulan / € 89,90 per tahun
 
 Basic mencakup 245 doa dan 85 zikir dalam delapan sesi terpandu. Rekaman audio memerlukan koneksi internet. Mulai dari Plus, Anda dapat menggunakan Tahajjud Planner dan Sunnah Fasting Planner beserta alarmnya. Family menyediakan 2.500 pertanyaan kuis dalam sembilan bahasa.
 
@@ -161,9 +167,9 @@ Buka **NoorHub → Langganan** dari profil mana pun. Pilih Plus atau Family bula
 <details>
 <summary>Türkçe · Basic / Plus / Family</summary>
 
-- **Basic** · Günlük kullanım için 16 ücretsiz modül
-- **Plus** · 24 modül, tüm profiller için · Basic ve 8 ek modül · € 4,99 aylık / € 49,90 yıllık
-- **Family** · 28 modül, tüm profiller için · Plus ve 4 ek aile modülü · € 8,99 aylık / € 89,90 yıllık
+- **Basic** · Günlük kullanım için 17 ücretsiz modül
+- **Plus** · 25 modül, tüm profiller için · Basic ve 8 ek modül · € 4,99 aylık / € 49,90 yıllık
+- **Family** · 29 modül, tüm profiller için · Plus ve 4 ek aile modülü · € 8,99 aylık / € 89,90 yıllık
 
 Basic, 245 dua ve sekiz rehberli oturumda 85 zikir içerir. Ses kayıtlarını dinlemek için internet bağlantısı gerekir. Plus ve Family ile Tahajjud Planner ve Sunnah Fasting Planner özelliklerini alarmlarıyla birlikte kullanabilirsiniz. Family ayrıca dokuz dilde 2.500 yarışma sorusu sunar.
 
@@ -178,9 +184,9 @@ Herhangi bir profilden **NoorHub → Abonelik** açın. Aylık veya yıllık Plu
 <details dir="rtl">
 <summary>العربية · Basic / Plus / Family</summary>
 
-- **Basic** · 16 وحدة مجانية للاستخدام اليومي
-- **Plus** · 24 وحدة لكل الملفات · Basic و8 وحدات إضافية · € 4,99 شهريًا / € 49,90 سنوياً
-- **Family** · 28 وحدة لكل الملفات · Plus و4 وحدات أسرية إضافية · € 8,99 شهريًا / € 89,90 سنوياً
+- **Basic** · 17 وحدة مجانية للاستخدام اليومي
+- **Plus** · 25 وحدة لكل الملفات · Basic و8 وحدات إضافية · € 4,99 شهريًا / € 49,90 سنوياً
+- **Family** · 29 وحدة لكل الملفات · Plus و4 وحدات أسرية إضافية · € 8,99 شهريًا / € 89,90 سنوياً
 
 تشمل باقة Basic ‏245 دعاءً و85 ذكرًا في ثماني جلسات موجّهة. تحتاج إلى اتصال بالإنترنت للاستماع إلى التسجيلات. تتوفر أداتا Tahajjud Planner وSunnah Fasting Planner مع المنبّهات في باقتَي Plus وFamily. وتضم باقة Family مسابقة عائلية فيها 2500 سؤال بتسع لغات.
 
@@ -195,9 +201,9 @@ Herhangi bir profilden **NoorHub → Abonelik** açın. Aylık veya yıllık Plu
 <details dir="rtl">
 <summary>اردو · Basic / Plus / Family</summary>
 
-- **Basic** · روزمرہ استعمال کے لیے 16 مفت ماڈیول
-- **Plus** · 24 ماڈیول، تمام پروفائلز کے لیے · Basic کے ساتھ 8 اضافی ماڈیول · € 4,99 فی مہینہ / € 49,90 سالانہ
-- **Family** · 28 ماڈیول، تمام پروفائلز کے لیے · Plus اور 4 اضافی خاندانی ماڈیول · € 8,99 فی مہینہ / € 89,90 سالانہ
+- **Basic** · روزمرہ استعمال کے لیے 17 مفت ماڈیول
+- **Plus** · 25 ماڈیول، تمام پروفائلز کے لیے · Basic کے ساتھ 8 اضافی ماڈیول · € 4,99 فی مہینہ / € 49,90 سالانہ
+- **Family** · 29 ماڈیول، تمام پروفائلز کے لیے · Plus اور 4 اضافی خاندانی ماڈیول · € 8,99 فی مہینہ / € 89,90 سالانہ
 
 Basic میں 245 دعائیں اور آٹھ رہنمائی والے سیشنز میں 85 اذکار شامل ہیں۔ ریکارڈنگ سننے کے لیے انٹرنیٹ درکار ہے۔ Plus اور Family میں Tahajjud Planner اور Sunnah Fasting Planner کے ساتھ الارم بھی دستیاب ہیں۔ Family میں نو زبانوں میں 2500 سوالات پر مشتمل خاندانی کوئز بھی شامل ہے۔
 
@@ -235,7 +241,9 @@ Settings, the licence check and the bundled reading collections run in Home Assi
 | Tafsir | Expanding the commentary requests the chosen edition and verse. Source links open the corresponding provider. | `api.quran.com`, `quranenc.com`, `quran.com` |
 | NoorHub Live | Starting Makkah or Madinah Live requests the current stream address and video segments. | `aloula.faulio.com`, `live.kwikmotion.com` |
 | Dua and Adhkar audio | When you play a supported recording on this device or a selected speaker. | `audio.opendua.org` |
-| NoorHub Connect | Pair on a trusted local HTTPS network in Settings → Management. The owner approves a profile and device. Optional remote access opens an outgoing connection. Revoke each device separately. Existing VPN or external access must still be managed separately. | `noorhubhome.com` |
+| NoorHub Connect | Pair at home over trusted HTTPS. On registered systems the prepared tablet approves a profile and a temporary code. Optional access away from home uses an outgoing connection. Select Home only to keep local pairing or revoke the device entirely. Manage pre-existing external access separately. | `noorhubhome.com`, `connect.noorhubhome.com` |
+| Local web app | On registered systems the service publishes a private IPv4 address in public DNS under a unique name. Certificate renewal is automatic. The certificate key stays on the device. Admins may pause this local service without changing Home Assistant. | `provision.noorhubhome.com`, `lan.noorhubhome.com` |
+| Mushaf | The browser requests pages, fonts, text, tajwid and selected verse audio from these providers. Page positions, stars and notes stay in the local profile. | `www.assabile.com`, `api.quranpedia.net`, `api.quran.com`, `everyayah.com` |
 | Masjid Connect | The integration checks the directory and live status. Playing a broadcast loads audio, and the visible card can request sound levels. The test mosque has a fictional programme. | `masjid.noorhubhome.com` |
 | Reading and Zakat Center | Open the source of the names, the Dutch Zakat Fund or its calculator by following a link. Local calculation amounts are not included in the links. | `islamicapi.com`, `nationaalzakatfonds.nl`, `calculator.nationaalzakatfonds.nl` |
 | Optional support | Only with separate permission, support can see and control NoorHub and Home Assistant for up to 30 minutes. Hide private data before sharing. Stop the session at any time. | `noorhubhome.com` |

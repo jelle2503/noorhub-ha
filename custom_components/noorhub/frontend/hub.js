@@ -6,11 +6,49 @@ const views = {
   lezen: ['Lezen', './content-reader.js', 'noorhub-content-reader'],
 };
 
+// A Home Assistant tab can outlive a restart. Reload the document once so
+// every ES module, imported catalogue and custom element uses one release.
+// In the standalone app the service worker commits an entire shell first.
+const release=v=>typeof v==='string'&&/^\d+\.\d+\.\d+(?:b\d+)?$/.test(v);
+const previousBundle=release(version)&&!customElements.get(views.home[2])&&
+  !!(customElements.get('noorhub-module-grid')||customElements.get('noorhub-wall-board')||
+    customElements.get('noorhub-content-reader'));
+const pages=new Set(['home','prayer','calendar','quran','knowledge','family','competition',
+  'modules','subscription','appearance','settings','wall']);
+const restoreKey='noorhub-after-refresh-'+(version==='connect'?'app':'ha');
+function inUse(root){
+  if(!root)return false;
+  if(root.fullscreenElement||root.querySelector('dialog[open],[aria-modal="true"],[aria-busy="true"],input:focus,textarea:focus,[contenteditable]:focus,[data-wide]'))return true;
+  for(const el of root.querySelectorAll('*')){
+    if((el.localName==='audio'||el.localName==='video')&&!el.paused&&!el.ended)return true;
+    if(el.studio?.draft||el.studio?.saving||inUse(el.shadowRoot))return true;
+  }
+  return false;
+}
+function restorePage(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(restoreKey));
+    sessionStorage.removeItem(restoreKey);
+    if(saved&&Date.now()-saved.at<120000&&pages.has(saved.page))return saved.page;
+  }catch{}
+}
+
 class NoorHub extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({mode:'open'});
     this.generation = 0;
+    this.lastAction=-Infinity;
+    this.edited=new Set();
+    const interaction=e=>{
+      this.lastAction=performance.now();
+      if(e.type!=='input')return;
+      for(const field of this.edited)if(!field.isConnected)this.edited.delete(field);
+      const field=e.composedPath()[0];
+      if(field?.matches?.('textarea,input:not([type]),input:is([type=text],[type=email],[type=password],[type=tel],[type=number],[type=url],[type=date],[type=time]),[contenteditable]'))this.edited.add(field);
+    };
+    for(const name of ['pointerdown','keydown','input','wheel','touchstart'])
+      this.addEventListener(name,interaction,{capture:true,passive:true});
     this.shadowRoot.innerHTML = '<style>:host{display:block;color:var(--primary-text-color,#f3f6f7);background:var(--primary-background-color,#172f27);min-height:100%}nav,p{font:inherit;margin:0;padding:1rem}a,button{font:inherit;color:var(--primary-color);margin-inline-end:1rem}nav{border-bottom:1px solid var(--divider-color)}p[role=status]{box-sizing:border-box;min-height:100vh;min-height:100dvh;background:#172f27;color:#f3f6f7;line-height:1.55;padding:1.25rem}p button{color:#172f27;background:#f1d49a;border:0;border-radius:12px;padding:12px;margin:6px;cursor:pointer}[hidden]{display:none}</style><nav hidden></nav><p role="status">NoorHub…</p><main></main>';
     this.main = this.shadowRoot.querySelector('main');
     this.nav = this.shadowRoot.querySelector('nav');
@@ -53,6 +91,7 @@ class NoorHub extends HTMLElement {
       ? panel.activePlayback() : null;
     ++this.generation;
     clearTimeout(this.openTimer);
+    clearTimeout(this.refreshTimer);
     clearTimeout(this.retryOpen);
     clearTimeout(this.resumeTimer);
     this.stopProfileWatch();
@@ -75,7 +114,10 @@ class NoorHub extends HTMLElement {
     this._hass = value;
     if (backgroundChanged || accountChanged) this.background?.keepConnected(this);
     if (accountChanged) {
-      this.returnPage = undefined;
+      this.returnPage = this.identity ? restorePage() : undefined;
+      this.edited?.clear();
+      this.pendingVersion=null;
+      clearTimeout(this.refreshTimer);
       this.playback = null;
       this.current = null;
     }
@@ -95,6 +137,62 @@ class NoorHub extends HTMLElement {
     }
     if (changed && this.isConnected) this.open();
     else if (panel) panel.hass = value;
+  }
+  safeToRefresh() {
+    const panel=this.main.firstElementChild;
+    if(!this.isConnected||!this.current||!panel||document.hidden||this._hass?.connected===false||
+        this._hass?.noorhubRemote||navigator.onLine===false||document.fullscreenElement||
+        performance.now()-this.lastAction<5000)return false;
+    if(this.current==='home'){
+      if(!panel.data||!pages.has(panel.page)||panel.loading||panel.busy||panel.idleWall||
+         panel.adhanPause?.active||panel.activePlayback?.()||panel.hasPendingEdits?.())return false;
+      const media=panel.adhanPause?.sources?.()||new Set();
+      for(const audio of [...media,panel.masjid?.player?.audio,panel.radio?.audio,panel.livePlayer?.session?.video]){
+        if(audio&&!audio.paused&&!audio.ended)return false;
+      }
+    }
+    for(const field of this.edited){
+      if(!field.isConnected){this.edited.delete(field);continue;}
+      if(field.isContentEditable||field.value!==field.defaultValue)return false;
+    }
+    return navigator.mediaSession?.playbackState!=='playing'&&!inUse(this.shadowRoot);
+  }
+  rememberPage() {
+    const page=this.current==='home'&&this.main.firstElementChild?.page;
+    if(pages.has(page))try{
+      sessionStorage.setItem(restoreKey,JSON.stringify({page,at:Date.now()}));
+    }catch{}
+  }
+  installed(value) {
+    if(!release(version)||!release(value))return;
+    if(value===version&&!previousBundle){
+      this.pendingVersion=null;
+      clearTimeout(this.refreshTimer);
+      return;
+    }
+    if(this.pendingVersion===value&&this.refreshTimer)return;
+    this.pendingVersion=value;
+    this.refreshWhenReady();
+  }
+  refreshWhenReady() {
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer=null;
+    const target=this.pendingVersion;
+    if(!target||document.hidden||!this.isConnected||this._hass?.connected===false)return;
+    if(!this.safeToRefresh()){
+      this.refreshTimer=setTimeout(()=>this.refreshWhenReady(),2000);
+      return;
+    }
+    // A stale HA shell, captive portal or unavailable session storage must
+    // never produce an automatic reload loop. Recheck on the next connection.
+    const key='noorhub-refresh-attempt';
+    try{
+      const last=JSON.parse(sessionStorage.getItem(key));
+      if(last?.target===target&&Date.now()-last.at<120000)return;
+      sessionStorage.setItem(key,JSON.stringify({target,at:Date.now()}));
+    }catch{return;}
+    this.rememberPage();
+    location.reload();
   }
   notice(text, reload = false) {
     this.status.hidden = false;
@@ -140,6 +238,7 @@ class NoorHub extends HTMLElement {
     try {
       const access=await this._hass.callWS({type:'noorhub/views'});
       if(key!==this.generation)return;
+      this.installed(access.version);
       if(access.profile&&access.views.includes('home'))return this.open();
     } catch { /* Leave the reader available during a brief outage. */ }
   }
@@ -186,6 +285,9 @@ class NoorHub extends HTMLElement {
       if (!customElements.get(tag)) throw Error('Het dashboardonderdeel is niet geladen.');
       if (view === 'home') {
         element.startPage = this.returnPage;
+        element.onInstalledVersion=v=>{
+          if(this.main.firstElementChild===element)this.installed(v);
+        };
         element.pendingPlayback = this.playback;
         if (!admin && access.profile) {
           // Use only the member returned by the authenticated server, never a saved picker value.
@@ -211,6 +313,7 @@ class NoorHub extends HTMLElement {
       this.retryDelay=0;
       this.status.hidden = true;
       this.main.replaceChildren(element);
+      if(view==='lezen')this.installed(access.version);
       if(!admin)this.watchProfile();
       if (!admin && view === 'lezen') {
         const info=document.createElement('details'),label=document.createElement('summary'),help=document.createElement('p');

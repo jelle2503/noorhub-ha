@@ -7,7 +7,7 @@ const icons = {
  close:'M6 6l12 12M6 18L18 6'
 };
 const svg=(key,n=18)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${key==='pause'?3:1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
-const labels={quran:'Quran Studio',verse_schedule:'Quran Studio',radio:'Live Quran Radio',hifz:'Hifz Academy',dua:'Dua Library',adhkar:'Adhkar',journey:'Quran Journey',ayah:'Ayah of the Day',kids:'NoorHub Kids',live:'NoorHub Live'};
+const labels={masjid:'Masjid Connect',quran:'Quran Studio',verse_schedule:'Quran Studio',radio:'Live Quran Radio',hifz:'Hifz Academy',dua:'Dua Library',adhkar:'Adhkar',journey:'Quran Journey',ayah:'Ayah of the Day',kids:'NoorHub Kids',live:'NoorHub Live'};
 const radioName={all:'Hafs',mujawwad:'Mujawwad',warsh:'Warsh'};
 const lex={
  en:['Listening now','Other device','Speaker in use','The adhan is protected','This stream is no longer available'],
@@ -131,8 +131,9 @@ export class Listening {
   const p=this.p,f=p.data.household,items=[],seen=new Set();
   this.media.clear();
   const add=(a,route,extra={})=>{
-   if(!a||seen.has(a)||a.ended||a.error||(!a.currentSrc&&!a.getAttribute?.('src'))||
-      (a.paused&&!a.currentTime)||a.muted||p.adhanPause?.saved?.has(a)||p.adhanPause?.active)return;
+   if(!a||seen.has(a)||a.ended||a.error||a.muted||p.adhanPause?.saved?.has(a)||p.adhanPause?.active)return;
+   // Pausing a live mosque stream closes the connection. Its controls remain usable.
+   if(route!=='masjid'&&((!a.currentSrc&&!a.getAttribute?.('src'))||(a.paused&&!a.currentTime)))return;
    seen.add(a);
    if(!this.ids.has(a))this.ids.set(a,++this.seq);
    const id=this.ids.get(a);
@@ -153,13 +154,21 @@ export class Listening {
    add(card.practice?.audio,'hifz');
   }
   for(const w of p.duaPlayer.widgets.values())add(w.ui.audio,'dua',{entry:w.entry});
+  for(const reader of [p.mushaf,p.journey?.planReader]){
+   if(reader?.audio)add(reader.audio,'quran',{chapter:reader.player.row?.surah,title:reader.player.title});
+  }
   add(p.journey?.audio,'journey');add(p.kidsCourse?.audio,'kids');
   add(p.livePlayer.session?.video,'live',{title:p.livePlayer.current?.name});
+  const mosque=p.masjid?.player;
+  if(mosque?.state==='playing'||mosque?.state==='paused')add(mosque.audio,'masjid',{title:mosque.name,station:mosque.id});
   return items;
  }
  share(items){
   if(!this.off||this.sharing||this.p._hass?.connected===false||Date.now()<(this.retryAfter||0))return;
-  const value=items.filter(r=>r.volume>0&&(r.route!=='radio'||r.state==='paused'||this.canGlow(r))).slice(0,10).map(({route,state,chapter,station})=>({route,state,chapter,station}));
+  // Only public station identifiers travel with household presence.
+  const value=items.filter(r=>r.volume>0&&(!['radio','masjid'].includes(r.route)||r.state==='paused'||this.canGlow(r)))
+   .slice(0,10).map(({route,state,chapter,station})=>({route,state,
+    ...(chapter==null?{}:{chapter}),...(station==null?{}:{station})}));
   const signature=JSON.stringify(value);
   if(this.shared===signature)return;
   const connection=this.connection,member=this.p.member;
@@ -381,6 +390,13 @@ export class Listening {
     const a=this.media.get(r.local);
     if(!a||p.adhanPause?.active)return;
     if(op==='volume'){a.volume=level;if(a===p.radio.audio)p.radio.level=level;}
+    if(r.route==='masjid'&&op!=='volume'){
+     if(p.masjid.player?.audio!==a)return;
+     if(op==='stop')p.masjid.stop();
+     if(op==='pause')p.masjid.pause();
+     if(op==='resume')p.masjid.listen(p.masjid.player.id);
+     return;
+    }
     if(a===p.radio.audio&&(op==='pause'||op==='resume')){
      p.radio.manualPause=op==='pause';
      if(op==='resume'){p.radio.start=null;p.radio.tick();return;}
@@ -388,7 +404,9 @@ export class Listening {
     if(op==='pause')a.pause();
     if(op==='resume'){await a.play();if(r.route==='quran')p.trackListening(a,'listen');}
     if(op==='stop'){
-     if(a===p.radio.audio)await p.radio.stop();
+     const reader=[p.mushaf,p.journey?.planReader].find(item=>item?.audio===a);
+     if(reader)reader.player.stop();
+     else if(a===p.radio.audio)await p.radio.stop();
      else if(a===p.livePlayer.session?.video)p.livePlayer.close();
      else{a.pause();a.currentTime=0;}
     }

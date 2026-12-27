@@ -35,7 +35,7 @@ const waveStyle=`
    margin:0;padding:0;box-sizing:border-box;cursor:pointer;line-height:1;
    border:none;border-radius:50%;background:var(--nh-action,#efbe81);color:var(--nh-on-action,#1e332a)}
  .nh-strip button:disabled{opacity:.55;cursor:default}
- #recitation-player .nh-strip button[data-icon=stop]:last-child{width:44px;height:44px;background:transparent;color:var(--nh-card-text,inherit)}
+ .nh-strip button[data-icon=stop]:last-child,#recitation-player .nh-strip button[data-icon=stop]:last-child{width:44px;height:44px;background:transparent;color:var(--nh-card-text,inherit)}
  #recitation-player .nh-strip #endPractice:disabled{display:none}
  .nh-strip button:enabled:hover,.nh-strip button:focus-visible{outline:2px solid var(--wave-ink);outline-offset:2px}
  .nh-strip button svg{width:22px;height:22px;display:block}
@@ -58,9 +58,9 @@ const waveStyle=`
  #recitation-player .times span{font-size:inherit}
 `;
 
-function strip(button='',overlay='',attribute=''){
+function strip(button='',overlay='',attribute='',tail=''){
   return `<div class="strip nh-strip">${button}<div class="signal" ${attribute}>${levels.map((h,i)=>
-    `<i aria-hidden="true" style="--h:${h}px;--period:${850+i*137%730}ms;--delay:-${i*379%1130}ms;--filled:clamp(0%,calc(var(--at,0%) * ${levels.length} - ${100*i}%),100%)"></i>`).join('')}${overlay}</div></div>`;
+    `<i aria-hidden="true" style="--h:${h}px;--period:${850+i*137%730}ms;--delay:-${i*379%1130}ms;--filled:clamp(0%,calc(var(--at,0%) * ${levels.length} - ${100*i}%),100%)"></i>`).join('')}${overlay}</div>${tail}</div>`;
 }
 
 // The native output, volume, background playback and device routing never

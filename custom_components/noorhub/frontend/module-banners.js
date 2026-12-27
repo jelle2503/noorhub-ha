@@ -28,6 +28,7 @@ const designs={
  16:['zakat','الزكاة',230,302,47,.694],
  23:['plant','الصدقة',232,242,43,.688],
  17:['wall','لوحة العرض',248,259,40,.683],
+ 35:['mushaf','المصحف',251,247,46,.71],
  34:['masjid','المساجد',250,250,42,.66],
  live:['live','البث المباشر',250,256,51,.679],
 };
@@ -209,6 +210,7 @@ function draw(key,v,tones,compact,motion='off'){
    case 'friday':return fadeLight(drift(D('M191 10L207 10L166 79H129Z',white),7,0),.15,.22)+
      twinkle(193,26,.36,16,.85);
    case 'studio':return trace('M173 27Q220 25 256 47Q294 16 331 16',.23,14,true);
+   case 'mushaf':return repeat(5,n=>twinkle(190+n*31,24+8*Math.cos(n*1.6),.15*n,9,1.3,true));
    case 'journey':return repeat(7,i=>twinkle(158+i*22,56-6*Math.cos(i*.82)-i*3.1,.28-i*.1,12,1.6,true));
    case 'ayah':return twinkle(281,42,.14,18);
    case 'live':return trace('M197 37L254 28L298 35',.31,9,true);
@@ -478,6 +480,15 @@ function draw(key,v,tones,compact,motion='off'){
    repeat(11,n=>G(90+n*41,55,1,D(star(8,27,17),tone,line,.72,.49),4))+
    windowpane(98,66,.54,0)+windowpane(154,72,.72,1)+windowpane(348,72,.72,2)+windowpane(408,66,.54,3)+windowpane(251,77,1.27,4)+
    L('M-300 85L244 87L635 71',hot,.86,1.05)+branch(55,33,.93,-14);
+ },
+ mushaf:()=>{
+  const leaf= D('M0 10Q-27-12-79-8L-71 30Q-34 25 0 46Z',silk,hot,1.3)+
+   L('M-87-2L-79 38Q-35 31 0 48M-93 5L-85 45Q-34 36 0 49',point,.9,1.1)+
+   repeat(4,n=>L('M-65 '+(1+n*6)+'Q-35 '+(-1+n*6)+'-9 '+(12+n*6),line,.94,1.15));
+  return field(258,28,193,78,22,.48)+H(248,44,74,.65)+
+   curves('M-315 76Q-120 44 14 64T216 73Q280 92 390 58T615 92',4,4,0,line,.6)+
+   G(248,32,1,pair(leaf)+L('M0 10V46',point,.94,1.3)+D('M26-3L26 30L34 23L42 25V-6Z',hot,line,.6))+
+   geom(248,18,11,8)+geom(137,37,8,8)+geom(362,37,8,8);
  },
  masjid:()=>{
   const fill=paper?tone:illum?low:base, trim=illum?hot:point;

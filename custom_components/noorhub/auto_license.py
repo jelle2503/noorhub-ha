@@ -70,7 +70,7 @@ class LicenseSync:
         info = {"state": link["state"], "offline": self.offline}
         if link.get("provider") == "mollie":
             return {**info, **{k: link[k] for k in ("provider", "tier", "term", "renewing", "cancelled", "review", "closed",
-                                                      "trial", "trialEnd", "trialUsed", "verification", "paymentFailed", "half", "lifetime", "pilot2d") if k in link}}
+                                                      "trial", "trialEnd", "trialUsed", "trialDays", "verification", "paymentFailed", "half", "lifetime", "pilot2d") if k in link}}
         if link["state"] == "pending" and time.time() <= link["created"] + 1800:
             message = f"noorhub-v1|{link['created']}|{self.rt.installation_id}|{link['secret']}"
             info["challenge"] = str(link["created"]) + "-" + hashlib.sha256(message.encode()).hexdigest()
@@ -362,6 +362,12 @@ class LicenseSync:
                 raise ValueError("Controleer de proefperiode")
             new["trialUsed"] = link.get("trialUsed") is True or result.get("trialUsed") is True
             new.pop("trialEnd", None)
+            new.pop("trialDays", None)
+            if (state == "active" and result.get("trial") and result.get("trialEnd")
+                    and result.get("trialDays") == 3 and link.get("tier") == "family"
+                    and link.get("term") == "month" and link.get("verification") == "methods"):
+                # The customer confirmed a shorter term on the authenticated return page.
+                new["trialDays"] = 3
             if result.get("trial") and result.get("trialEnd"):
                 new["trialEnd"] = date.fromisoformat(str(result["trialEnd"])).isoformat()
             for key in ("renewing", "cancelled", "review", "closed", "trial", "paymentFailed"):

@@ -1,119 +1,41 @@
 # NoorHub · Nederlands
 
-## Nieuw in 1.0.5
+## Nieuw in 1.0.6
 
-- **iDEAL** — Open of hervat iDEAL via Abonnement.
-- **Plus · Family** — Probeer 30 dagen vanaf de betaalbevestiging.
-- **App** — Opent de betaalpagina niet? Kopieer de link naar je browser.
-- **Mollie** — Abonnement toont de beschikbare betaalmethoden.
-- **€0,01** — Proef via iDEAL of kaart.
-- **Bancontact · EPS** — €0,02 / €1 met akkoord, geen restitutie.
-- **Family Lifetime** — Vul de vouchercode in onder de keuze voor maand of jaar.
-- **Masjid Connect** — Ontdek live-uitzendingen onder Koran, ook in Basic.
-- **Zoeken** — Zoek moskee, taal of uitzending.
-- **Live** — De rode indicator toont welke moskee nu uitzendt.
-- **Audiogolf** — Golf volgt geluid of blijft stil bij minder beweging.
-- **Vandaag** — Bekijk de eerste twee activiteiten of klap de rest open.
-- **Mijn Moskee** — Kies Mijn Moskee uit je favorieten.
-- **Live-melding** — Zet de live-melding aan via ⚙.
-- **Automatisch luisteren** — Mijn Moskee automatisch op je speaker via ⚙.
-- **NoorHub Connect** — Zet de webapp thuis via HTTPS op je beginscherm.
-- **Apparaat koppelen** — Eigenaar koppelt apparaat en profiel in Beheer.
-- **VPN** — De VPN-wizard vervalt. Bestaande externe toegang beheer je apart.
-- **Toegang op afstand** — Sta toegang onderweg per apparaat toe of trek die in.
-- **Webapp** — Thuis automatisch bijwerken zodra je klaar bent met luisteren.
-- **Wall Display** — In de webapp alleen lokaal.
-- **Mobiele audio** — Bedien Quran Studio en radio ook via je vergrendelscherm als je telefoon dit ondersteunt.
-- **Kennispaden** — Kennispaden biedt 120 lessen met bronverwijzingen in negen talen.
-- **Samen oefenen** — Oefen alleen of samen aan de hand van alledaagse situaties.
-- **99 Namen van Allah** — Zoek vanaf Basic op naam, uitspraak of betekenis.
-- **Plus** — Voor alle profielen thuis.
-- **Studio** — Hervat na verversen.
-- **Abonnement** — Elk profiel, zonder beheerpin.
-- **Mollie** — Alleen de koper kan hervatten.
-- **Basic · Plus · Family** — 16 · 24 · 28
-- **Modules** — Alle kaarten standaard aan.
-- **Modules** — Verberg via Instellingen zonder pin.
-- **99 Namen** — Open bij elke naam een bijpassend Koranvers.
-- **99 Namen** — Vijf indelingen via het tandwiel.
-- **99 Namen** — Favorieten en leerkaarten.
-- **99 Namen** — Kop in je themakleur.
-- **99 Namen** — Kaartkleuren met bronsaccenten.
-- **Zakat** — Snel of stapsgewijs berekenen.
-- **Zakat** — Nisab in goud, zilver of zelf invoeren.
-- **Zakat** — Bedragen verbergen. Afsluiten wist ze.
-- **Sadaqah** — Goede daad alleen of samen.
-- **Sadaqah** — Een bloem markeert de dag zonder een bedrag op te slaan.
-- **📚** — 10 paden, 24 hoofdstukken.
-- **📚** — Privé herhalen na 1 en 7 dagen.
-- **📚** — Leesmarkeringen blijven.
-- **Beheer** — Instellingen → Beheer met pin.
-- **Beheer** — Eén knop per onderdeel.
-- **Profiel** — Eigen opties onder Persoonlijk.
-- **Profiel** — ⚙ geldt alleen voor je eigen kaart.
-- **Control Center** — Installatie en log in Beheer.
-- **Control Center** — Beheer ziet CPU, RAM, schijf en °C.
-- **Control Center** — Piekwaarden over 7 dagen.
-- **Family Focus** — Tv-blokkade via Beheer.
-- **TV** — Beheer bepaalt tijd en toegang tot Filmavond.
-- **TV** — Alle profielen zien de timers en Filmavond.
-- **Kalender** — Bron via Beheer. Eigen meldingen.
-- **Ramadan** — Beheer kiest speaker, jij suhoortijd.
-- **Sunnah** — Beheer kiest speaker, jij vastendagen.
-- **🏆** — Doelen en punten via Beheer.
-- **Sadaqah** — IHH-keuze via Beheer.
-- **Adhan** — Lichtscènes alleen nog in HA.
-- **Jumu’ah** — Beheer kiest tijden, reciteur, speakers en autoplay.
-- **Adhan** — Beheer regelt afspeellijsten, speakers en volume.
-- **Prayer Journey** — Eigen indeling via het tandwiel.
-- **Iqama** — Zichtbaar via Beheer → Adhan.
-- **Ramadan** — Kop blijft bij draaien en heropenen.
-- **🏆** — Optie voor mannen +2 per moskeegebed.
-- **🏆** — Dua en dhikr op één dag +2.
-- **🏆** — Wudu en gebed oefenen op één dag +2.
-- **Studio** — Vrijdag Al-Kahf lokaal ≥95% telt.
-- **🏆** — Bevestig reset in Gezinsprofielen.
-- **PIN** — Tv en Privé samen. Eigenaar via beheerpin.
-- **Quiz** — Sluiten en geluid onder de statusbalk.
-- **Quiz** — Extra sluitknop onder scores.
-- **Wall** — Zonder 2.0 in de zijbalk.
-- **Wall** — Overal indeling en achtergrond kiezen.
-- **Wall** — Kopie per profiel, Panorama bij nieuwe.
-- **Wall** — Staand blijft de indeling.
-- **Wall** — Tabletprofiel vervangt koppelcode.
-- **NoorHub TV** — Ontvangst via Beheer → Cast.
-- **Schermbeveiliging** — Algemeen → Uit, klok of Wall.
-- **Schermbeveiliging** — Beheer kiest vast of actief profiel.
-- **Schermbeveiliging** — 1–60 min per apparaat.
-- **Schermbeveiliging** — Voorbeeld voor beheer in Algemeen.
-- **Wall** — Schermvullend met audio.
-- **🎨** — Kaarten in eigen kleuren.
-- **🎨** — Koppen in eigen kleuren.
-- **🎨** — Klassieke kop volgt thema.
-- **🎨** — Origineel of licht/donker volgen.
-- **🎨** — Licht/donker per kaart, lucht blijft dynamisch.
-- **🎨** — Volg apparaat of zon.
-- **🎨** — Tik op Auto of Zon voor uitleg.
-- **Kalender** — Maanwiel met leesbare pijlen en datums.
-- **Kalender** — Maankraters en warme gloed.
-- **Quran Journey** — De tijdwaaier volgt de kaartkleur.
-- **Studio** — De mushaf volgt de kaartkleur.
-- **Ayah** — Vers en uitspraak kleuren mee.
-- **Hadith** — Leesbureau en inhoud volgen de kaartkleur.
-- **Hifz** — De binnenplaats kleurt mee met de lucht.
-- **NoorHub Live** — Donkere titels op lichte kaarten.
-- **TV** — Timer en profielring volgen je kaartkleur.
-- **🏆** — Puntentip en beker volgen de kaartkleur.
-- **Support** — Eigenaar deelt status tot 30 min.
-- **Support** — Apart akkoord voor meekijken en bedienen van beide apps.
-- **Support** — Opslaan met toestemming.
-- **Support** — Sluit privégegevens vóór delen.
-- **Support** — Stop hulp of bediening in HA.
-- **Statistieken** — Inclusief installatie-ID. Uit via Algemeen.
-- **Statistieken** — Eigenaar ziet bevestiging in Algemeen.
-- **Plus** — Pilot op uitnodiging bij vouchers. Twee dagen voor €0,01, daarna €4,99 per maand tot opzegging.
-- **Berichten** — Ook na installatie in eigen taal.
-- **Berichten** — 1.0.3b1 met alle 24 punten.
+- **Lokale webapp** — De voorbereide mini-pc werkt zijn lokale adres en certificaat automatisch bij zodra de registratiedienst actief is. De beheerder kan deze verbinding pauzeren en hervatten. De bestaande Home Assistant-verbinding blijft apart.
+- **Ook buitenshuis** — Op een geregistreerde Mini Computer met actieve NoorHub Connect-dienst kan de beheerder in Telefoons en tablets per gekoppeld apparaat toegang buitenshuis toestaan. Dezelfde app kiest eerst de thuisverbinding. Met Alleen thuis behoud je de lokale koppeling. Met Toegang intrekken verwijder je de toegang helemaal. De voorbereide beheertablet blijft lokaal.
+- **Mushaf** — Onder Koran kies je in de boekenkast uit dertien uitgaven. Je bladert per pagina of springt naar een soera. Alle abonnementen hebben toegang.
+- **Eerste start van een voorbereide set** — Op de meegeleverde tablet opent NoorHub na het verbinden met de thuiswifi de persoonlijke inrichting. Je kiest zelf je beheerderscode en gezinsprofielen. De werkplaats kan Home Assistant al op de Mini Computer inrichten.
+- **Moskee kiezen** — Tijdens de eerste inrichting op de voorbereide tablet kun je met je MAWAQIT-account je eigen moskee kiezen binnen NoorHub.
+- **Telefoons en tablets** — Op de voorbereide tablet kun je direct in de laatste stap van de wizard kiezen voor Apparaat koppelen. Later vind je dezelfde knop in Instellingen → Beheer → Telefoons en tablets. Een gewone gezinstelefoon kan geen apparaten goedkeuren.
+- **NoorHub op je telefoon** — Op voorbereide mini-pc’s staat in de beheerdersinstellingen onder NoorHub op afstand een vaste QR-code voor de webapp. Thuis kiest de beheerder bij het koppelen een profiel en bevestigt de tijdelijke code. De QR-code zelf geeft geen toegang.
+- **Koppelcode op je beginscherm** — Scan thuis de QR-code, voeg NoorHub toe aan je beginscherm en open het icoon. De nieuwe webapp toont vanzelf acht cijfers en telt de twee minuten af. De beheerder kiest op de voorbereide tablet je gezinsprofiel en bevestigt met die cijfers en de beheerderscode.
+- **Een speaker verbinden** — Bij Speakers in de installatiewizard en onder Instellingen → Beheer vind je de wifistappen voor NoorHub Compact en uitleg voor andere compatibele apparaten.
+- **Speakers herkennen** — De beheerder krijgt op het thuisnetwerk één venster voor nieuwe en al gekoppelde speakers die nog geen NoorHub-naam hebben. Met ‘Later’ kun je de melding een dag uitstellen. Via Instellingen → Beheer → Speakers kun je de lijst eerder openen.
+- **Speakers benoemen** — Speel desgewenst een testgeluid af en geef elke speaker een kamernaam voor het hele gezin. Een leeg veld behoudt de oorspronkelijke naam. Verborgen speakers komen alleen bij de afspeelopties als je ze aanvinkt.
+- **Verder lezen** — Elk gezinsprofiel bewaart de laatst gelezen plek per uitgave in de eigen Home Assistant-installatie.
+- **Favorieten en kantlijn** — Bewaar uitgaven en pagina’s met een ster of een persoonlijke notitie. In de vier tekstuitgaven kan dat ook per vers. Via Favorieten en notities open je de bewaarde plek opnieuw.
+- **Uiterlijk van Mushaf** — Plus en Family kiezen Het verlichte blad of Klassiek via het tandwiel en via Uiterlijk. Basic kan de uitgebreide stijl vooraf bekijken.
+- **Leesbaarheid van Mushaf** — Het verlichte blad en het voorbeeld volgen de gekozen illustratiekleuren, ook als je een lichte illustratie met donkere kaarten combineert of andersom.
+- **Meeluisteren in Mushaf** — In Ḥafṣ Madinah en Ḥafṣ Tajwīd kies je op elk abonnement een versopname van Quran Studio. Je keuze blijft bewaard per gezinsprofiel.
+- **Het vers dat je hoort** — Tik in Mushaf op een vers en start de speler. Op dit apparaat licht elk vers tijdens de recitatie op, tot het einde van de pagina. Via de golfvorm kun je binnen het vers vooruit en terug.
+- **Lezen in Mushaf** — Met Plus en Family open je vanuit Quran Journey het eerste ongelezen vers van een leesmoment of geplande dag in Ḥafṣ Madinah of Ḥafṣ Tajwīd. Schakel beide modules in onder Modules.
+- **Luisteren bij je leesplan** — Plus en Family kunnen in het Mushaf-leesblad van Quran Journey meeluisteren met precies de geplande verzen. Je leesvoortgang verandert pas als je zelf verdergaat of je leesmoment afrondt.
+- **Automatische leesvoortgang** — Bij doorbladeren in het gekoppelde leesplan en bij Leesmoment afronden verwerkt Quran Journey de geplande verzen voor je gezinsprofiel. Vrij lezen in Mushaf blijft apart.
+- **Halverwege stoppen** — Tik in het gekoppelde leesblad op je laatste vers en kies Tot hier gelezen. De volgende keer ga je vanaf het eerstvolgende openstaande vers verder.
+- **Masjid Connect** — In Koran → Masjid Connect luister je met Basic, Plus en Family bij iedere live moskee rechtstreeks in NoorHub op dit apparaat. De vertrouwde afspeelbalk vervangt de link naar de moskeepagina. ‘Op speaker’ blijft apart.
+- **Live hervatten** — Pauzeer of stop de uitzending op de kaart of via het luisteroverzicht. Bij hervatten hoor je wat er nu wordt uitgezonden. Speelde de uitzending bij de adhan, dan gaat ze na vijf minuten vanzelf weer live als de moskee nog uitzendt.
+- **Masjid Connect in de luisterbubbels** — Bovenin NoorHub zien gezinsleden tijdens het luisteren het profiel en de moskeenaam. Dit werkt op het eigen scherm en op gekoppelde huisspeakers en groepen. Je eigen uitzending bedien je ook vanuit het luisteroverzicht.
+- **Luisterpunten** — Met de gezinscompetitie aan levert Masjid Connect net als Quran Studio en Live Quran Radio ¼ punt per 15 luisterminuten op. De tijd van je schermen en huisspeakers telt samen. Ook met alle schermen dicht telt een spelende speaker mee. Gelijktijdig luisteren telt per profiel één keer. Pauze, dempen en volume nul tellen niet mee.
+- **Prayer Journey** — De actuele tijd staat met een klokje linksonder in het landschap. Tijdens het vooruitkijken blijft de werkelijke tijd op die plek staan. De zon en maan bewegen vrij over de boog.
+- **Wall Display** — In volledig scherm staat één kruisje waarmee je direct terugkeert naar de kaart of het voorbeeld. Ook op tablets zonder ondersteuning voor volledig scherm kun je de indeling schermvullend bekijken en weer sluiten.
+- **Wall Display na een update** — In de zijbalk of bovenbalk vind je onder Wall Display weer Indeling bewerken naast Volledig scherm, ook als de vorige weergave nog geladen is. Gezinsleden kunnen hun eigen indeling zonder beheerderscode opslaan.
+- **Wall Display buitenshuis** — Op je gekoppelde telefoon of tablet met toegang buitenshuis kun je in Wall Display je eigen indeling bewerken en opslaan zonder beheerderscode. De beheerder kiest thuis op het scherm zelf via Instellingen → Beheer → Schermbeveiliging welk profiel het scherm volgt.
+- **Modules na een update** — In Home Assistant vernieuwt het geopende NoorHub-scherm zichzelf zodra een andere versie is geïnstalleerd en het scherm vrij is. Je keert terug bij hetzelfde menuonderdeel. Tijdens afspelen, een open editor of het invullen van een formulier wacht NoorHub.
+- **Gekoppelde telefoons en tablets** — De losse webapp kan op het thuisnetwerk ook vanaf een modulepagina automatisch naar de volledig gedownloade versie wisselen. Na een onderbroken controle probeert de app het opnieuw.
+- **Abonnement** — Na bevestiging van een eenmalige proefperiode van drie dagen toont Family de afgesproken duur bij de eerste incassodatum. De standaardproefperiode blijft 30 dagen.
+- **Modules per abonnement** — Met Mushaf telt Basic 17 modules, Plus 25 en Family 29. Je kiest per profiel welke kaarten je ziet onder Instellingen → Modules.
+- **Versiehistorie** — In Berichten lees je ook na installatie de wijzigingen van 1.0.5b1 in je eigen taal.
 
 ## Installatie
 
@@ -127,21 +49,22 @@ Beschikbare updates vind je in je persoonlijke inbox. Maak eerst een back-up. Al
 
 Basic is gratis. Plus en Family gelden voor alle profielen in huis.
 
-### Basic · 16 gratis modules
+### Basic · 17 gratis modules
 
 - Gebedstijden en gezamenlijke adhan
 - Quran Studio en Live Quran Radio
 - 245 dua’s en 85 adhkar in acht sessies
 - Masjid Connect
+- Mushaf
 
-### Plus · 24 modules voor alle profielen
+### Plus · 25 modules voor alle profielen
 
 - Alles van Basic en acht extra modules
 - Tahajjud en Sunnah Fasting Planner
 - Eigen kleuren en Signature-thema’s
 - Oefen 120 lessen in negen talen. Lees de bron, pas de les toe en herhaal na één en zeven dagen.
 
-### Family · 28 modules voor alle profielen
+### Family · 29 modules voor alle profielen
 
 - Plus en vier extra gezinsmodules
 - Alle profielen zien de timers en Filmavond.
@@ -162,6 +85,7 @@ Na de betaalbevestiging activeert NoorHub je licentie automatisch, ook bij verle
 - **Prayer Journey** — Gebedstijden, iqama, aftelling en adhan. Kies aparte favorieten voor Fajr en de overige gebeden.
 - **Masjid Connect** — Ontdek moskeeën, bekijk het dagprogramma en luister live. Kies per profiel een favoriete moskee en stel via het tandwiel meldingen en automatisch luisteren in.
 - **Live Quran Radio** — Luister naar drie livezenders en zie welke recitatie nu en hierna speelt.
+- **Mushaf** — Onder Koran kies je in de boekenkast uit dertien uitgaven. Je bladert per pagina of springt naar een soera. Alle abonnementen hebben toegang.
 - **Quran Studio** — Quran Studio speelt de volgende soera van dezelfde reciteur af.
 - **99 Namen van Allah** — Zoek vanaf Basic op naam, uitspraak of betekenis. Open bij elke naam een bijpassend Koranvers. Vijf indelingen via het tandwiel. Favorieten en leerkaarten.
 - **Dagelijkse Hadith** — Lees de hadith van vandaag met uitleg en bronvermelding.

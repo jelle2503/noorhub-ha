@@ -15,15 +15,14 @@ const mcStyle=`<style>
 .mc-on .mc-badge:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
 .mc-station .mc-title{font:600 1.4em/1.16 Georgia,serif;letter-spacing:-.02em;text-wrap:balance}
 .mc-on .mc-title{font-size:clamp(1.48em,7cqi,1.95em)}
-.mc-station .mc-wave{height:42px;display:flex;align-items:center;gap:2px;color:var(--gold);mask-image:linear-gradient(90deg,transparent,currentColor 10% 90%,transparent)}
-.mc-wave i{display:block;flex:1;height:100%;border-radius:8px;background:currentColor;transform:scaleY(var(--mc-height,.055))}
+.mc-station .signal[data-levels] i{height:var(--mc-height,var(--h))}
+.mc-station .mc-controls:not(:has(button)){display:none}
+.mc-station:has([data-mc-action=pause-local]) .signal{--at:100%}
 @media(prefers-reduced-motion:no-preference){
- :host([data-nh-motion=calm]) .mc-wave i{transition:transform 150ms ease-out}
- :host([data-nh-motion=lively]) .mc-wave i{transition:transform 90ms linear}
+ :host([data-nh-motion=calm]) .mc-station .signal[data-levels] i{transition:height 150ms ease-out}
+ :host([data-nh-motion=lively]) .mc-station .signal[data-levels] i{transition:height 90ms linear}
 }
 .mc-station .mc-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.mc-station .mc-controls a{display:inline-flex;gap:8px;align-items:center;text-decoration:none}
-.mc-on .mc-controls a{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 55%,transparent)}
 .mc-station .mc-plan{border-top:1px solid var(--nh-card-line);display:grid;gap:9px}
 .mc-plan header,.mc-slot>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .mc-slot{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;font-size:.9em}
@@ -35,18 +34,17 @@ const mcStyle=`<style>
 .mc-plan details[open] summary{margin-bottom:8px}
 .mc-plan header{font-size:.87em}
 </style>`;
-const mcWave=id=>'<div class="mc-wave" data-levels="'+id+'" aria-hidden="true">'+'<i></i>'.repeat(76)+'</div>';
+const mcStation=id=>typeof id==='string'&&/^(?:pilot|[a-f0-9]{16})$/.test(id);
 // One public level per 100 ms of source audio. No audio or credentials go to this meter.
 class MasjidMeter {
  constructor(id){
-  this.values=new Array(38).fill(.055);
+  this.values=[];
   this.nodes=[];
   this.stream=new EventSource('https://masjid.noorhubhome.com/m/'+encodeURIComponent(id)+'/wave');
   this.stream.onmessage=event=>{
    const level=Number(event.data);
    if(!Number.isInteger(level)||level<0||level>100)return;
    this.values.unshift(.055+.945*level/100);
-   this.values.pop();
    this.draw();
    clearTimeout(this.timeout);
    this.timeout=setTimeout(()=>this.clear(),1100);
@@ -55,14 +53,15 @@ class MasjidMeter {
  }
  draw(){
   for(const node of this.nodes){
-   const bars=node.children;
-   this.values.forEach((value,i)=>{
-    bars[37-i].style.setProperty('--mc-height',value);
-    bars[38+i].style.setProperty('--mc-height',value);
-   });
+   const bars=node.children,mid=(bars.length-1)/2;
+   this.values.length=Math.min(this.values.length,Math.ceil(bars.length/2));
+   for(let i=0;i<bars.length;i++){
+    const level=this.values[Math.floor(Math.abs(mid-i))]??.055;
+    bars[i].style.setProperty('--mc-height',Math.round(level*40)+'px');
+   }
   }
  }
- clear(){clearTimeout(this.timeout);this.values.fill(.055);this.draw()}
+ clear(){clearTimeout(this.timeout);this.values=[];this.draw()}
  close(){this.stream.close();this.clear();this.nodes=[]}
 }
 export class MasjidConnect {
@@ -94,8 +93,8 @@ export class MasjidConnect {
   this.p=panel;this.e=escape;this.tab='today';this.q='';this.next=0;
  }
  watchMeters(){
-  const nodes=[...this.p.shadowRoot.querySelectorAll('.mc-wave[data-levels]')];
-  if(!nodes.length){this.disconnect();return}
+  const nodes=[...this.p.shadowRoot.querySelectorAll('.mc-station .signal[data-levels]')];
+  if(!nodes.length){this.disconnectMeters();return}
   if(!this.observer){
    this.observer=new IntersectionObserver(entries=>{
     for(const entry of entries){
@@ -112,13 +111,85 @@ export class MasjidConnect {
   for(const [id,meter] of this.meters)if(!ids.has(id)){meter.close();this.meters.delete(id)}
   for(const node of nodes)this.observer.observe(node);
  }
- disconnect(){
+ disconnectMeters(){
   if(!this.observer)return;
   this.observer.disconnect();this.observer=null;this.visible.clear();
   document.removeEventListener('visibilitychange',this.syncMeters);
   this.motion.removeEventListener?.('change',this.syncMeters);
   for(const meter of this.meters.values())meter.close();
   this.meters.clear();
+ }
+ disconnect(){
+  this.disconnectMeters();
+  this.stop(false);
+ }
+ // Keep one native player outside the frequently refreshed programme markup.
+ listen(id){
+  const p=this.p,station=this.view?.stations?.find(x=>x.id===id);
+  if(!mcStation(id)||station?.live!==true||this.view.error||
+     !p.isConnected||!p.data||!p.enabled(34)||this.key!==p.member||p.demo)return;
+  const previous=this.player;
+  this.stop(false);
+  // Reuse the user-activated element on mobile, but always rejoin the live edge.
+  const audio=previous?.id===id?previous.audio:new Audio();
+  const player=this.player={id,name:station.name,audio,state:'loading'};
+  if(p.adhanPause?.active){player.state='adhan';this.paint();return}
+  const current=()=>this.player===player&&!!player.events;
+  const events=player.events=new AbortController();
+  const on=(event,fn)=>audio.addEventListener(event,()=>{if(current())fn()},{signal:events.signal});
+  const failed=()=>{if(current())this.pause('error')};
+  const loading=()=>{
+   if(player.state!=='loading'){player.state='loading';this.paint()}
+   clearTimeout(player.timeout);
+   player.timeout=setTimeout(failed,15000);
+  };
+  on('waiting',loading);
+  on('error',failed);
+  on('ended',failed);
+  on('pause',()=>{if(!audio.ended&&!audio.error)this.pause()});
+  on('playing',()=>{
+   if(audio.paused)return;
+   if(p.adhanPause?.active){this.pauseForAdhan();return}
+   clearTimeout(player.timeout);
+   player.state='playing';
+   p.trackListening(audio,'radio',{title:station.title,artist:station.name,album:'Masjid Connect',live:true,
+    onStop:()=>{if(this.player===player)this.stop()},onResume:()=>{if(this.player===player)this.listen(id)}});
+   this.paint();
+  });
+  loading();
+  audio.src='https://masjid.noorhubhome.com/m/'+id+'/live.wav';
+  try{audio.play().catch(failed)}catch{failed()}
+  this.paint();
+ }
+ releaseAudio(){
+  const player=this.player;
+  if(!player?.events)return;
+  clearTimeout(player.timeout);
+  player.events.abort();player.events=null;
+  player.audio.pause();
+  player.audio.removeAttribute('src');
+  player.audio.load();
+ }
+ pause(state='paused'){
+  if(!this.player?.events)return;
+  this.releaseAudio();
+  this.player.state=state;
+  this.paint();
+ }
+ stop(repaint=true){
+  if(!this.player)return;
+  this.releaseAudio();
+  this.player=null;
+  if(repaint)this.paint();
+ }
+ get adhanStation(){return this.player?.state==='adhan'?this.player.id:null}
+ pauseForAdhan(){this.pause('adhan')}
+ resumeAfterAdhan(){
+  const id=this.adhanStation;
+  if(!id)return;
+  this.player.state='paused';
+  this.listen(id);
+  if(this.player?.state==='paused')this.paint();
  }
  reset(){
   this.disconnect();
@@ -137,7 +208,8 @@ export class MasjidConnect {
  tick(){
   const p=this.p;
   if(this.key!==p.member)this.reset();
-  if(!p.data||!p.isConnected||!p.member||!p.enabled(34)||Date.now()<this.next||this.busy)return;
+  if(!p.data||!p.isConnected||!p.member||!p.enabled(34)){this.stop(false);return}
+  if(Date.now()<this.next||this.busy)return;
   if(this.observer)this.syncMeters();
   this.next=Date.now()+15000;this.request({op:'get'});
  }
@@ -155,6 +227,10 @@ export class MasjidConnect {
    const home=v.stations.find(s=>s.id===v.settings.home);
    if(!v.error&&home?.live===true&&v.settings.notify&&!this.live)p.toast(`${home.name} is live · ${home.kind} · ${home.title}`);
    if(!v.error&&home?.live!==null)this.live=!!home?.live;
+   if(this.player&&!v.error){
+    const current=v.stations.find(s=>s.id===this.player.id);
+    if(!current||current.live===false)this.stop(false);
+   }
    this.view=v;
   }catch(err){
    if(p.member!==key||token!==this.busy)return;
@@ -175,10 +251,15 @@ export class MasjidConnect {
   for(const el of root.querySelectorAll('[data-mc-root]')){
    const focus=root.activeElement,typing=focus&&el.contains(focus)&&focus.matches('[data-mc-search]');
    const pos=typing?focus.selectionStart:0;
+   const control=focus&&el.contains(focus)&&focus.matches('.nh-strip button')?focus.dataset:null;
    const expanded=new Set([...el.querySelectorAll('details[data-mc-more][open]')].map(d=>d.dataset.mcMore));
    el.innerHTML=this.content(el.dataset.mcRoot==='settings');
    for(const d of el.querySelectorAll('details[data-mc-more]'))d.open=expanded.has(d.dataset.mcMore);
    this.localize?.(el,p.locale);
+   if(control){
+    const same=[...el.querySelectorAll('.nh-strip button')].filter(b=>b.dataset.station===control.station);
+    (same.find(b=>b.dataset.mcAction===control.mcAction)||same[0])?.focus({preventScroll:true});
+   }
    el.onclick=e=>{
     const b=e.target.closest('[data-mc-action]');
     if(b){e.preventDefault();e.stopPropagation();this.act(b.dataset.mcAction,b.dataset.station)}
@@ -199,11 +280,31 @@ export class MasjidConnect {
  save(change){this.request({op:'save',settings:{...this.view.settings,...change}})}
  act(action,id){
   if(['today','favorites','discover'].includes(action)){this.tab=action;this.q='';this.paint();return}
+  if(action==='listen'){this.listen(id);return}
+  if(action==='pause-local'&&this.player?.id===id){this.pause();return}
+  if(action==='stop-local'&&this.player?.id===id){this.stop();return}
   if(action==='retry'){this.next=0;this.tick();return}
   const s=this.view.settings,remove=s.favorites.includes(id);
   if(action==='star')this.save({favorites:remove?s.favorites.filter(x=>x!==id):[...s.favorites,id],...(remove&&s.home===id?{home:'',notify:false,auto:false}:{})});
   if(action==='home')this.save({home:id,auto:false,notify:false});
   if(['play','stop'].includes(action))this.request({op:action});
+ }
+ transport(x,live){
+  if(!mcStation(x.id))return '';
+  const player=this.player?.id===x.id?this.player:null;
+  if(!live&&!player)return '';
+  const {audioPlayer:ui}=this.p,id=this.e(x.id),state=player?.state;
+  const button=(action,icon,label)=>`<button type="button" data-mc-action="${action}" data-station="${id}" data-icon="${icon}" title="${label}" aria-label="${label} · ${this.e(x.name)}">${ui.icon(icon)}</button>`;
+  const stop=button('stop-local','stop','Stoppen');
+  const control=state==='playing'?button('pause-local','pause','Pauzeren'):
+   state==='loading'||state==='adhan'||!live?stop:
+   button('listen','play',state==='paused'?'Hervatten':state==='error'?'Opnieuw proberen':'Luister live');
+  const note={loading:'Audio laden…',playing:'Je luistert · Dit apparaat',paused:'Bij hervatten luister je weer live.',
+   adhan:'Gepauzeerd voor de adhan. Het afspelen gaat automatisch verder.',error:'De uitzending is tijdelijk niet beschikbaar.'}[state];
+  const wave=live?`data-levels="${id}"`:'';
+  const showStop=player&&control!==stop;
+  return ui.strip(control,'',wave,showStop?stop:'')+
+   (note?`<small class="mc-info" role="status">${note}</small>`:'');
  }
  content(settings){
   const v=this.view,e=this.e;
@@ -221,10 +322,13 @@ export class MasjidConnect {
   }
   const time=new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
   const today=this.tab==='today',fav=this.tab==='favorites';
+  const onAir=x=>x?.live===true&&!v.error;
   const match=x=>[x.name,x.city,...[x,...x.schedule].flatMap(a=>[a.title,a.language,a.kind,a.speaker])].join(' ').toLowerCase().includes(this.q.trim().toLowerCase());
-  let rows=v.stations.filter(x=>(!fav||s.favorites.includes(x.id))&&match(x)).sort((a,b)=>Number(b===h)-Number(a===h)||Number(b.live)-Number(a.live));
+  const rows=v.stations.filter(x=>(!fav||s.favorites.includes(x.id))&&match(x)).sort((a,b)=>Number(b===h)-Number(a===h)||Number(b.live)-Number(a.live));
+  // Keep the controls reachable even when a filter hides the playing station.
+  const pinned=this.player&&!rows.some(x=>x.id===this.player.id)?this.player:null;
   const card=x=>{
-   const live=x.live&&!v.error,star=s.favorites.includes(x.id);
+   const live=onAir(x),star=s.favorites.includes(x.id);
    const later=x.schedule.filter(a=>a.time>=(x.localTime||time));
    const slot=a=>`<div class="mc-slot"><time dir="ltr">${e(a.time)}</time><div><b>${e(a.kind)}</b>${a.title!==a.kind?' · '+e(a.title):''}<small>${e(a.language)}</small></div></div>`;
    const zone=x.zone&&x.zone!=='Europe/Amsterdam'?x.zone:'Nederlandse tijd';
@@ -236,8 +340,8 @@ export class MasjidConnect {
     <small>${e(x.city)}${x.test?' · TEST':''}</small></div>${btn('star',star?'★ Favoriet':'☆ Toevoegen',x.id)}</div>
     <div class="mc-air"><div class="mc-meta"><span class="mc-badge">${live?'LIVE':v.error||x.live===null?'Status onbekend':'Stand-by'}</span><b>${e(x.kind)}</b> · ${e(x.language)}</div>
     <div><div class="mc-title">${e(x.title)}</div>${x.speaker?'<small>'+e(x.speaker)+'</small>':''}</div>
-    ${live?mcWave(e(x.id)):''}
-    <div class="mc-controls"><a class="btn ${live?'primary':''}" target="_blank" rel="noopener noreferrer" href="https://masjid.noorhubhome.com/m/${encodeURIComponent(x.id)}">${live?'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1L15 8L3 15Z"/></svg>Luisteren':'Moskeepagina ↗'}</a>
+    ${this.transport(x,live)}
+    <div class="mc-controls">
     ${star&&x!==h?btn('home','Maak Mijn Moskee',x.id):''}
     ${x===h&&s.speaker?(live?btn('play','Op speaker'):'')+btn('stop','Stop speaker'):''}</div>
     ${x.notice?'<div class="mc-info">'+e(x.notice)+'</div>':''}</div>
@@ -248,6 +352,8 @@ export class MasjidConnect {
    <input type="search" data-mc-search aria-label="Zoek moskee of uitzending" placeholder="Moskee, plaats, taal of uitzending" style="width:100%;padding-inline:12px" value="${e(this.q)}">
    ${v.error?'Geen verbinding · laatste programma':e(v.warning||'')}
 
+   ${pinned?`<section class="mc-station"><div class="mc-air"><strong>${e(pinned.name)}</strong>
+    ${this.transport(pinned,onAir(v.stations.find(x=>x.id===pinned.id)))}</div></section>`:''}
    ${rows.map(card).join('')||(fav&&!s.favorites.length?'Voeg via Ontdek een favoriet toe en kies Mijn Moskee.':'Geen resultaten.')}</div>`;
  }
 }

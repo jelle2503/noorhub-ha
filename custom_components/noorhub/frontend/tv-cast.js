@@ -1,3 +1,5 @@
+import {wallBoardTag} from './wall-board.js';
+
 const copy={
  keys:'title|cast|close|live|board|receive|code|expires|retry|error|sharing|end|disabled|public|show|pair|steps|connect|connecting|admin|search|device|play|sent|none|remote',
  nl:'Cast naar tv|Casten|Sluiten|NoorHub Live|NoorHub TV|Cast ontvangen|Tv-code|Deze code is drie minuten geldig.|Opnieuw proberen|Controleer de verbinding, de tv en eventueel de code.|Verbonden met de tv|Stop casten|Schakel Wall Display in bij Modules.|Jouw wandweergave zonder persoonlijke voortgang of meldingen.|Toon tv-weergave|Koppelen met een tv-code|Open op de tv NoorHub → Casten → NoorHub TV en kies Cast ontvangen. Vul de acht cijfers hier in.|Verbinden|Verbinden…|Rechtstreeks afspelen via Home Assistant vereist een beheerdersprofiel in de installatie.|Televisies zoeken…|Kies een televisie|Afspelen op tv|Afspeelverzoek verstuurd|Geen tv beschikbaar. Controleer de tv, de integratie in Home Assistant en de tv-blokkade.|Stop met de afstandsbediening',
@@ -66,7 +68,7 @@ dialog.nh-cast{background:var(--nh-card,#fbfaf4);width:min(94vw,540px);max-heigh
 .nh-cast [hidden],.nh-tv [hidden]{display:none!important}
 dialog.nh-tv{width:100vw;height:100dvh;background:var(--nh-scene-bg,#092e29);color:var(--nh-side-text,#f9f4e8);padding:clamp(10px,2.2vw,36px);overflow:auto}
 .nh-tv .tv-bar{margin-bottom:1.2rem}.nh-tv .tv-bar button{background:transparent;color:inherit;outline-color:var(--nh-scene-accent,currentColor);border-color:#ffffff64}
-.nh-tv :is(video,noorhub-wall-board){width:100%;display:block}
+.nh-tv :is(video,[data-tv]){width:100%;display:block}
 .nh-tv video{height:calc(100dvh - 130px);object-fit:contain;background:black}
 .nh-tv .number{text-align:center;padding:9vh 4vw;font-size:clamp(16px,2.1vw,40px)}
 .nh-tv .number strong{display:block;color:var(--nh-scene-accent,#ffdb95);letter-spacing:.12em;font-size:clamp(29px,8vw,130px);margin:2vh 0}
@@ -93,14 +95,14 @@ function presentation(host,lang,close) {
   const d=makeDialog(host,'nh-tv',lang,`<div class="tv-view">
     <div class="tv-bar">${icon}<b>NoorHub TV</b><button type="button">${t('close')}</button></div>
     <div class="number" hidden><span>${t('code')}</span><strong dir="ltr"></strong><small>${t('expires')}</small></div>
-    <noorhub-wall-board data-tv></noorhub-wall-board><video hidden autoplay playsinline muted></video></div>`);
+    <${wallBoardTag} data-tv></${wallBoardTag}><video hidden autoplay playsinline muted></video></div>`);
   d.setAttribute('aria-label','NoorHub TV');
   d.querySelector('button').onclick=close;
   d.oncancel=e=>{e.preventDefault();close()};
   d.addEventListener('close',()=>{if(d.isConnected)close()});
   d.showModal();
   const view=d.querySelector('.tv-view');
-  d.querySelector('noorhub-wall-board').inert=true;
+  d.querySelector(wallBoardTag).inert=true;
   // Fullscreen is requested on a child, since a dialog itself cannot enter fullscreen.
   view.style.cssText='background:inherit;overflow:auto;padding:1.3vw;color:inherit';
   fullscreen(view);
@@ -168,7 +170,7 @@ class Link {
 class TvReceiver extends Link {
   refresh(){
     if(!this.view)return;
-    const board=this.view.querySelector('noorhub-wall-board');
+    const board=this.view.querySelector(wallBoardTag);
     if(!board.hidden)this.host.updateWall(board,true);
   }
   stop(){
@@ -181,7 +183,7 @@ class TvReceiver extends Link {
     if(this.session)return;
     const s=this.begin();
     const d=this.view=presentation(this.host,this.host.locale,()=>this.stop());
-    d.querySelector('noorhub-wall-board').hidden=true;
+    d.querySelector(wallBoardTag).hidden=true;
     try{
       const data=await call(this.host,'listen');
       if(this.session!==s){if(!this.session)call(this.host,'end').catch(()=>{});return}
@@ -196,7 +198,7 @@ class TvReceiver extends Link {
     const d=this.view;
     d.querySelector('.number').hidden=true;
     if(data.mode==='board'){
-      const b=d.querySelector('noorhub-wall-board');
+      const b=d.querySelector(wallBoardTag);
       b.hidden=false; this.refresh(); return;
     }
     if(!data.sdp||s.peer)return;
@@ -303,7 +305,7 @@ export class TvCast extends Link{
     }
     if(!this.tv)return;
     if(!this.host.enabled(17)){this.closeTV();return}
-    this.host.updateWall(this.tv.querySelector('noorhub-wall-board'),true);
+    this.host.updateWall(this.tv.querySelector(wallBoardTag),true);
   }
   async connect(mode,pin){
     if(mode!=='board'||this.session||!/^\d{8}$/.test(pin))return;

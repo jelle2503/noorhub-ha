@@ -363,6 +363,9 @@ def changed_progress(raw, action, value, today, modules):
         set_prayer_state(p, value["day"], value["prayer"], value["state"])
     elif action == "kids_lesson" and 13 in modules:
         update_kids(p, value, today)
+    elif action == "mushaf" and 35 in modules:
+        from .mushaf import update as update_mushaf
+        update_mushaf(p, value)
     elif action == "journey" and 29 in modules:
         from .journey import update
         update(p, value, today)

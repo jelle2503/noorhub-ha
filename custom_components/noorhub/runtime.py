@@ -27,7 +27,7 @@ from .wall_sky import sky_window
 from . import learning_passages, goals, listening
 from .learning import DUAS
 from .adhkar import routes, advance, PERIODS
-from .multiroom import (online, ROUTE_MODULES, adhan_entities, change_adhan_speaker, group_members, resolve_cast_groups,
+from .multiroom import (online, reviewable_speakers, ROUTE_MODULES, adhan_entities, change_adhan_speaker, group_members, resolve_cast_groups,
                         module_speaker_patch, plan_audio, remap_speaker, route_selection, valid_recitation, visible_targets)
 from .system import collect_system
 from .hardware import HardwareMonitor, INTERVAL as HARDWARE_INTERVAL
@@ -52,6 +52,7 @@ class Runtime:
         self.radio = RadioGuide()
         self.listening_clients = {}
         self.local_listening = {}
+        self.listening_clock = listening.ListeningClock()
         self.profile_activity = {}
         self.hass=hass
         self.store=Store(hass,1,f"noorhub.{entry.entry_id}")
@@ -96,6 +97,8 @@ class Runtime:
         self._prayers_since=0
         self.updates=None
         self.news_seen={}
+        self.speaker_reviewed = []
+        self._speaker_timer = None
         self.cancel=[]
         self.tv_cancel=None
         self.tv_pending = set()
@@ -264,6 +267,9 @@ class Runtime:
         from .system import MarketplaceUpdates
         self.updates = MarketplaceUpdates(self.hass, data)
         self.news_seen = data.get("news_seen", {})
+        reviewed = data.get("speaker_reviewed")
+        if isinstance(reviewed, list):
+            self.speaker_reviewed = [s for s in reviewed if isinstance(s, str) and s.startswith("media_player.")]
         self.sessions = data.get("adhkar_sessions", {})
         self.source_ids, self.session_routes, self.dua_recordings = await self.hass.async_add_executor_job(read_source_ids)
         self.dua_pack = bool(self.source_ids)
@@ -294,6 +300,7 @@ class Runtime:
         self.cancel.append(async_track_time_interval(self.hass, self.hardware.sample, timedelta(seconds=HARDWARE_INTERVAL)))
         self.cancel.append(self.updates.start_beta_checks())
         self.cancel.append(self.hass.bus.async_listen("entity_registry_updated", self.speaker_registry_changed))
+        self.cancel.append(self.hass.bus.async_listen("state_changed", self.speaker_available))
         await self.start_account_sync()
         await self.save()
         self.watch_tv()
@@ -350,6 +357,68 @@ class Runtime:
         else:
             self._cancel_account_retry()
 
+    @callback
+    def speaker_available(self, event):
+        """Refresh local clients once after player discovery, never for volume or track changes."""
+        data = event.data
+        if not (data.get("entity_id") or "").startswith("media_player."):
+            return
+        before, after = data.get("old_state"), data.get("new_state")
+
+        def supported(state):
+            if not online(state) or state.attributes.get("restored"):
+                return False
+            features = state.attributes.get("supported_features")
+            return (state.attributes.get("device_class") == "speaker"
+                    or isinstance(features, int) and bool(features & 512))
+
+        if supported(after) and not supported(before):
+            self.notify_speakers()
+
+    def notify_speakers(self):
+        if self.closed or getattr(self, "_speaker_timer", None):
+            return
+
+        def send():
+            self._speaker_timer = None
+            if not self.closed:
+                self.hass.bus.async_fire("noorhub_speakers_changed")
+
+        self._speaker_timer = asyncio.get_running_loop().call_later(1.0, send)
+
+    async def review_speakers(self, value, connection, member):
+        """Save the complete dialog atomically without replacing other admins' room names."""
+        async with self.lock:
+            access.check(self, connection, member, "speaker_review", value)
+            if self.closed or not isinstance(value, list) or not 1 <= len(value) <= 200:
+                raise ValueError("Ongeldige speakerkeuze")
+            catalog = self.catalog()
+            previous = getattr(self, "speaker_reviewed", [])
+            available = set(reviewable_speakers(self.settings, catalog["speakers"], previous))
+            aliases = dict(self.settings.get("speaker_aliases", {}))
+            selected = self.settings.get("speaker_menu")
+            menu = list(selected) if selected is not None else None
+            reviewed = list(previous)
+            for item in value:
+                if (not isinstance(item, dict) or set(item) != {"id", "name", "show"}
+                        or not isinstance(item["id"], str) or item["id"] not in available
+                        or not isinstance(item["name"], str) or type(item["show"]) is not bool):
+                    raise ValueError("Controleer de beschikbare speakers opnieuw.")
+                entity = item["id"]
+                available.remove(entity)
+                if item["name"].strip():
+                    aliases[entity] = item["name"].strip()
+                if item["show"] and menu is not None and entity not in menu:
+                    menu.append(entity)
+                reviewed.append(entity)
+            patch = {"speaker_aliases": aliases}
+            if menu != selected:
+                patch["speaker_menu"] = menu
+            updated = validate_settings(self.settings, patch, catalog)
+            await self.save(settings=updated, speaker_reviewed=reviewed)
+            self.settings, self.speaker_reviewed = updated, reviewed
+            self.notify_speakers()
+
     async def speaker_registry_changed(self, event):
         change = event.data
         removed = change.get("action") == "remove"
@@ -372,14 +441,20 @@ class Runtime:
             changed = {uid: {**prefs, "speaker": "" if removed else replacement,
                              "auto": False if removed else prefs["auto"]}
                        for uid, prefs in current.items() if prefs["speaker"] == old}
-            if settings == self.settings and families == self.families and not changed:
+            reviewed = getattr(self, "speaker_reviewed", [])
+            if settings == self.settings and families == self.families and not changed and old not in reviewed:
                 return
             updates = {"masjid_profiles": {**current, **changed}} if changed else {}
+            if old in reviewed:
+                updates["speaker_reviewed"] = list(dict.fromkeys(
+                    replacement if key == old else key for key in reviewed if key != old or not removed))
             await self.save(settings=settings, families=families, **updates)
             if changed:
                 self.masjid_profiles = updates["masjid_profiles"]
             previous_tvs=self.settings.get("tvs",[])
             self.settings, self.families = settings, families
+            if "speaker_reviewed" in updates:
+                self.speaker_reviewed = updates["speaker_reviewed"]
             if previous_tvs!=settings.get("tvs",[]):
                 self.watch_tv()
                 self.was_focus=False
@@ -387,10 +462,15 @@ class Runtime:
 
     async def close(self):
         self.closed=True
+        if getattr(self, "_speaker_timer", None):
+            self._speaker_timer.cancel()
+            self._speaker_timer = None
         self.running=False
         if hasattr(self, "remote_support"):
             self.remote_support.stop("stopped")
             self.connect.close()
+        if hasattr(self, "home_app"):
+            await self.home_app.close()
         getattr(self, "listening_clients", {}).clear()
         getattr(self, "local_listening", {}).clear()
         getattr(self, "profile_activity", {}).clear()
@@ -523,7 +603,7 @@ class Runtime:
                 "legacy_available": owner and has_progress(self.personal, today)
                                     and not has_progress(progress, today)}
 
-    async def save(self, *, masjid_profiles=None, settings=None, families=None, wake_recordings=None, guide_positions=None, personal=None, sierah_bookmarks=None, sierah_marks=None, source_marks=None, sessions=None, profiles=None, news_seen=None):
+    async def save(self, *, masjid_profiles=None, settings=None, families=None, wake_recordings=None, guide_positions=None, personal=None, sierah_bookmarks=None, sierah_marks=None, source_marks=None, sessions=None, profiles=None, news_seen=None, speaker_reviewed=None):
         saved_families=self.families if families is None else families
         effective=self.settings if settings is None else settings
         selected=getattr(self,"house_profile",None)
@@ -535,6 +615,7 @@ class Runtime:
             "auto_license":self.license_sync.link,
             "marketplace_release":VERSION, "marketplace_upgraded":self.updates.news["updated"],
             "news_seen":self.news_seen if news_seen is None else news_seen,
+            "speaker_reviewed":getattr(self, "speaker_reviewed", []) if speaker_reviewed is None else speaker_reviewed,
             "families":suspended, "house_profile":selected, "separate_quiz":True, "separate_adhkar":True, "separate_sierah":True,
             "previous_access": getattr(self, "previous_access", False),
             "personal_schedules":True,
@@ -1130,6 +1211,7 @@ class Runtime:
                                                                member,local,lunar,True)
         if result["household"]["competition"]:
             today = now.date()
+            result["household"]["listening_clock"] = hasattr(self, "listening_clock")
             summary = household.competition_summary(family, today, member)
             result["household"].update(household.discreet_totals(summary, member))
             if result.get("license", {}).get("plan") == "family":
@@ -1242,6 +1324,8 @@ class Runtime:
                 access.revoke_private(self, account, value["member"])
             if action == "family_competition_reset" or (action == "family_competition" and not value):
                 access.revoke_private(self, account)
+                if hasattr(self, "listening_clock"):
+                    self.listening_clock.reset(account)
             if action in ("family_add","family_name","family_competition","family_competition_reset","family_score","family_avatar","family_overview",
                           "family_status","family_module","family_woman","family_mosque","family_relief","family_share_drop",
                           "family_learning","family_challenge","family_week_goal"):
@@ -1611,6 +1695,8 @@ class Runtime:
                     self.record("Wekker onderbroken. Controleer de speaker.")
                     await self.finish_audio(entity,restore=False)
             listening.publish(self)
+            if hasattr(self, "listening_clock"):
+                await self.listening_clock.tick(self, dt_util.now().date().isoformat())
 
     async def reap_audio(self):
         for target,session in list(getattr(self,"temporary_audio",{}).items()):

@@ -230,6 +230,12 @@ const css=`
 .jq-marks .earned{background:var(--nh-card-note);border-color:var(--g);color:var(--nh-card-note-text)}
 .jq summary{cursor:pointer;line-height:2;font-weight:600}.jq details[open] summary{margin-bottom:10px}
 .jq-dialog{padding:0;max-width:none;width:min(760px,96vw);max-height:93dvh;background:var(--nh-card);color:var(--nh-card-text);border:1px solid var(--nh-card-line);border-radius:22px;overscroll-behavior:contain}
+.jq-dialog.jq-book{width:min(980px,96vw)}
+.jq .jq-actions:has(.jq-mushaf)>.btn{flex:1 1 124px;min-width:0}
+.jq .jq-actions:has(.jq-mushaf)>.btn.primary{flex-basis:160px}
+@container(max-width:445px){.jq .jq-actions:has(.jq-mushaf)>.btn.primary{flex-basis:100%}}
+.jq .jq-mushaf{border-color:var(--nh-card-line);color:var(--nh-card-primary-ink);background:var(--nh-card);font-weight:600}
+.jq .jq-slot .jq-mushaf{font-size:13px;min-height:42px;padding-inline:10px;flex:none}
 .jq-dialog::backdrop{background:var(--nh-scrim,#031321bc);backdrop-filter:blur(4px)}
 .jq-dialog .jq{padding:0 clamp(14px,4vw,27px) 25px;gap:18px}
 .jq-head{position:sticky;z-index:3;top:0;padding:16px 0 11px;background:var(--nh-card);border-bottom:1px solid var(--nh-card-line)}
@@ -395,13 +401,61 @@ export class QuranJourney{
   if(!members.length)return '';
   return `<details><summary>Gezinsvoortgang · ${members.length}</summary><div class="jq-slots">${members.map(([id,r])=>`<div class="jq-slot">${this.p.profilesUI.avatar(id)}<div><b>${esc(this.p.profilesUI.name(id))}</b><small>${r.readToday?'Vandaag gelezen':r.percent===100?'Afgerond':'Geen lezing gemarkeerd vandaag'}</small></div><b>${r.percent}%</b></div>`).join('')}</div></details>`;
  }
+ get linked(){
+  return !!(this.p.mushaf&&this.p.enabled(35)&&this.p.cardVisible(35)&&this.p.enabled(29)&&this.p.cardVisible(29));
+ }
+ planButton(value='',short=false){
+  if(!this.linked)return '';
+  const label=this.p.mushaf.word('inPlan');
+  return `<button type="button" class="btn jq-mushaf" data-i18n-skip data-journey="mushaf" data-j-value="${esc(value)}" aria-label="${esc(label)}">${short?'Mushaf':esc(label)}</button>`;
+ }
+ openPlanReader(ids){
+  const s=this.state;
+  if(!this.linked||!s||s.upcoming)return;
+  const entries=ids.filter(id=>!s.done.has(id)).map(id=>{
+   const index=s.passages[id];
+   return {id,index,ref:this.verse(index).ref};
+  });
+  if(!entries.length)return;
+  const owner=this.p.mushaf.identity,day=this.today;
+  // A deleted and recreated plan can restart at the same revision.
+  const source=q=>JSON.stringify([q.start,q.goal,q.from,q.to,q.chapters,q.days,q.layout,q.times,q.anchor,q.base,q.perChapter,q.mode]);
+  const plan=source(s.q);
+  let rev=s.q.rev;
+  const dialog=this.mount('Mushaf','<div data-j-mushaf data-i18n-skip></div>');
+  dialog.classList.add('jq-book');
+  const current=()=>this.dialog===dialog&&owner===this.p.mushaf.identity&&this.linked&&this.today===day;
+  const valid=()=>current()&&this.q?.rev===rev&&source(this.q)===plan;
+  const route={
+   entries,cursor:0,valid,reciter:s.q.reciter,
+   caption:rows=>this.range(s,rows.map(r=>r.id)),
+   read:id=>this.state.done.has(id),
+   progress:()=>({done:ids.filter(i=>this.state.done.has(i)).length,total:ids.length}),
+   commit:async(selected,next)=>{
+    if(!valid())return false;
+    const ok=await this.mark(selected,true,{next,linked:true});
+    if(!ok||!current()||this.q?.rev!==rev+1)return false;
+    rev=this.q.rev;
+    return true;
+   },
+   close:()=>{if(this.dialog===dialog)this.close()}
+  };
+  this.planReader=this.p.mushaf.forPlan(dialog.querySelector('[data-j-mushaf]'),route);
+  this.planReader.openPart(0);
+ }
+ dismiss(){
+  if(this.planReader?.saving)return;
+  if(this.planReader?.draft!=null&&!confirm(this.planReader.word('discard')))return;
+  this.close();
+ }
  slotRows(s,i=s.index){
   const disabled=s.upcoming;
-  return `<div class="jq-slots">${slots(s,i===s.elapsed?this.clock:{},i).map(({ids,label,at},k)=>{
+  const rows=slots(s,i===s.elapsed?this.clock:{},i);
+  return `<div class="jq-slots">${rows.map(({ids,label,at},k)=>{
    const count=ids.filter(id=>s.done.has(id)).length,done=count===ids.length;
    return `<div class="jq-slot"><label class="jq-tick"><input type="checkbox" aria-label="${esc(label)} gelezen" data-j-check="${i}:${k}" ${done?'checked':''} ${disabled?'disabled':''}></label>
     <button type="button" data-journey="slot" data-j-value="${i}:${k}"><b>${esc(label)}${at?' <time>'+esc(at)+'</time>':''}</b><small>${esc(this.range(s,ids))} · ${count}/${ids.length}</small></button>
-    <span class="jq-done">${done?'✓':'›'}</span></div>`;
+    ${rows.length>1&&!disabled&&!done&&this.linked?this.planButton('slot:'+i+':'+k,true):'<span class="jq-done">'+(done?'✓':'›')+'</span>'}</div>`;
   }).join('')}</div>`;
  }
  milestones(s){
@@ -486,7 +540,7 @@ export class QuranJourney{
    <b class="jq-done">${this.status(s)}</b>
    ${s.completed?'':this.slotRows(s)}
    ${!s.completed&&s.leftover.length?`<div class="jq-actions">${btn('catch','Inhalen of opnieuw verdelen')}</div>`:''}
-   ${s.upcoming||s.completed||dayDone&&!s.leftover.length?'':`<div class="jq-actions">${btn(resume?'marked':'read',label,'',true)}${btn('listen','▶ Luisteren')}</div>`}
+   ${s.upcoming||s.completed||dayDone&&!s.leftover.length?'':`<div class="jq-actions">${btn(resume?'marked':'read',label,'',true)}${this.planButton()}${btn('listen','▶ Luisteren')}</div>`}
    ${q.mark&&!resume&&!s.completed?`<div class="jq-actions">${btn('marked','★ Verder bij '+this.verse(s.passages[q.mark]).ref)}</div>`:''}
    ${this.milestones(s)}
    <div class="jq-actions">${btn('days','Hele planning')+btn('edit','Plan wijzigen')+(s.completed?btn('new','Nieuw plan'):'')}</div>${this.sharing()}</section>`;
@@ -500,7 +554,7 @@ export class QuranJourney{
   dialog.innerHTML=`<div class="jq"><div class="jq-head jq-row"><div><small>Quran Journey · ${esc(this.name)}</small><strong>${esc(title)}</strong></div>${btn('close','Sluiten')}</div>
     ${content}<div class="jq-error" role="alert"></div></div>`;
   this.p.shadowRoot.append(dialog);
-  dialog.addEventListener('cancel',e=>{e.preventDefault();this.close();});
+  dialog.addEventListener('cancel',e=>{e.preventDefault();this.dismiss();});
   dialog.onchange=e=>this.check(e.target);
   this.translate(dialog);dialog.showModal();
   return dialog;
@@ -510,10 +564,16 @@ export class QuranJourney{
   if(node){node.textContent=msg;node.scrollIntoView({block:'nearest'});}else this.p.toast(msg,true);
  }
  close(){
+  if(this.planReader){
+   this.planReader.reset();this.planReader=null;
+   // Show new bookmarks immediately without replacing an unfinished free-reading note.
+   if(!this.p.mushaf.pending)this.p.mushaf.paint();
+  }
   this.stop();this.request?.abort();this.request=null;
   this.dialog?.close();this.dialog?.remove();this.dialog=null;
  }
  bind(){
+  if(this.planReader&&(!this.linked||this.planReader.owner!==this.p.mushaf.identity||!this.q))this.close();
   for(const node of this.p.shadowRoot.querySelectorAll('#screen [data-j-fan]'))this.bindFan(node);
   for(const check of this.p.shadowRoot.querySelectorAll('#screen [data-j-check]'))check.onchange=()=>this.check(check);
  }
@@ -654,18 +714,18 @@ export class QuranJourney{
   const [day,k]=value.split(':').map(Number);
   return slots(this.state,this.clock,day)[k]?.ids||[];
  }
- async mark(ids,on){
+ async mark(ids,on,{next:resume,linked=false}={}){
   if(!ids.length||this.p.busy||this.state.upcoming)return false;
   const s=this.state,q=s.q,done=new Set(s.done);
   for(const id of ids)on?done.add(id):done.delete(id);
-  const mark=on?numbers(s.total).find(n=>!done.has(n))??0:ids[0];
+  const mark=on?resume??numbers(s.total).find(n=>!done.has(n))??0:ids[0];
   const next={...q,mark,done:pack(done),readDay:on?this.today:done.size?q.readDay:''};
   const base=expand(q.base);
   if(!on&&ids.some(i=>base.has(i)))Object.assign(next,{base:[],anchor:0,mode:'keep'});
   const before=this.earned(s);
   if(!await this.save(next))return false;
   const after=this.earned(this.state);
-  if(on&&after.some(x=>!before.includes(x))){
+  if(on&&(!linked||this.state.completed)&&after.some(x=>!before.includes(x))){
    const last=after.at(-1),full=this.state.completed&&['full','double'].includes(q.goal);
    this.mount('Mijlpaal bereikt',`<div class="jq-medal">${artwork}<h2>${full?'Khatm al-Quran':last}</h2><p>${esc(this.name)} · ${done.size} van ${s.total} verzen</p>${btn('close','Terug naar mijn plan')}</div>`,full);
   }
@@ -687,7 +747,7 @@ export class QuranJourney{
   const d=this.mount('Mijn leesplan',`<div class="jq-row"><b>Dag ${i+1} · ${refDate(moveDay(q.start,i))}</b><span>${this.juz(s,ids)}</span></div>
     <h3>${esc(this.range(s,ids))}</h3>
     ${this.slotRows(s,i)}
-    <div class="jq-actions">${btn('dayRead','Lezen',i,true)}${btn('catch','Inhalen')+btn('edit','Plan wijzigen')}</div>
+    <div class="jq-actions">${btn('dayRead','Lezen',i,true)}${!s.upcoming&&ids.some(id=>!s.done.has(id))?this.planButton('day:'+i):''}${btn('catch','Inhalen')+btn('edit','Plan wijzigen')}</div>
     <small>${s.upcoming?'Je bekijkt het plan vooraf. Afvinken kan vanaf de startdatum.':this.status(s)}</small>
     ${q.anchor?'<small>Opnieuw verdeeld vanaf dag '+(q.anchor+1)+'. Alle eerder gelezen verzen blijven meetellen.</small>':''}
     <div class="jq-days">${numbers(q.days-q.anchor,q.anchor).map(k=>{
@@ -770,7 +830,7 @@ export class QuranJourney{
     <div class="jq-actions">${btn('playOne','▶',offset+k)}${btn('bookmark',s.q.mark===id?'★ Bladwijzer':'Bladwijzer',id)}</div></div>
     <div data-i18n-skip class="jq-verse">Vers laden…</div>
     <details><summary>Tafsir</summary><div data-i18n-skip data-comment></div></details>
-    <div class="jq-actions">${p.enabled(12)?btn('hifz','Oefen in Hifz',id):''}${p.enabled(3)?btn('studio','Quran Studio',id):''}</div></article>`;
+    <div class="jq-actions">${!s.upcoming&&!s.done.has(id)?this.planButton('verse:'+(offset+k),true):''}${p.enabled(12)?btn('hifz','Oefen in Hifz',id):''}${p.enabled(3)?btn('studio','Quran Studio',id):''}</div></article>`;
   }).join('');
   this.translate(d);d.scrollTop=0;
   try{
@@ -803,7 +863,7 @@ export class QuranJourney{
   }catch{if(!signal.aborted)this.error('Deze verzen konden niet worden geladen. Sluit de lezer en probeer het opnieuw.');}
  }
  async act(a,v){
-  if(a==='close'){this.close();return;}
+  if(a==='close'){this.dismiss();return;}
   if(!this.p.enabled(29)||this.p.busy)return;
   if(a==='fan'){
    if(!this.q&&this.p.visual('journey_layout')==='fan')this.edit(a);
@@ -816,7 +876,21 @@ export class QuranJourney{
    return;
   }
   if(a==='catch'){this.catchUp();return;}
-  const s=this.state,q=s.q;
+  const s=this.state;
+  if(!s)return;
+  const q=s.q;
+  if(a==='mushaf'){
+   if(!this.linked||s.upcoming)return;
+   if(v.startsWith('slot:'))this.openPlanReader(this.rowIds(v.slice(5)));
+   else if(v.startsWith('day:'))this.openPlanReader(s.dayItems(Number(v.slice(4))));
+   else if(v.startsWith('verse:'))this.openPlanReader(this.readerIds.slice(Number(v.slice(6))));
+   else{
+    const pending=slots(s,this.clock).filter(row=>row.ids.some(id=>!s.done.has(id)));
+    const marked=pending.find(row=>row.ids.includes(q.mark)&&!s.done.has(q.mark));
+    this.openPlanReader((marked||pending[0])?.ids||s.leftover);
+   }
+   return;
+  }
   if(a==='reschedule'){
    const spread=v==='spread';
    if(await this.save({...q,mode:v,anchor:spread?s.elapsed:0,base:spread?q.done:[]}))this.close();
