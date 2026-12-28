@@ -1009,8 +1009,8 @@ export class ProfileUI {
   return this.family?.preferences?.verse_alarm||{time:'06:30',days:[0,1,2,3,4,5,6],verse:'1:1',end_verse:7,
    reciter:'Alafasy_128kbps',volume:15,peak:40,ramp:45,seconds:90,rise:false,enabled:false};
  }
- verseCard(edit,chapters,sounds,kind='verse_alarm'){
-  const p=this.panel,d=p.data,t=key=>this.esc(this.t(key));
+ verseCard(edit,chapters,sounds,kind='verse_alarm',dates=''){
+  const p=this.panel,d=p.data,t=key=>this.esc(p.menus.t(key==='Wekgeluid'?'wake':key));
   const special=kind!=='verse_alarm',fast=kind==='fast_alarm',night=kind==='tahajjud',ramadan=kind==='suhoor';
   const config=fast?{fast_alarm_url:'alarm:03',fast_alarm_minutes:45,fast_alarm_volume:25,...this.family?.preferences?.alarm}:d.settings;
   const program=config[kind+'_program']||{};
@@ -1024,7 +1024,7 @@ export class ProfileUI {
    sound:isVerse?'':url.startsWith('media-source://media_source/local/noorhub-voice/')?'own':url}:this.verseAlarm();
   const relative=special&&program.relative!==false;
   const offsetText=night?'Minuten na start laatste derde':'Minuten vóór Fajr';
-  const schedule=nightPlan?t('Weekritme'):relative?offset+' min '+this.t(night?'na start laatste derde':'vóór Fajr'):row.time;
+  const schedule=nightPlan?t('Weekritme'):relative?offset+' min '+p.menus.t(night?'na start laatste derde':'vóór Fajr'):row.time;
   const destination=special&&!night&&!this.limited?'':special&&edit?this.wakeControls(kind):this.wakeLabel();
   const missing=night&&!this.speakers.some(r=>r.id===this.family?.wake_speaker);
   if(missing)row.enabled=false;
@@ -1037,7 +1037,7 @@ export class ProfileUI {
   const range=last>verse?t('Vers')+' '+verse+' '+t('t/m')+' '+last:row.verse;
   const actions=edit||special?'':stop+`<button type="button" class="btn wake-open" role="switch" aria-label="${t('Koranwekker')}" aria-checked="${row.enabled}" data-verse-toggle>
    ${t('Koranwekker')} · ${t(row.enabled?'Aan':'Uit')}<span aria-hidden="true"></span></button>`;
-  const summary=!edit||special?`<div class="verse-wake"><div class="row split"><div class="big wake-at${relative?' wake-relative':''}">${this.esc(schedule)}</div>${special?`<span class="pill">${t(row.enabled?'Ingeschakeld':'Uit')}</span>`:''}</div>
+  const summary=!edit?`<div class="verse-wake"><div class="row split"><div class="big wake-at${relative?' wake-relative':''}">${this.esc(schedule)}</div>${special?`<span class="pill">${t(row.enabled?'Ingeschakeld':'Uit')}</span>`:''}</div>
    <div class="muted">${ramadan?t('Elke dag van Ramadan'):(nightPlan?.days||row.days).map(i=>days[i]).join(' · ')}</div>
    ${nightPlan?`<p>${t('Werkdagen')} · ${this.esc(nightPlan.weekday)} · ${t('Weekend')} · ${this.esc(nightPlan.weekend)}</p>
     <details><summary>${t('Weekritme verwijderen')}</summary><p>${t('Hiermee gaat ook de wekker uit.')}</p>${p.button('Weekritme verwijderen','night_reset','','small')}</details>`:''}
@@ -1049,26 +1049,39 @@ export class ProfileUI {
   const option=(value,label,current)=>`<option value="${this.esc(value)}" ${value===current?'selected':''}>${this.esc(label)}</option>`;
   const number=(name,label,min,max)=>`<label class="field">${t(label)}<input type="number" name="${name}" min="${min}" max="${max}" step="1" value="${row[name]}" required></label>`;
   const step=(minutes,label)=>`<button class="btn" type="button" data-time-step="${minutes}" aria-label="${minutes>0?'+':'−'} ${Math.abs(minutes)} min">${label}</button>`;
-  return `${summary}${stop}${destination}<form class="vstack" data-verse-alarm data-wake-kind="${kind}">
-   <div class="wake-sections"><div>
+  const window=night&&d.tahajjud_window;
+  const firstDay=fast&&(config.fast_alarm_dates||[]).filter(day=>day>=p.localDay(p.now())&&!this.family?.preferences?.paused_alarm_dates?.includes(day)&&row.days.includes((new Date(day+'T12:00Z').getUTCDay()+6)%7)).sort()[0];
+  const next=window?.wake||(fast&&firstDay&&d.fast_wake&&p.localDay(d.fast_wake)===firstDay?d.fast_wake:null);
+  const moment=next?p.time(next):schedule;
+  const dateLabel=fast?firstDay||p.menus.t('noDate'):next?p.date(new Date(next)):ramadan?this.t('Elke dag van Ramadan'):'';
+  const nightRange=window?`<dl class="wake-window" data-night-window>${[
+    [p.menus.t('lastThird'),window.start],['Fajr',window.fajr],['Wekmoment',window.wake]
+   ].map(([label,at])=>`<div><dt>${t(label)}</dt><dd>${this.esc(p.time(at))}</dd></div>`).join('')}</dl>`:night?p.nightPreview(true):'';
+  const header=`${night?`<div class="tj wake-cover" dir="${['ar','ur'].includes(p.locale)?'rtl':'ltr'}">`:''}<div class="wake-head${night?' tj-room':''}"><div><strong data-wake-at>${this.esc(moment)}</strong>
+   <small>${this.esc(dateLabel)}</small><small data-wake-caption></small></div>
+   <label><input type="checkbox" name="enabled" ${missing?'disabled':''} ${row.enabled?'checked':''}> ${t('Ingeschakeld')}</label>${night?p.nightPlanner.alarmArt()+'</div>':''}</div>`;
+  const timing=`${nightPlan?`<p>${t('Werkdagen')} · ${this.esc(nightPlan.weekday)} · ${t('Weekend')} · ${this.esc(nightPlan.weekend)}</p>
+    <details><summary>${t('Weekritme verwijderen')}</summary><p>${t('Hiermee gaat ook de wekker uit.')}</p>${p.button('Weekritme verwijderen','night_reset','','small')}</details>`:''}
+
    ${nightPlan?'<div hidden>':''}
-   ${special?`<label class="field">${t('Wekmoment')}<select name="timing">${option('relative',this.t(offsetText),relative?'relative':'fixed')}${option('fixed',this.t('Vaste tijd'),relative?'relative':'fixed')}</select></label>
+   ${special?`<label class="field">${t('Wekmoment')}<select name="timing">${option('relative',this.t(offsetText),relative?'relative':'fixed')}${option('fixed',p.menus.t('Vaste tijd'),relative?'relative':'fixed')}</select></label>
    <small>${t(night?'Alleen in het laatste derde van de nacht, vóór Fajr.':fast?'Alleen op gekozen vastendagen vóór Fajr, buiten Ramadan.':'Alleen tijdens Ramadan, vóór Fajr.')}</small>`:''}
    <fieldset class="wake-time"><legend>${t('Tijdstip')}</legend>
    ${special?`<div data-offset-picker class="wake-time-grid" dir="ltr" ${relative?'':'hidden'}>
-   <div class="wake-steps">${step(15,'+15')}${step(-15,'−15')}</div>
-   <label class="field">${t(offsetText)}<input type="number" id="f-${key}" name="offset" value="${offset}" min="${night?0:1}" max="${night?120:180}" required></label>
-   <div class="wake-steps">${step(1,'+1')}${step(-1,'−1')}</div></div>`:''}
+   <div class="wake-steps">${step(-1,'−1')}</div>
+   <label class="field">${t(offsetText)}<input type="number" id="f-${key}" name="offset" value="${offset}" min="${night?0:1}" ${night?'':'max="180"'} required></label>
+   <div class="wake-steps">${step(1,'+1')}</div></div>`:''}
    <div data-fixed-picker dir="ltr" ${relative?'hidden':''}>
     <noorhub-time><input type="time" aria-label="${t('Tijdstip')}" required name="time" step="60" value="${row.time}"></noorhub-time>
    </div>
    ${special?`<div class="wake-shortcuts" dir="ltr">${[-15,-5,5,15].map(n=>step(n,(n>0?'+':'−')+Math.abs(n)+' min')).join('')}</div>`:''}
    <output aria-live="polite" dir="ltr"></output></fieldset>
    ${nightPlan?'</div>':''}
-   <label><input type="checkbox" name="enabled" ${missing?'disabled':''} ${row.enabled?'checked':''}> ${t('Ingeschakeld')}</label>
+
    ${ramadan||nightPlan?'':`<fieldset><legend>${t('Weekdagen')}</legend><div class="row">${days.map((day,i)=>`<label class="day-tag"><input type="checkbox" name="day" value="${i}" ${row.days.includes(i)?'checked':''}> ${day}</label>`).join('')}</div></fieldset>`}
-   </div><div>
-   <label class="field">${t('Audiobron')}<select name="source">${[['verse','Koranvers'],['tone','Wekgeluiden'],['url','Audio-URL'],['own','Eigen wekgeluid']].map(([key,title])=>option(key,this.t(title),mode)).join('')}</select></label>
+   `;
+  const source=`
+   <label class="field">${t('Audiobron')}<select name="source">${[['verse','Koranvers'],['tone','Wekgeluiden'],['url','Audio-URL'],['own','Eigen wekgeluid']].map(([key,title])=>option(key,p.menus.t(title),mode)).join('')}</select></label>
    <div data-wake-mode="tone"><label class="field">${t('Wekgeluid')}<select name="tone">${sounds.map(x=>option('alarm:'+x.number,x.title,sound)).join('')}</select></label></div>
    <div data-wake-mode="url"><label class="field">${t('Eigen audio-URL')}<input type="url" name="audioUrl" maxlength="2048" placeholder="https://…/audio.mp3" value="${mode==='url'?this.esc(sound):''}"></label></div>
    <div data-wake-mode="own"><noorhub-suhoor-voice data-kind="${kind}"></noorhub-suhoor-voice><small>${t('Sla de opname op en kies daarna Opslaan voor de wekker.')}</small></div>
@@ -1076,17 +1089,27 @@ export class ProfileUI {
     ${special?'':'<div class="verse-range">'}<label class="field">${t(special?'Vers':'Eerste vers')}<input name="verse" type="number" required min="1" max="${d.verse_counts[chapter-1]}" value="${verse}"></label>
     ${special?'':`<span>${t('t/m')}</span><label class="field">${t('Laatste vers')}<input name="endVerse" type="number" min="${verse}" max="${d.verse_counts[chapter-1]}" required value="${last}"></label></div>`}</div>
    <label data-wake-mode="verse" class="field">${t('Reciteur')}<select name="reciter">${Object.entries(d.verse_reciters).map(([id,name])=>option(id,name,row.reciter)).join('')}</select></label>
-   <div class="grid">${number('seconds','Speelduur (seconden)',5,3600)}${number('volume','Beginvolume (%)',1,100)}</div>
+
    <div data-preview-controls>
     ${this.panel.audioPlayer.strip('<button type="button" data-wake-listen data-transport="play"></button>',
       `<progress value="0" max="1" aria-label="${t('Wekgeluid')}"></progress>`)}
     <span role="status" data-demo-alarm-status></span>
    </div>
-   <small data-wake-mode="verse">${t(special?'Het vers wordt herhaald tot de speelduur voorbij is.':'Het versbereik wordt op volgorde herhaald tot de speelduur voorbij is.')}</small>
+   <small data-wake-mode="verse">${t(special?'Het vers wordt herhaald tot de speelduur voorbij is.':'Het versbereik wordt op volgorde herhaald tot de speelduur voorbij is.')}</small>`;
+  const volume=`   <div class="grid">${number('seconds','Speelduur (seconden)',5,3600)}${number('volume','Beginvolume (%)',1,100)}</div>
    <label><input type="checkbox" name="rise" ${row.rise?'checked':''}> ${t('Volume geleidelijk verhogen')}</label>
    <div class="grid" data-rise ${row.rise?'':'hidden'}>${number('peak','Eindvolume (%)',1,100)}${number('ramp','Opbouwtijd (seconden)',1,3600)}</div>
-   </div></div>
+   `;
+  const targets=destination?'':p.speakerIds(kind).map(id=>this.speakers.find(s=>s.id===id)?.name||id).join(', ');
+  const device=destination||`<p class="note"><strong>${t('Speakers')}</strong> · ${this.esc(targets||this.t('Kies eerst speakers.'))}</p>`;
+  return `${stop}<form class="vstack" data-verse-alarm data-wake-kind="${kind}" ${nightPlan?'data-week-plan':''}>
+   ${header}${nightRange}
+   ${dates?p.menus.fold(kind+'-dates','dates',dateLabel,dates,'sun'):''}
+   ${p.menus.fold(kind+'-time',nightPlan?'Weekritme':ramadan?'suhoor':fast?'preFajr':'timeDays',schedule,timing,'moon')}
+   ${p.menus.fold(kind+'-source',special?'wake':'reading','',source,'music')}
+   ${p.menus.fold(kind+'-volume','audio','',device+volume,'sound')}
    <p role="alert"></p><button class="btn primary" type="submit">${t('Opslaan')}</button></form>`;
+
  }
  wire(){
   const p=this.panel,root=p.shadowRoot;
@@ -1134,6 +1157,8 @@ export class ProfileUI {
   const form=root.querySelector('[data-verse-alarm]');
   if(!form)return;
   const f=form.elements,kind=form.dataset.wakeKind;
+  // Date, speaker and week-plan commands are independent of saving this form.
+  for(const button of form.querySelectorAll('button[data-action]'))button.type='button';
   const relative=()=>f.timing?.value==='relative';
   const listen=form.querySelector('[data-wake-listen]'),progress=form.querySelector('progress'),status=form.querySelector('[data-demo-alarm-status]');
   const bar=listen.closest('.nh-strip');
@@ -1194,23 +1219,47 @@ export class ProfileUI {
    }catch{failed();}
   };
   showSource();
+  f.peak.disabled=f.ramp.disabled=!f.rise.checked;
+  const speaker=form.querySelector('[data-editor="'+kind+'-volume"] .note');
+  const label=speaker?.querySelector('bdi')?.textContent||speaker?.textContent.split(' · ').pop()||'';
   const preview=()=>{
    const selected=[...form.querySelectorAll('[name=day]:checked')].map(el=>el.parentElement.textContent.trim());
    form.querySelector('[data-fixed-picker]').hidden=relative();
    if(f.offset){form.querySelector('.wake-shortcuts').hidden=!relative();f.offset.disabled=!relative();form.querySelector('[data-offset-picker]').hidden=!relative();}
    f.time.disabled=relative();
-   form.querySelector('.wake-time output').textContent=f.time.value?[relative()?f.offset.value+' min':f.time.value,...selected].join(' · '):'';
+   const week=form.hasAttribute('data-week-plan');
+   const timing=relative()?f.offset.value+' min '+p.menus.t(kind==='tahajjud'?'na start laatste derde':'vóór Fajr'):f.time.value;
+   const hint=(slot,text)=>{form.querySelector('[data-editor="'+kind+'-'+slot+'"] [data-hint]').textContent=text;};
+   const days=week?p.data.settings.tahajjud_plan.days.map(i=>new Intl.DateTimeFormat(p.locale,{weekday:'short',timeZone:'UTC'}).format(Date.UTC(2024,0,1+i))):selected;
+   hint('time',[week?this.t('Weekritme'):timing,...days].join(' · '));
+   const range=f.verse.value+(f.endVerse&&f.endVerse.value!==f.verse.value?'–'+f.endVerse.value:'');
+   const title=f.source.value==='verse'?[f.chapter.selectedOptions[0]?.textContent,range,f.reciter.selectedOptions[0]?.textContent].join(' · '):
+    (f.source.value==='tone'?f.tone:f.source).selectedOptions[0]?.textContent;
+   hint('source',title||'');
+   hint('volume',(label?label+' · ':'')+f.volume.value+'%'+(f.rise.checked?' ↗ '+f.peak.value+'%':'')+' · '+f.seconds.value+' s');
+   const at=form.querySelector('[data-wake-at]');
+   if(!week&&!(kind==='fast_alarm'&&p.data.fast_wake&&relative()&&f.offset.value===f.offset.defaultValue)){
+    const window=kind==='tahajjud'&&p.data.tahajjud_window;
+    const time=window&&relative()?Date.parse(window.start)+Number(f.offset.value)*60000:NaN;
+    at.textContent=Number.isFinite(time)?p.time(new Date(time)):timing;
+   }
+   const current=form.querySelector('[data-night-window]>div:nth-child(3) dd');
+   if(current&&!week)current.textContent=at.textContent;
+   form.querySelector('[data-wake-caption]').textContent=kind==='verse_alarm'?title:'';
+   form.querySelector('.wake-time output').textContent=timing;
   };
   const adjust=minutes=>{
    if(!relative())return;
-   f.offset.value=Math.min(Number(f.offset.max),Math.max(Number(f.offset.min),Number(f.offset.value)+minutes));
+   const next=Math.max(Number(f.offset.min),Number(f.offset.value)+minutes);
+   f.offset.value=f.offset.max?Math.min(Number(f.offset.max),next):next;
    preview();
   };
   for(const button of form.querySelectorAll('[data-time-step]')){
    button.onclick=()=>adjust(Number(button.dataset.timeStep));
   }
   f.volume.oninput=()=>{if(p.demoAlarmPlayer&&listen.dataset.transport==='stop')p.demoAlarmPlayer.volume=Math.max(0,Math.min(1,Number(f.volume.value)/100));};
-  f.time.oninput=preview;if(f.offset)f.offset.oninput=preview;
+  form.addEventListener('input',preview);
+  form.addEventListener('invalid',e=>{const box=e.target.closest('details');if(box)box.open=true;},true);
   preview();
   form.onchange=e=>{
    if([f.source,f.tone,f.audioUrl,f.chapter,f.verse,f.endVerse,f.reciter].includes(e.target))showSource();
@@ -1225,6 +1274,8 @@ export class ProfileUI {
     if(Number(f.endVerse.value)<Number(f.verse.value))f.endVerse.value=f.verse.value;
    }
    form.querySelector('[data-rise]').hidden=!f.rise.checked;
+   f.peak.disabled=f.ramp.disabled=!f.rise.checked;
+   preview();
   };
   form.onsubmit=async e=>{
    e.preventDefault();if(p.busy)return;
@@ -1301,17 +1352,24 @@ export class ProfileUI {
     <h3 id="overview-current">${text('Modules')} <span data-count></span></h3>
     <p>${text('Sleep de kaarten aan de stippen of gebruik de pijlen. Automatiseringen blijven ongewijzigd.')}</p>
     <ol aria-labelledby="overview-current">${selected.map(id=>row(id,true)).join('')}</ol>
-    <h3 id="overview-other">${text('Andere modules')}</h3>
-    <ul aria-labelledby="overview-other">${Array.from(options.keys()).filter(id=>!selected.includes(id)).map(id=>row(id,false)).join('')}</ul>
+    <details data-add-cards><summary id="overview-other">${this.esc(this.panel.menus.t('add'))}</summary>
+    <input type="search" data-card-search placeholder="${this.esc(this.panel.menus.t('search'))}" aria-label="${this.esc(this.panel.menus.t('search'))}">
+    <ul aria-labelledby="overview-other">${Array.from(options.keys()).filter(id=>!selected.includes(id)).map(id=>row(id,false)).join('')}</ul><small hidden data-no-cards>${this.esc(this.panel.menus.t('empty'))}</small></details>
     <span role="status" aria-live="polite"></span>
    </div>
    <footer><button type="button" class="btn" data-cancel>${text('Annuleren')}</button><button type="button" class="btn primary" data-save>${text('Opslaan')}</button></footer>`);
   const list=dialog.querySelector('ol'),other=dialog.querySelector('ul');
   const scroll=dialog.querySelector('.overview-scroll');
+  const search=dialog.querySelector('[data-card-search]');
+  search.oninput=()=>{
+   const q=search.value.toLowerCase().trim();
+   for(const li of other.children)li.hidden=!li.textContent.toLowerCase().includes(q);
+   dialog.querySelector('[data-no-cards]').hidden=!!other.querySelector('li:not([hidden])');
+  };
   const refresh=moved=>{
    const rows=Array.from(list.children);
    dialog.querySelector('[data-count]').textContent=rows.length;
-   dialog.querySelector('#overview-other').hidden=!other.childElementCount;
+   dialog.querySelector('[data-add-cards]').hidden=!other.childElementCount;search.oninput();
    rows.forEach((item,index)=>{
     item.querySelector('[data-step="-1"]').disabled=index===0;
     item.querySelector('[data-step="1"]').disabled=index===rows.length-1;
@@ -1325,7 +1383,7 @@ export class ProfileUI {
    const input=e.target.closest('[data-overview]');
    if(!input)return;
    const item=input.closest('li');
-   if(input.checked)list.append(item);else other.prepend(item);
+   if(input.checked)list.append(item);else{other.prepend(item);search.value='';other.closest('details').open=true;}
    refresh(item);
    input.focus({preventScroll:true});
   };

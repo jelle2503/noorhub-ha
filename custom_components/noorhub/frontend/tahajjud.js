@@ -64,6 +64,7 @@ function schedule(data,plan,now,display=false){
 
 export class Tahajjud {
  static valid=valid;
+ alarmArt(){return '<div class="tj-art" aria-hidden="true">'+room(400,280,'tj'+(++serial))+'</div>';}
  schedule(data,plan,now){return schedule(data,plan,now);}
  static css=`
 .tj{--sky:var(--nh-art-bg);--gold:var(--nh-art-accent);

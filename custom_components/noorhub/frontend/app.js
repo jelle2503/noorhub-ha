@@ -6,6 +6,21 @@ const workshop=location.hash==='#werkplaats' && /^nh-[0-9a-f]{32}\.lan\.noorhubh
 if(workshop)history.replaceState(null,'',location.pathname);
 const nl=navigator.language.startsWith('nl'), t=(a,b)=>nl?a:b;
 document.documentElement.lang=nl?'nl':'en';
+// Match the actual navigation surface. Keep the last confirmed colour on this
+// device for cold launches, including when only the offline shell is available.
+const bar=document.querySelector('meta[name="theme-color"]');
+const manifest=document.querySelector('link[rel="manifest"]');
+const barKey='noorhub-app-bar';
+function appBar(color,save=false){
+  if(!/^#[a-f0-9]{6}$/i.test(color))return;
+  if(bar.content!==color)bar.content=color;
+  if(!save)return;
+  const href='./app.webmanifest?bar='+color.slice(1);
+  if(manifest.getAttribute('href')!==href)manifest.setAttribute('href',href);
+  try{if(localStorage.getItem(barKey)!==color)localStorage.setItem(barKey,color);}catch{}
+}
+appBar(matchMedia('(prefers-color-scheme: dark)').matches?'#102e2a':'#f9f4e9');
+try{appBar(localStorage.getItem(barKey),true);}catch{}
 const local=new URL('/api/noorhub/app/socket',location.href);
 local.protocol=location.protocol==='https:'?'wss:':'ws:';
 const encoder=new TextEncoder(),decoder=new TextDecoder();
@@ -15,7 +30,9 @@ function encode(bytes){
   return btoa(s);
 }
 function decode(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
-function store(data){
+// One pairing per origin. A suspended window may receive an old revocation
+// after another window paired again. Compare and write in the same transaction.
+function store(data,expectedId){
   return new Promise((ok,fail)=>{
     const req=indexedDB.open('noorhub-connect',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('device');
@@ -23,8 +40,15 @@ function store(data){
     req.onsuccess=()=>{
       const db=req.result,tx=db.transaction('device',data===undefined?'readonly':'readwrite');
       const bucket=tx.objectStore('device');
-      const op=data===undefined?bucket.get(1):data?bucket.put(data,1):bucket.delete(1);
-      tx.oncomplete=()=>{db.close();ok(op.result);};
+      const current=bucket.get(1);
+      let changed=false;
+      if(data!==undefined)current.onsuccess=()=>{
+        if(current.result?.id!==expectedId)return;
+        if(data)bucket.put(data,1);
+        else bucket.delete(1);
+        changed=true;
+      };
+      tx.oncomplete=()=>{db.close();ok(data===undefined?current.result:changed);};
       tx.onabort=()=>{db.close();fail(tx.error);};
     };
   });
@@ -37,12 +61,18 @@ async function setRelay(relay){
   if(!device||device.relay===relay)return;
   // Only accept the two deployment URLs from an authenticated LAN message.
   if(relay!==null&&!/^wss:\/\/(?:connect\.noorhubhome\.com\/v1|noorhubhome\.com\/api\/connect)\/[a-f0-9]{64}$/.test(relay))return;
-  device.relay=relay;
-  await store(device);
+  const record={...device,relay};
+  if(await store(record,record.id)&&device?.id===record.id)device=record;
 }
 const retryText=t('Opnieuw proberen','Try again');
+const reopen=()=>location.reload();
+function pairingChanged(){
+  show(t('Een ander NoorHub-venster heeft de koppeling gewijzigd.','Another NoorHub window changed the pairing.'),t('Opnieuw openen','Reopen'),reopen);
+}
 function show(text,action,handler){
   clearInterval(countdown);
+  $('activation').hidden=true;
+  $('activation-code').value='';
   $('remaining').textContent='';
   $('intro').hidden=false;
   $('status').textContent=text;
@@ -103,25 +133,63 @@ function checkHome(retried=false){
     applyUpdate();
   }).catch(()=>{}).finally(()=>{updating=null;});
 }
-function pair(factory=false){
+function enterActivation(rejected=false){
+  show(t('Welkom thuis. Vul de eenmalige code van je NoorHub-kaart in om dit apparaat als eerste beheerder te koppelen.',
+    'Welcome home. Enter the one-time code on your NoorHub card to pair this device as the first administrator.'));
+  const form=$('activation'),input=$('activation-code'),warning=form.querySelector('p');
+  form.hidden=false;
+  form.querySelector('label').textContent=t('Activatiecode','Activation code');
+  form.querySelector('button').textContent=t('Mijn NoorHub activeren','Activate my NoorHub');
+  warning.textContent=rejected?t('Controleer de kaart en de code. Wacht na vijf pogingen één minuut.','Check your card and code. Wait a minute after five attempts.'):'';
+  input.oninput=()=>{
+    warning.textContent='';
+    if(input.selectionStart===input.value.length){
+      input.value=input.value.toUpperCase().replace(/[\s-]/g,'').replace(/(.{4})(?=.)/g,'$1-');
+    }
+  };
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const value=input.value.toUpperCase().replace(/[\s-]/g,'');
+    if(!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{12}$/.test(value)){
+      warning.textContent=t('Neem de twaalf tekens van je kaart over.','Enter the twelve characters from your card.');
+      input.focus();return;
+    }
+    form.onsubmit=null;
+    pair(false,value);
+  };
+}
+function pair(factory=false,activation=''){
   factory=factory===true;
+  const claiming=!!activation;
   $('install').hidden=true;
   $('hint').textContent='';
   show(t('Verbinden met je NoorHub…','Connecting to your NoorHub…'));
   const ws=new WebSocket(local);
   let paired=false,provisional;
   const again=()=>pair(factory);
-  ws.onopen=()=>ws.send(factory?'pair_set':'pair');
+  ws.onopen=()=>{
+    ws.send(claiming?'activate_home':factory?'pair_set':'pair');
+    if(claiming){ws.send(activation);activation='';}
+  };
   ws.onmessage=async e=>{
     const result=JSON.parse(e.data);
-    if(factory){
+    if(result.activate_home&&!factory&&!claiming){
+      paired=true;enterActivation();return;
+    }
+    if(factory||claiming){
+      if(claiming&&result.rejected){
+        paired=true;
+        if(provisional)await store(null,provisional.id).catch(()=>{});
+        enterActivation(true);return;
+      }
       if(result.saved&&provisional){
         paired=true;device=provisional;
         $('hint').textContent='';
+        if(claiming){await connect();return;}
         show(t('Tablet gekoppeld · ','Tablet paired · ')+device.id.slice(-6),t('Open NoorHub','Open NoorHub'),connect);
         return;
       }
-      if(!result.workshop){ws.close();return;}
+      if(claiming?!result.activation:!result.workshop){ws.close();return;}
       if(result.code){
         show(t('Laat deze pagina open voor de Tablethulp. De code is twee minuten geldig.','Keep this page open for tablet setup. The code is valid for two minutes.'));
         $('code').style.cssText='font-size:18px;letter-spacing:0;overflow-wrap:anywhere';
@@ -141,27 +209,27 @@ function pair(factory=false){
       tick();countdown=setInterval(tick,1000);
       return;
     }
-    paired=true;
+    paired=!factory&&!claiming;
     try{
       const key=await crypto.subtle.importKey('raw',decode(result.secret),'AES-GCM',false,['encrypt','decrypt']);
       const record={id:result.device,member:result.profile,key,relay:result.relay};
-      if(factory){
-        if(result.profile!=='self'||result.relay!==null)throw Error('scope');
-        await store(record);
+      if((factory||claiming)&&(result.profile!=='self'||result.relay!==null))throw Error('scope');
+      if(!await store(record)){paired=true;pairingChanged();ws.close();return;}
+      if(factory||claiming){
         provisional=record;
         ws.send('stored');
         return;
       }
-      await store(record);
       device=record;
       $('hint').textContent='';
       show(t('Gekoppeld apparaat · ','Paired device · ')+device.id.slice(-6),t('Open NoorHub','Open NoorHub'),connect);
       $('hint').textContent=device.relay?t('Thuis en onderweg via hetzelfde icoon.','Use the same icon at home and away.'):t('Alleen thuis op je eigen wifi.','At home on your own Wi-Fi.');
-    }catch{show(t('Opslaan mislukt. Controleer privébrowsen.','Storage unavailable. Check private browsing.'),retryText,again);ws.close();}
+    }catch{paired=true;show(t('Opslaan mislukt. Controleer privébrowsen.','Storage unavailable. Check private browsing.'),retryText,again);ws.close();}
   };
   ws.onclose=()=>{
-    if(!paired&&factory){
+    if(!paired&&(factory||claiming)){
       if(provisional)show(t('Controleer de koppeling door NoorHub opnieuw te openen.','Reopen NoorHub to verify pairing.'),retryText,()=>location.reload());
+      else if(claiming)show(t('Open NoorHub opnieuw op je thuiswifi.','Open NoorHub again on home Wi-Fi.'),retryText,reopen);
       else show(t('Controleer de werkorder en de verbinding met de HP.','Check the setup order and connection to the hub.'),retryText,again);
       return;
     }
@@ -170,12 +238,16 @@ function pair(factory=false){
 async function enroll(){
   show(t('NoorHub voorbereiden…','Preparing NoorHub…'));
   const ready=await cacheHome().catch(()=>false);
-  if(!ready){show(t('Open thuis op wifi en controleer vrije opslagruimte.','Open on home Wi-Fi and check free space.'),retryText,enroll);return;}
+  if(!ready){
+    show(t('Geen koppeling gevonden in dit venster. Open het gekoppelde NoorHub-icoon of probeer het opnieuw op je thuiswifi.',
+      'No pairing found in this window. Open your paired NoorHub icon or retry on home Wi-Fi.'),retryText,workshop?enroll:reopen);
+    return;
+  }
   if(workshop){pair(true);return;}
   if(installed()){pair();return;}
   const heading=t('Zet NoorHub op je beginscherm','Add NoorHub to your home screen');
-  const how=apple?t('Tik op Deel en kies ‘Zet op beginscherm’. Open daarna het NoorHub-icoon voor je koppelcode.','Tap Share and select Add to Home Screen. Open the NoorHub icon for your pairing code.'):
-    t('Kies in het browsermenu ‘App installeren’ of ‘Toevoegen aan startscherm’. Open daarna het NoorHub-icoon voor je koppelcode.','Choose Install app or Add to Home screen from the browser menu. Open the NoorHub icon for your pairing code.');
+  const how=apple?t('Tik op Deel en kies ‘Zet op beginscherm’. Open daarna het NoorHub-icoon om verder te gaan.','Tap Share and select Add to Home Screen. Then open the NoorHub icon to continue.'):
+    t('Kies in het browsermenu ‘App installeren’ of ‘Toevoegen aan startscherm’. Open daarna het NoorHub-icoon om verder te gaan.','Choose Install app or Add to Home screen from the browser menu. Then open the NoorHub icon to continue.');
   show(heading,t('Koppel dit apparaat','Pair this device'),pair);
   $('hint').textContent=how;
   // A browser tab on iOS may have different storage from the installed web app.
@@ -223,7 +295,7 @@ function dial(remote){
         return ()=>listeners.delete(fn);
       }
     };
-    const hass={standalone:true,noorhubRemote:remote,connected:true,connection,states:{},callWS,
+    const hass={standalone:true,noorhubRemote:remote,connected:true,connection,states:{},callWS,appBar,
       language:navigator.language.split('-')[0],dockedSidebar:'always_hidden'};
     const link={ws,hass,remote};
     ws.onopen=()=>{if(!remote)ws.send('open');};
@@ -290,8 +362,17 @@ async function revoked(){
   panel?.radio?.cancel?.();
   panel?.livePlayer?.close?.(false);
   releaseMedia();$('mount').replaceChildren();hub=null;
-  $('banner').hidden=true;await store(null);device=null;
-  show(t('De koppeling is verlopen of ingetrokken.','Pairing expired or revoked.'),t('Opnieuw koppelen','Pair again'),enroll);
+  $('banner').hidden=true;
+  const previous=device;
+  device=null;
+  if(!previous)return;
+  try{
+    if(!await store(null,previous.id)){pairingChanged();return;}
+  }catch{
+    show(t('NoorHub kon de oude koppeling niet verwijderen.','NoorHub could not clear the old pairing.'),retryText,reopen);
+    return;
+  }
+  show(t('De koppeling is verlopen of ingetrokken.','Pairing expired or revoked.'),t('Opnieuw koppelen','Pair again'),reopen);
 }
 function offline(){
   const reason=device?.relay?t('NoorHub is even niet bereikbaar. Controleer of de Mini Computer thuis aan staat en internet heeft.','NoorHub is offline. Check your Mini Computer and home internet connection.'):homeOnly;
@@ -359,7 +440,12 @@ async function main(){
   const registration=worker.register('./app-worker.js',{scope:'./',updateViaCache:'none'});
   if(worker.controller)void registration.catch(()=>{});
   else await registration;
-  device=await store();
+  try{device=await store();}
+  catch{
+    show(t('NoorHub kan de opgeslagen koppeling niet lezen. Controleer of je browser gegevens mag opslaan.',
+      'NoorHub cannot read the saved pairing. Check that your browser allows site storage.'),retryText,reopen);
+    return;
+  }
   if(device)$('install').hidden=true;
   if(device&&workshop){
     show(t('Dit apparaat is al gekoppeld. Controleer het NoorHub-icoon.','This device is already paired. Check the NoorHub icon.'));

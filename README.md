@@ -28,9 +28,13 @@ Maak eerst een back-up. Open de knop hierboven, bevestig de bron en installeer N
 
 ### Web app on registered systems
 
-Use **Settings → Admin → Phones and tablets** on the prepared tablet. Scan the QR at home, add the app to the home screen and open its icon. Confirm the profile and eight digits within two minutes. Keep port 18443 local. Installing the integration alone does not register hardware or enable access from outside the home.
+At home, go to **Settings → Admin → Devices and Connect**. On existing installations, choose the local web app and enable Connect if offered. Registration places your local IP under a random name in public DNS and requires consent. Keep port 18443 local. On a prepared mini PC with your own tablet, scan the supplied QR, open the home screen icon and enter the one-time 12-character code. Choose your admin PIN. For additional devices, approve the profile and eight digits within two minutes. Access away from home is optional.
 
-Op een geregistreerd systeem open je op de voorbereide tablet **Instellingen → Beheer → Telefoons en tablets**. Scan thuis de QR-code, zet de app op je beginscherm en open het icoon. Bevestig het profiel en de acht cijfers binnen twee minuten. Houd poort 18443 lokaal. De integratie installeren registreert geen apparaat en zet toegang buitenshuis niet aan.
+For the screensaver, go to **Admin → TV and displays**. Choose Wall Display and a delay. Each profile can edit its own layout and preview individual widgets. Tap a widget to use it and reveal the close button for five seconds. The screensaver is local only.
+
+Ga thuis naar **Instellingen → Beheer → Apparaten en Connect**. Kies op een bestaande installatie de lokale webapp en activeer Connect als die optie beschikbaar is. Na toestemming komt je lokale IP-adres onder een willekeurige naam in openbare DNS. Houd poort 18443 lokaal. Heb je een voorbereide Mini Computer met je eigen tablet? Scan de meegeleverde QR-code, open het icoon en voer de eenmalige code van twaalf tekens in. Kies je beheerderspincode. Bevestig voor extra apparaten het profiel en de acht cijfers binnen twee minuten. Toegang buitenshuis is optioneel.
+
+Kies onder **Beheer → TV en schermen → Schermbeveiliging** voor Wall Display en stel de wachttijd in. Elk profiel kan een eigen indeling maken en widgets vooraf bekijken. Tik op een widget om die te bedienen. Het kruisje blijft vijf seconden zichtbaar. De schermbeveiliging werkt alleen lokaal.
 
 ## Plans and activation
 
@@ -241,7 +245,7 @@ Settings, the licence check and the bundled reading collections run in Home Assi
 | Tafsir | Expanding the commentary requests the chosen edition and verse. Source links open the corresponding provider. | `api.quran.com`, `quranenc.com`, `quran.com` |
 | NoorHub Live | Starting Makkah or Madinah Live requests the current stream address and video segments. | `aloula.faulio.com`, `live.kwikmotion.com` |
 | Dua and Adhkar audio | When you play a supported recording on this device or a selected speaker. | `audio.opendua.org` |
-| NoorHub Connect | Pair at home over trusted HTTPS. On registered systems the prepared tablet approves a profile and a temporary code. Optional access away from home uses an outgoing connection. Select Home only to keep local pairing or revoke the device entirely. Manage pre-existing external access separately. | `noorhubhome.com`, `connect.noorhubhome.com` |
+| NoorHub Connect | Pair at home over trusted HTTPS. On registered systems an administrator approves the profile and temporary code. Optional access away from home uses an outgoing connection. Select Home only to keep local pairing or revoke the device entirely. Manage pre-existing external access separately. | `provision.noorhubhome.com`, `challenges.cloudflare.com`, `noorhubhome.com`, `connect.noorhubhome.com` |
 | Local web app | On registered systems the service publishes a private IPv4 address in public DNS under a unique name. Certificate renewal is automatic. The certificate key stays on the device. Admins may pause this local service without changing Home Assistant. | `provision.noorhubhome.com`, `lan.noorhubhome.com` |
 | Mushaf | The browser requests pages, fonts, text, tajwid and selected verse audio from these providers. Page positions, stars and notes stay in the local profile. | `www.assabile.com`, `api.quranpedia.net`, `api.quran.com`, `everyayah.com` |
 | Masjid Connect | The integration checks the directory and live status. Playing a broadcast loads audio, and the visible card can request sound levels. The test mosque has a fictional programme. | `masjid.noorhubhome.com` |

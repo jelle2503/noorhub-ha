@@ -253,7 +253,10 @@ export class MasjidConnect {
    const pos=typing?focus.selectionStart:0;
    const control=focus&&el.contains(focus)&&focus.matches('.nh-strip button')?focus.dataset:null;
    const expanded=new Set([...el.querySelectorAll('details[data-mc-more][open]')].map(d=>d.dataset.mcMore));
+   const autoOpen=el.querySelector('[data-editor=masjid-auto]')?.open;
    el.innerHTML=this.content(el.dataset.mcRoot==='settings');
+   const auto=el.querySelector('[data-editor=masjid-auto]');
+   if(auto&&autoOpen)auto.open=true;
    for(const d of el.querySelectorAll('details[data-mc-more]'))d.open=expanded.has(d.dataset.mcMore);
    this.localize?.(el,p.locale);
    if(control){
@@ -316,9 +319,11 @@ export class MasjidConnect {
    const check=(k,label,disabled)=>`<label class="row"><input type="checkbox" data-mc-option="${k}" ${s[k]?'checked':''} ${disabled?'disabled':''}>${label}</label>`;
    return `<div style="display:grid;gap:14px"><strong>Mijn Moskee · ${e(h?.name||'Kies eerst een favoriet')}</strong>
     ${check('notify','Melding en live-bubbel naast de luisterprofielen',!h)}
-    <label>Speaker of groep<select style="width:100%" data-mc-option="speaker"><option value="">Kies een speaker of groep</option>${options}</select></label>
+    ${this.p.menus.fold('masjid-auto','Automatisch afspelen zodra Mijn Moskee live gaat',
+     s.auto?speakers.find(x=>x.id===s.speaker)?.name||this.p.menus.t('Aan'):this.p.menus.t('Uit'),
+     `<label>Speaker of groep<select style="width:100%" data-mc-option="speaker"><option value="">Kies een speaker of groep</option>${options}</select></label>
     ${check('auto','Automatisch afspelen zodra Mijn Moskee live gaat',!h||!speakers.some(x=>x.id===s.speaker))}
-    <small>Onderbreekt muziek op de gekozen speaker of groep, ook als NoorHub gesloten is. Het volume blijft gelijk.</small></div>`;
+    <small>Onderbreekt muziek op de gekozen speaker of groep, ook als NoorHub gesloten is. Het volume blijft gelijk.</small>`,'sound')}</div>`;
   }
   const time=new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
   const today=this.tab==='today',fav=this.tab==='favorites';

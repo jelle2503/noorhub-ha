@@ -1,41 +1,72 @@
 # NoorHub · English
 
-## New in 1.0.7
+## New in 1.0.8
 
-- **Local web app** — Registered mini PCs renew the local address and HTTPS certificate automatically. Admins can pause this without changing Home Assistant.
-- **Away access** — With Connect active, allow each device in Phones and tablets. Home first. Home only keeps pairing, revoke removes it. Admin tablet stays local.
-- **Mushaf** — All plans get 13 editions under Quran. Turn pages or jump to a surah.
-- **First start** — Connect the prepared tablet to Wi-Fi, then choose your admin PIN and profiles. Home Assistant can be set up before delivery.
-- **Mosque** — Choose your mosque with MAWAQIT inside the tablet setup.
-- **Phones and tablets** — Pair in the final step or under Settings → Admin on the prepared tablet. Family phones cannot approve devices.
-- **Phone QR** — Under Remote access, the admin can show the app QR on prepared systems. The QR alone grants no access.
-- **Home screen** — At home scan, add to Home and open the icon. Within two minutes the tablet admin confirms the profile, eight digits and admin PIN.
-- **Speakers** — See Compact Wi-Fi steps and other compatible devices in setup or Admin → Speakers.
-- **Discovery** — At home admins see unnamed speakers in one prompt. Snooze for a day or reopen under Speakers.
-- **Room names** — Test sound and name speakers for everyone. Blank keeps the original. Select hidden speakers to show them.
-- **Resume reading** — Home Assistant saves your page per edition and profile.
-- **Stars and notes** — Save books and pages, even verses in four text editions. Reopen from Favourites and notes.
-- **Mushaf style** — Plus and Family choose Illuminated or Classic via ⚙ or Appearance. Basic can preview.
-- **Illustrations** — The illuminated page and preview respect illustration colours independently of card brightness.
-- **Mushaf audio** — All plans can save a Studio verse recording per profile in Hafs Madinah or Tajwid.
-- **Follow along** — Tap a verse and press play. Highlighting follows audio to page end on this device. Seek within the verse on the wave.
-- **Journey reading** — Enable both modules. Plus and Family open the first unread verse of a session or day in Hafs Madinah or Tajwid.
-- **Planned audio** — Listen to the assigned verses in Journey. Listening alone never marks them read.
-- **Progress** — Turning pages or finishing a linked session updates your plan. Free reading stays separate.
-- **Stop early** — Select your last verse and mark read up to here. Resume at the next unread verse.
-- **Masjid Connect** — On every plan play any live mosque in Quran on this device. Speaker playback is separate.
-- **Resume live** — Pause or stop on the card or listening panel. Resume live, also automatically five minutes after adhan if still broadcasting.
-- **Listening bubbles** — See the profile and mosque for screen, speaker or group playback. Control your stream from the listening panel.
-- **Family points** — Masjid earns ¼ point per 15 min like Studio and radio. Speakers count with screens off. Pauses, mute and zero volume do not count. Overlap counts once.
-- **Prayer Journey** — The clock stays at bottom left even in preview. Sun and moon move freely on the arc.
-- **Wall Display** — One close button returns to card or preview, also on tablets without native full screen.
-- **Layout after updates** — Edit layout appears beside Full screen even with an older view loaded. Save your profile without an admin PIN.
-- **Wall away** — Paired users with away access can edit their own layout. At home the admin chooses the screensaver profile in Settings → Admin.
-- **Updated modules** — Home Assistant refreshes NoorHub in the same section when idle. Playback, editing and forms wait until done.
-- **Paired devices** — At home the web app switches from any module to a complete download and retries interrupted checks.
-- **Family trial** — Subscription shows three days and first debit for a confirmed special trial. Standard trials remain 30 days.
-- **Plans** — Basic now has 17 modules, Plus 25 and Family 29. Choose cards per profile in Settings → Modules.
-- **History** — Read the 1.0.5b1 changes in your language in Messages after updating.
+- **Wall Display** — Tap a widget. The top-right close button appears for five seconds.
+- **Live screensaver** — Start Makkah or Madinah. Live keeps playing when you leave.
+- **Gallery** — Search up to 64 widgets by topic, depending on modules and plan.
+- **Editor** — Each profile has Layout, Widgets, Theme and Privacy.
+- **Audio** — Starting Studio or radio stops Live once the new audio plays.
+- **Touch controls** — Player choices keep the display open without extending admin access.
+- **Samples** — Illustrative values are marked and never saved.
+- **On my display** — Try a widget on your own background in light or dark, silently.
+- **Orientation** — Choose portrait or landscape before applying a layout.
+- **Position** — Use the grid, precise placement and Undo.
+- **Visitor preview** — Check Privacy to see the screen without goals or reading plans.
+- **Prayer layout** — See the prayer arc, adhan and iqama together.
+- **Quran layout** — Combine the verse, reading plan and Studio.
+- **Night layout** — See the moon, Tahajjud and next prayer.
+- **Calendar layout** — Follow the month, week and year.
+- **Study layout** — Combine Allah’s names, goals, letters and dhikr.
+- **World clock layout** — See both clocks and Live channels.
+- **Day dial** — Track the day around the digital clock.
+- **Home and Makkah** — Compare both times.
+- **Moon phase** — See the illuminated part of the moon.
+- **Hijri month** — Track monthly progress.
+- **Next three prayers** — See upcoming times in one list.
+- **Adhan and iqama** — Compare both times when available.
+- **Sunset** — Count down to sunset.
+- **Maghrib to Fajr** — Follow the night’s progress.
+- **Jumu’ah** — Count down to Friday prayer.
+- **Daily name** — Read a name of Allah and its meaning.
+- **My goal** — Track progress with Plus or Family.
+- **Family challenge** — See shared progress with Family.
+- **Admin** — Settings groups controls by permission in six sections.
+- **Admin search** — Search by keyword. Back preserves results.
+- **Shortcuts** — Open profiles, updates or pairing directly.
+- **Family and access** — Manage profiles, starter codes and permissions separately.
+- **Prayer and adhan** — Select mosque, times, Friday prayer or alarm speakers.
+- **Adhan speakers** — Expand speakers, catalogue and playlists separately.
+- **Jumu’ah Experience** — See times and expand reciter or speakers.
+- **Devices and Connect** — Find devices, local web app and speakers together.
+- **TV and displays** — Manage TVs, screen time, home screen and screensaver.
+- **Family activities** — Pick alarms, challenges, Sadaqah or protected reset.
+- **System and help** — Find updates, support, setup and plans. Anyone can subscribe.
+- **Tahajjud** — Open time, sound, speaker and card style separately.
+- **Ramadan** — Separate suhoor, sound and speaker. Open My Ramadan on the card.
+- **Sunnah fasting** — See the next alarm. Edit days and sound separately.
+- **Quran alarm** — Review verses, reciter, preview and speaker volume.
+- **Overview** — Search cards via the gear without reordering them.
+- **Card previews** — Compare thumbnails and expand your choice.
+- **99 Names** — Preview five compact layouts and enlarge one.
+- **Islamic calendar** — See active reminders. Expand topics and style separately.
+- **Quran Studio** — Schedule recitation first, then time and speaker.
+- **Quran Journey** — Check progress via the gear or start a plan.
+- **Daily verse** — Choose reciter and tafsir beside data sharing details.
+- **Dhikr** — Goal and count stay visible. History collapses.
+- **Dua** — Show all or only those left to learn.
+- **Masjid Connect** — Your mosque comes first. Expand autoplay for options.
+- **Long Tahajjud delay** — Choose over 120 minutes. Alarms at or after Fajr are skipped.
+- **Bring your device** — Scan the home QR, enter 12 characters and choose an admin PIN.
+- **Extra devices** — Confirm eight digits within two minutes in Admin → Pair.
+- **Existing HA** — Enable Connect under Devices. Your local IP enters public DNS.
+- **App status bar** — Supported devices follow the theme.
+- **Navigation** — A compact mobile header keeps large touch targets.
+- **Connect** — Valid links stay until revoked. Home only is available.
+- **Lock screen** — Phones can show the logo, artwork and title.
+- **Unlocking** — Live stays open and respects manual pauses.
+- **Pairing again** — Old tabs cannot clear your new link.
+- **App icon** — Retry checks pairing in other windows.
 
 ## Installation
 
@@ -95,7 +126,7 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 - **Dua Library** — Search 245 duas, check their sources and save your favourites.
 - **Jumu'ah Experience** — Check Friday prayer times and open Al-Kahf. With Plus or Family, you can schedule automatic recitation.
 - **Zakat Center** — Check your zakat year quickly or step by step. Compare gold and silver nisab or set your own. Hide amounts. Leaving clears them.
-- **Wall Display** — Edit widgets and background on any device. The screensaver fills the screen. Audio continues.
+- **Wall Display** — Choose 11 layouts and up to 64 widgets per profile. Control Live in the screensaver. Tap to show the close button.
 - **Ayah of the Day** — Quran verse card with translation and recitation.
 - **Hadith library** — Search by topic, check the sources and save your favourites.
 - **Sadaqah** — Pick a garden deed alone or as a family. Daily flower without amount.
@@ -105,7 +136,7 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 - **Ramadan Command Center** — Suhoor and iftar overview with a configurable optional wake-up call.
 - **Quran Journey** — Create a reading plan for Ramadan or any other time of year.
 - **Sirah** — The life of the Prophet Muhammad ﷺ in 33 lessons.
-- **Tahajjud Planner** — Last third of the night, configurable offset and optional wake-up call.
+- **Tahajjud Planner** — Set an alarm in the last third of the night, even after 120 minutes. It only rings before Fajr.
 - **Hifz Academy** — Listen, recite from memory and schedule your next review.
 - **Sunnah Fasting Planner** — Plan voluntary fasting days and set a suhoor alarm.
 - **Quran alarm** — Wake up to selected verses with an optional gradual volume increase.

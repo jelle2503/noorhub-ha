@@ -114,16 +114,23 @@ def validate_night_plan(plan):
     return {**plan, "days":sorted(days)}
 
 
+def valid_tahajjud_offset(value):
+    # Non-negative whole minutes that survive a round trip through JS/JSON.
+    return type(value) is int and 0 <= value < 2**53
+
+
 def tahajjud_window(events, night, offset, program=None, zone=None, plan=None):
     """Match the official last-third event, its following Fajr and the requested alarm."""
-    if type(offset) is not int or not 0 <= offset <= 120 or night.get("name") != NIGHT:
+    if not valid_tahajjud_offset(offset) or night.get("name") != NIGHT:
         return None
     start = timestamp(night.get("start"))
     if start is None:
         return None
     fajrs = (timestamp(e["start"]) for e in events if e["name"] == "fajr")
     fajr = min((f for f in fajrs if f and 0 < (f - start).total_seconds() <= 43200), default=None)
-    if fajr and plan:
+    if fajr is None:
+        return None
+    if plan:
         # A saved plan replaces only the timing, never the sound or speaker.
         zone = zone or fajr.tzinfo
         day = fajr.astimezone(zone).weekday()
@@ -138,10 +145,15 @@ def tahajjud_window(events, night, offset, program=None, zone=None, plan=None):
         if wake.timestamp() < start.timestamp() or end.timestamp() > fajr.timestamp():
             return None
         return {"start":start, "wake":wake, "prayer":prayer, "end":end, "fajr":fajr}
-    wake = start + timedelta(minutes=offset)
-    if fajr and program:
+    wake = None
+    if not program or program["relative"]:
+        # Check this night's actual length before constructing a timedelta.
+        if offset * 60 >= (fajr - start).total_seconds():
+            return None
+        wake = start + timedelta(minutes=offset)
+    if program:
         wake = program_time(program, fajr, wake, zone or fajr.tzinfo, night=True)
-    if fajr is None or not wake or wake < start or wake >= fajr:
+    if not wake or wake < start or wake >= fajr:
         return None
     return {"start": start, "wake": wake, "fajr": fajr}
 
@@ -171,7 +183,7 @@ def migrate_device_settings(settings, stored):
     settings["tvs"]=list(dict.fromkeys(tvs))
     settings["tv"]=settings["tvs"][0] if settings["tvs"] else ""
     offset=settings.get("tahajjud_offset")
-    if type(offset) is not int or not 0<=offset<=120:
+    if not valid_tahajjud_offset(offset):
         settings["tahajjud_offset"]=0; settings["tahajjud_enabled"]=False
     for kind in ("fajr", "adhan"):
         fallback, favorites = kind + "_url", kind + "_favorites"
@@ -408,7 +420,8 @@ def validate_wall_display(value):
         return {}
     if (not isinstance(value, dict) or set(value) - {"dynamic"} != {"layout", "theme", "mode", "widgets"}
             or type(value.get("dynamic", False)) is not bool
-            or value["layout"] not in ("panorama", "focus", "listening", "family", "free")
+            or value["layout"] not in ("panorama", "focus", "listening", "family", "free",
+                                       "prayer", "quran", "night", "calendar", "learn", "world")
             or value["theme"] not in ("inherit", *PREMIUM_THEMES)
             or value["mode"] not in ("inherit", "light", "dark", "auto", "sun")):
         raise ValueError("Ongeldige weergave voor het wanddisplay")
@@ -545,8 +558,11 @@ def validate_settings(current, patch, catalog):
         elif key == "modules":
             if not isinstance(value,list) or any(type(x) is not int or x not in {m[0] for m in MODULES} for x in value): raise ValueError("Ongeldige modules")
             value = sorted(set(value))
+        elif key == "tahajjud_offset":
+            if not valid_tahajjud_offset(value):
+                raise ValueError(key)
         elif isinstance(default,int):
-            lo,hi = {"suhoor_minutes":(1,180),"fast_alarm_minutes":(1,180),"prayer_minutes":(0,30),"tahajjud_offset":(0,120)}.get(key,(0,100))
+            lo,hi = {"suhoor_minutes":(1,180),"fast_alarm_minutes":(1,180),"prayer_minutes":(0,30)}.get(key,(0,100))
             if type(value) is not int or not lo<=value<=hi: raise ValueError(key)
         elif isinstance(default,str):
             if not isinstance(value,str) or len(value)>1000: raise ValueError(key)

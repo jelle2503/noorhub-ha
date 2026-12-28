@@ -16,7 +16,9 @@ RELAY = "wss://noorhubhome.com/api/connect/"
 REGISTERED_RELAY = "wss://connect.noorhubhome.com/v1/"
 MAX_FRAME = 5 * 1024 * 1024
 TTL = 120
-DEVICE_LIFETIME = 90 * 86400
+# Older integrations treat until=0 as expired on downgrade. Never interpret a
+# missing or expired timestamp as a grant without the explicit new flag.
+PERSISTENT = {"persistent": True, "until": 0}
 HEX = re.compile("[0-9a-f]{32}")
 
 
@@ -41,22 +43,32 @@ class Connect:
         self.online = False
         self.closed = False
         self.failures = []
-        self.expiry = self.unlisten = None
+        self.activation_failures = []
+        self.unlisten = None
 
     async def start(self):
         data = await self.store.async_load() or {}
         self.devices = data.get("devices", {})
         self.token = data.get("route") or secrets.token_hex(32)
-        # Keep any existing pilot connection intact. A registered home can use
-        # Connect without giving the relay its DNS/certificate credential.
-        ticket = getattr(getattr(self.rt, "home_app", None), "ticket", None)
-        if ticket and re.fullmatch(r"[a-f0-9]{32}\.[a-f0-9]{64}", ticket):
-            uid, proof = ticket.split(".")
-            if data.get("installation") == uid or (not data.get("installation") and not any(d.get("away") for d in self.devices.values())):
-                self.installation = uid
-                self.token = hmac.new(bytes.fromhex(proof), b"noorhub-connect-v1", hashlib.sha256).hexdigest()
-        self.registration_lost = data.get("installation") if not self.installation else None
         self.factory_used = data.get("factory_used",False) is True
+        # Preserve the pairing identity and its existing local/away permissions.
+        # A previously expired or invalid pairing must not come back on upgrade.
+        if any("persistent" not in d for d in self.devices.values()):
+            now = time.time()
+            updated = self.devices.copy()
+            for key, d in self.devices.items():
+                if "persistent" in d:
+                    continue
+                until = d.get("until")
+                if type(until) in (int, float) and until > now and self._profile_active(d):
+                    updated[key] = {**d, **PERSISTENT}
+                else:
+                    updated[key] = {**d, "persistent": False, "until": 0}
+            await self.store.async_save({**data, "devices": updated})
+            self.devices = updated
+        # Check pilot access after migration so expired pairings never block registration.
+        self.use_registration(data.get("installation"))
+        self.registration_lost = data.get("installation") if not self.installation else None
         from homeassistant.core import callback
 
         @callback
@@ -64,6 +76,14 @@ class Connect:
             self.refresh()
         self.unlisten = self.rt.hass.bus.async_listen("noorhub_family_changed", changed)
         self.refresh()
+
+    def use_registration(self,previous):
+        ticket=getattr(getattr(self.rt,"home_app",None),"ticket",None)
+        if ticket and re.fullmatch(r"[a-f0-9]{32}\.[a-f0-9]{64}",ticket):
+            uid,proof=ticket.split(".")
+            if previous==uid or (not previous and not any(d.get("away") and self.valid(k) for k,d in self.devices.items())):
+                self.installation=uid
+                self.token=hmac.new(bytes.fromhex(proof),b"noorhub-connect-v1",hashlib.sha256).hexdigest()
 
     @property
     def room(self):
@@ -78,10 +98,15 @@ class Connect:
 
     def valid(self, key, remote=False):
         d = self.devices.get(key)
-        if self.closed or not d or remote and (not d["away"] or d.get("factory") or self.registration_lost) or d["until"] <= time.time():
+        if self.closed or not d or d.get("persistent") is not True:
             return False
+        if remote and (not d["away"] or (d.get("factory") and not d.get("byod")) or self.registration_lost):
+            return False
+        return self._profile_active(d)
+
+    def _profile_active(self, d):
         family = self.rt.families.get(d["account"], {})
-        if (d.get("factory") is True and not remote and not d["away"] and d["profile"]=="self"
+        if (d.get("factory") is True and not d["away"] and d["profile"]=="self"
                 and not family.get("pin") and self.factory_used):
             return self._fresh(d["account"])
         return bool(family.get("pin") and (d["profile"] == "self" or d["profile"] in family.get("members", {})))
@@ -92,15 +117,55 @@ class Connect:
                 and not self.rt.settings.get("wizard_done",False)
                 and not any(f.get("pin") or f.get("members") for f in self.rt.families.values()))
 
-    def _factory_order(self):
+    def _factory_order(self, *, byod=False):
         order = self.rt.hass.data.get("noorhub_factory",{}).get("workshop_order") or {}
         home = getattr(self.rt,"home_app",None)
-        if (self.closed or self.factory_used or self.devices or not order.get("proof")
-                or order.get("phase")!="prepared" or order["expires"]<=time.time()
+        if (self.closed or self.factory_used or self.devices or order.get("phase")!="prepared"
+                or (byod and (not order.get("activation") or order.get("proof")))
+                or (not byod and (not order.get("proof") or order.get("activation") or order["expires"]<=time.time()))
                 or not self._fresh(order["owner"]) or not home or not home.ticket
                 or order["id"]!=home.ticket[:32]):
             raise PermissionError
         return order
+
+    def awaiting_activation(self):
+        try:
+            self._factory_order(byod=True)
+            return True
+        except PermissionError:
+            return False
+
+    async def activate_home(self, value, confirm):
+        """Claim a new PC locally. No workshop timer on a card that ships by post."""
+        async with self.lock:
+            order=self._factory_order(byod=True)
+            now=time.monotonic()
+            self.activation_failures=[t for t in self.activation_failures if now-t<60]
+            if len(self.activation_failures)>=5:
+                raise PermissionError
+            if (not isinstance(value,str) or not re.fullmatch("[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{12}",value)
+                    or not hmac.compare_digest(order["activation"], hashlib.sha256(
+                        ("noorhub-byod-v1:"+order["id"]+":"+value).encode("ascii")).hexdigest())):
+                self.activation_failures.append(now)
+                raise PermissionError
+            owner=await self.rt.hass.auth.async_get_owner()
+            if (not owner or owner.id!=order["owner"] or not owner.is_owner
+                    or not owner.is_active or owner.system_generated):
+                raise PermissionError
+            key=secrets.token_hex(16)
+            device={"account":owner.id,"profile":"self","secret":encode(secrets.token_bytes(32)),
+                    "away":False,"factory":True,"byod":True,**PERSISTENT}
+            async with asyncio.timeout(12):
+                await confirm({"device":key,"secret":device["secret"],"profile":"self","relay":None,"activation":True})
+            async with self.rt.lock:
+                if (self._factory_order(byod=True) is not order or not owner.is_active or not owner.is_owner
+                        or self.rt.closed or not self.rt.running):
+                    raise PermissionError
+                devices={key:device}
+                # The device and the consumed flag are committed in the same HA store write.
+                await self.save_devices(devices,factory_used=True)
+                self.devices,self.factory_used=devices,True
+                self.refresh()
 
     def factory_request(self):
         self._factory_order()
@@ -125,7 +190,7 @@ class Connect:
                 raise PermissionError
             key = secrets.token_hex(16)
             device = {"account":owner.id,"profile":"self","secret":encode(secrets.token_bytes(32)),
-                      "away":False,"factory":True,"until":int(time.time())+DEVICE_LIFETIME}
+                      "away":False,"factory":True,**PERSISTENT}
             grant.set_result({"device":key,"secret":device["secret"],"profile":"self","relay":None,"workshop":True})
             async with asyncio.timeout(min(12,until-time.monotonic())):
                 await ack.wait()
@@ -168,7 +233,7 @@ class Connect:
         return await self._manage(msg, connection, permitted)
 
     async def household_phone(self, msg, connection):
-        """Only the local set tablet can manage a second device, with fresh approval."""
+        """Only the local first device can manage other devices, with fresh approval."""
         from . import profile_access as access
         from .connect_api import AppConnection
         if not isinstance(connection, AppConnection):
@@ -199,11 +264,14 @@ class Connect:
                     raise PermissionError
                 verified = self.rt.families[connection.account]["pin"]
                 await access.verify_pin(self.rt,verified,msg["pin"])
-                if action in ("remove","set_away") and self.devices.get(msg["device"],{}).get("factory"):
-                    raise PermissionError
+                if action in ("remove","set_away"):
+                    target=self.devices.get(msg["device"],{})
+                    if target.get("factory") and not (target.get("byod") and msg["device"]==ch.key and action=="set_away"):
+                        raise PermissionError
         result = await self._manage({k:v for k,v in msg.items() if k!="pin"},connection,permitted)
         return {"online": result["online"], "registered": bool(self.installation),
-                "devices":[d for d in result["devices"] if d["id"]!=ch.key]}
+                "devices":[{**d,"current":d["id"]==ch.key} for d in result["devices"]
+                           if d["id"]!=ch.key or self.devices.get(ch.key,{}).get("byod")]}
 
     async def _manage(self, msg, connection, permitted):
         async with self.lock:
@@ -229,7 +297,7 @@ class Connect:
                     raise PermissionError
                 key = secrets.token_hex(16)
                 device = {"account": account, "profile": profile, "secret": encode(secrets.token_bytes(32)),
-                          "away": msg.get("away") is True, "until": int(time.time()) + DEVICE_LIFETIME}
+                          "away": msg.get("away") is True, **PERSISTENT}
                 updated[key] = device
                 await self.save_devices(updated)
                 if future.done() or time.monotonic() >= until or not permitted() or self.closed:
@@ -242,7 +310,7 @@ class Connect:
             elif action == "set_away":
                 key = msg["device"]
                 item = updated.get(key, {})
-                if (item.get("account") != account or item.get("factory") or not self.valid(key)
+                if (item.get("account") != account or (item.get("factory") and not item.get("byod")) or not self.valid(key)
                         or type(msg.get("away")) is not bool or self.registration_lost):
                     raise PermissionError
                 updated[key] = {**item,"away":msg["away"]}
@@ -263,6 +331,16 @@ class Connect:
                 await self.save_devices(updated)
                 self.devices = updated
                 self.refresh()
+            elif action in ("lan_begin","lan_activate"):
+                if (isinstance(connection.user,DeviceUser) or not connection.user.is_admin
+                        or self.installation or self.registration_lost or self.closed):
+                    raise PermissionError
+                home=self.rt.home_app
+                if action=="lan_begin":
+                    return {"challenge":home.begin_registration(connection)}
+                if not await home.register(connection,msg.get("verification"),lambda:not self.closed and permitted()):
+                    return {"limited":True}
+                self.use_registration(None)
             elif action in ("lan_check", "lan_pause", "lan_resume"):
                 await self.rt.home_app.control(action)
             elif action != "status":
@@ -272,17 +350,10 @@ class Connect:
             home = getattr(self.rt, "home_app", None)
             return {"lan":home.status() if home else {"state":"off"},
                     "online": self.online, "room": self.room, "registered":bool(self.installation), "devices": [
-                {"id":k,"profile":v["profile"],"away":v["away"],"until":v["until"],"valid":self.valid(k),**({"factory":True} if v.get("factory") else {})}
+                {"id":k,"profile":v["profile"],"away":v["away"],"until":None,"valid":self.valid(k),**({"factory":True} if v.get("factory") and not v.get("byod") else {})}
                 for k,v in self.devices.items() if v["account"]==account]}
 
     def refresh(self):
-        if self.expiry:
-            self.expiry.cancel()
-            self.expiry = None
-        now = time.time()
-        expiry = min((value["until"] for value in self.devices.values() if value["until"]>now), default=None)
-        if expiry and not self.closed:
-            self.expiry = asyncio.get_running_loop().call_later(expiry-now, self.refresh)
         for sid, client in list(self.sessions.items()):
             if not self.valid(client.key, client.remote):
                 client.close()
@@ -432,8 +503,6 @@ class Channel:
                     self.api = AppConnection(self,device)
                     self.manager.sessions[id(self)] = self
                     self.timeout.cancel()
-                    self.timeout = asyncio.get_running_loop().call_later(
-                        max(0,device["until"]-time.time()),self.close)
                     await self.api.open()
                 else:
                     await self.api.handle(message)

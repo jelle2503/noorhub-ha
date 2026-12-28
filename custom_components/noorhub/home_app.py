@@ -1,9 +1,11 @@
 """Only the local NoorHub app. No HA login, generic proxy or external relay on this port."""
 import asyncio
 import base64
+import hashlib
 import ipaddress
 import json
 import re
+import secrets
 import socket
 import ssl
 import tempfile
@@ -17,7 +19,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from .connect_http import AppInventory, LocalApp, inventory, local, KEY_HASS
+from .connect_http import AppInventory, LocalApp, inventory, local, KEY_HASS, HOME_LISTENER
 
 PORT = 18443
 ENDPOINT = "https://provision.noorhubhome.com/v1"
@@ -108,7 +110,15 @@ def make_app(hass, authority, files):
         file = request.match_info["file"]
         if file not in files:
             raise web.HTTPNotFound
-        response = web.FileResponse(Path(__file__).parent / "frontend" / file)
+        path = Path(__file__).parent / "frontend" / file
+        # Some launchers request the manifest outside the service worker.
+        color = request.query.get("bar", "")
+        if file == "app.webmanifest" and re.fullmatch(r"[a-fA-F0-9]{6}", color):
+            manifest = json.loads(await asyncio.to_thread(path.read_text, encoding="utf-8"))
+            manifest["theme_color"] = "#" + color
+            return web.json_response(manifest, content_type="application/manifest+json",
+                                     headers={"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"})
+        response = web.FileResponse(path)
         response.headers.update({"Cache-Control": "no-cache", "Referrer-Policy": "no-referrer",
                                  "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY"})
         if file.endswith((".js", ".mjs")):
@@ -138,6 +148,7 @@ def make_app(hass, authority, files):
 
     app = web.Application(middlewares=[guard], client_max_size=8192)
     app[KEY_HASS] = hass
+    app[HOME_LISTENER] = True
     app.router.add_get("/noorhub-static/{file:.*}", asset)
     app.router.add_get(AppInventory.url, AppInventory().get)
     app.router.add_get(LocalApp.url, LocalApp().get)
@@ -163,6 +174,25 @@ async def exchange(hass, ticket, payload):
             return json.loads(await limited(r))
 
 
+async def enroll_installation(hass, proof, token):
+    """Only HA redeems a browser check. No HA or billing credentials leave the installation."""
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    async with asyncio.timeout(15):
+        async with async_get_clientsession(hass).post(
+            ENDPOINT+"/enroll",json={"token":token},headers={"Authorization":"Bearer "+proof},
+            allow_redirects=False
+        ) as response:
+            if response.status==429:
+                raise RegistrationLimit
+            if response.status!=200:
+                raise ValueError("unavailable")
+            return json.loads(await limited(response))["ticket"]
+
+
+class RegistrationLimit(Exception):
+    """Retry later, keeping the existing installation untouched."""
+
+
 async def limited(response):
     body = bytearray()
     async for chunk in response.content.iter_chunked(4096):
@@ -182,6 +212,44 @@ class HomeApp:
         self.end = self.renew = self.next_sync = 0
         self.state = {}
         self.wake = asyncio.Event()
+        self.pending_registration = None
+
+    def begin_registration(self,connection):
+        if self.phase!="off" or self.ticket:
+            raise PermissionError
+        proof=secrets.token_hex(32)
+        self.pending_registration=(connection,time.monotonic()+300,proof)
+        def forget():
+            if self.pending_registration and self.pending_registration[2]==proof:
+                self.pending_registration=None
+        asyncio.get_running_loop().call_later(300,forget)
+        return base64.urlsafe_b64encode(hashlib.sha256(proof.encode("ascii")).digest()).decode("ascii").rstrip("=")
+
+    async def register(self,connection,token,permitted):
+        request=self.pending_registration
+        if (self.ticket or self.phase!="off" or not request or request[0] is not connection
+                or request[1]<=time.monotonic() or not isinstance(token,str) or not 1<=len(token)<=2048
+                or not permitted()):
+            raise PermissionError
+        self.pending_registration=None
+        try:
+            ticket=await enroll_installation(self.hass,request[2],token)
+        except RegistrationLimit:
+            return False
+        if (not isinstance(ticket,str) or not TICKET.fullmatch(ticket) or self.ticket or self.phase!="off"
+                or await self.hass.async_add_executor_job(read_ticket,self.hass.config.config_dir)
+                or not permitted()):
+            raise PermissionError
+        host="nh-"+ticket[:32]+".lan.noorhubhome.com"
+        # A private HA Store, never a public static file or browser setting.
+        state={"host":host,"registration":ticket}
+        await self.store.async_save(state)
+        if not permitted():
+            await self.store.async_save(self.state)
+            raise PermissionError
+        self.state,self.ticket,self.host=state,ticket,host
+        self.launch()
+        return True
 
     def status(self):
         view = {"state": self.phase}
@@ -192,10 +260,18 @@ class HomeApp:
     async def start(self):
         try:
             self.ticket = await self.hass.async_add_executor_job(read_ticket, self.hass.config.config_dir)
+            data = await self.store.async_load() or {}
+            if "registration" in data:
+                stored=data["registration"]
+                if (not TICKET.fullmatch(stored) or self.ticket and self.ticket!=stored
+                        or data.get("host")!="nh-"+stored[:32]+".lan.noorhubhome.com"):
+                    raise ValueError("registration")
+                self.ticket=stored
             if not self.ticket:
+                if data:
+                    self.phase="configuration"
                 return
             self.host = "nh-" + self.ticket[:32] + ".lan.noorhubhome.com"
-            data = await self.store.async_load() or {}
             self.state = data if data.get("host") == self.host else {"host": self.host}
             self.next_sync = min(float(self.state.get("synced", 0)), time.time()) + 7 * DAY
             if self.state.get("paused") and not self.state.get("release"):
@@ -221,6 +297,7 @@ class HomeApp:
         self.bound = None
 
     async def close(self):
+        self.pending_registration=None
         if self.task:
             self.task.cancel()
             with suppress(asyncio.CancelledError):
@@ -234,18 +311,21 @@ class HomeApp:
         if action == "lan_pause":
             await self.close()
             self.active = None
-            self.state = {"paused": True, "release": True, "host": self.host}
+            self.state = {**self.registration_state(), "paused": True, "release": True}
             await self.store.async_save(self.state)
             self.launch()
         elif action == "lan_resume" and self.state.get("paused"):
             await self.close()
-            self.state = {"host": self.host}
+            self.state = self.registration_state()
             await self.store.async_save(self.state)
             self.active = None
             self.next_sync = 0
             self.launch()
         elif action == "lan_check":
             self.wake.set()
+
+    def registration_state(self):
+        return {k:self.state[k] for k in ("registration","host") if k in self.state} | {"host":self.host}
 
     async def run(self):
         failures = 0
@@ -255,7 +335,7 @@ class HomeApp:
                     result = await exchange(self.hass, self.ticket, {"action": "release"})
                     if result.get("released") is not True:
                         raise ValueError("release")
-                    paused = {"host": self.host, "paused": True}
+                    paused = {**self.registration_state(), "paused": True}
                     await self.store.async_save(paused)
                     self.state = paused
                     self.phase = "paused"

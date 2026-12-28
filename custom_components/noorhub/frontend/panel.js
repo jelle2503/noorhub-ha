@@ -25,6 +25,7 @@ import {SpeakerSetup} from './speaker-setup.js';
 import {PrayerClock} from './prayer-clock.js';
 import {PrayerSky} from './prayer-sky.js';
 import {ModuleBanners} from './module-banners.js';
+import {SettingsMenu} from './settings-menu.js';
 import {Tahajjud} from './tahajjud.js';
 import {FastingPlanner} from './fasting.js';
 import {LearningGoals} from './goals.js';
@@ -147,7 +148,7 @@ const MODULE_CATEGORIES=['Gebed','Koran','Kennis','Huis & gezin'];
 // Each plate is drawn edge to edge in a 360 × 88 banner. The active theme
 // supplies the ink, the ground and (for Signature) the architectural backdrop.
 const MODULE_BANNERS={
- 34: {wash:'M189 88V57H214Q201 38 246 16Q291 38 278 57H303V88Z',lines:'M174 87H318M187 85V30L192 17L197 30V85M295 85V30L300 17L305 30V85M198 58H294M214 58Q201 38 246 16Q291 38 278 58M246 16V9M236 86V72Q246 58 256 72V86M320 35Q333 45 320 55M328 28Q349 45 328 62M336 21Q365 45 336 69',frame:[30,20,139]},
+ 34: {wash:'M189 88V57H214Q201 38 246 16Q291 38 278 57H303V88Z',lines:'M174 87H318M187 85V30L192 17L197 30V85M295 85V30L300 17L305 30V85M198 58H294M214 58Q201 38 246 16Q291 38 278 58M246 16V9M236 86V72Q246 58 256 72V86M320 35Q333 45 320 55M328 28Q349 45 328 62M336 21Q365 45 336 69',frame:[18,18,136]},
  35:{wash:'M168 24Q212 15 246 39Q278 15 324 24L315 67Q279 58 246 82Q210 58 176 67Z',lines:'M168 24Q212 15 246 39Q278 15 324 24L315 67Q279 58 246 82Q210 58 176 67ZM246 39V82M181 34Q215 31 237 45M181 43Q215 40 237 55M183 52Q215 50 237 65M310 34Q278 31 255 45M309 43Q278 40 255 55M308 52Q278 50 255 65M157 39L166 75Q214 66 246 87Q279 66 324 75L336 39M246 2L253 14L246 26L239 14Z',frame:[51,31,113]},
  29:{wash:'M96 94Q205 46 267 78Q314 61 372 38V94Z',lines:'M82 89Q184 57 267 77Q324 52 364 57M183 21Q235 20 267 48Q312 21 351 22L344 57Q312 59 267 77Q220 56 190 58ZM267 48V77M188 29Q238 35 260 51M345 30Q311 32 275 51M207 80L328 60',frame:[58,44,106]},
  // The final three values frame the theme artwork (horizontal %, vertical %, height %).
@@ -894,6 +895,9 @@ dialog.nh-billing{width:min(420px,calc(100vw - 28px));max-width:none;max-height:
 .pagefoot .info span+span::before{content:'·';margin-inline-end:9px}
 @media(max-width:640px){.pagefoot .info{flex-direction:column}.pagefoot .info span+span::before{content:none}}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:850px){.shell{grid-template-columns:minmax(0,1fr)}.sidebar{min-width:0;position:relative;min-height:auto;padding:13px 15px;gap:12px}
+ :host([data-nh-app]) .shell:not(.menu-compact) .sidebar{padding-block:max(5px,env(safe-area-inset-top,0px)) 7px;gap:6px}
+ :host([data-nh-app]) .shell:not(.menu-compact) .brand{min-height:44px;padding-block:0}
+ :host([data-nh-app]) .menu-compact .sidebar{padding-top:max(4px,env(safe-area-inset-top,0px))}
  .brand{align-self:flex-start;gap:10px;padding:4px}
  .brand .mark{width:36px;height:36px}
  .wordmark{font-size:20px}
@@ -1040,7 +1044,9 @@ ${moduleBannerRules()}
  .header-modes .btn:first-child{grid-column:1/-1}
 }
 dialog.wall-saver{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;border-radius:0;overflow:hidden;background:var(--nh-scene-bg,#102a24);cursor:pointer;touch-action:manipulation}
-dialog.wall-saver::backdrop{background:#000}dialog.wall-saver>[data-saver]{position:absolute;inset:0;margin:0;padding:0;border:0;pointer-events:none}
+dialog.wall-saver::backdrop{background:#000}dialog.wall-saver>[data-saver]{position:absolute;inset:0;margin:0;padding:0;border:0}
+dialog.wall-saver .saver-exit{display:grid;place-items:center;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:50px;height:50px;min-height:50px;z-index:10;padding:0;border-radius:50%;border:1px solid #fff9;box-shadow:0 3px 14px #0003;background:#181712bf;backdrop-filter:blur(10px);color:white;font:400 32px/1 system-ui}
+dialog.wall-saver .saver-exit[hidden]{display:none}
 .display-choices{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .display-choices .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:normal}
 .display-choices .btn[aria-pressed=true]{color:var(--nh-on-action);background:var(--nh-action)}
@@ -1315,6 +1321,10 @@ ${QuranJourney.css}
 ${searchStyle}
 ${PrayerSky.css}
 ${Tahajjud.css}
+${SettingsMenu.css}
+.module-card[data-module="2"]>details{padding:0 16px 10px}
+.module-card[data-module="2"]>details>summary{padding-block:12px;min-height:44px;font-weight:600;cursor:pointer}
+.module-card.rc[data-module="2"] .jq-ramadan svg{width:100%;height:48px}
 ${FastingPlanner.css}
 ${OliveRoute.css}
 ${RamadanNight.css}
@@ -1870,7 +1880,8 @@ class NoorHubPanel extends HTMLElement {
     this.zakat.hidden=true;
     if(card)card.innerHTML=this.zakat.content();
    }
-   this.wakeWall();
+   // Native media controls and select menus can return focus without leaving the app.
+   if(!this.idleWall||document.hidden)this.wakeWall();
    if(this.page==='wizard'&&this.step===1&&!document.hidden&&this.isConnected&&!this.demo)this.refreshFamily();
   };
   window.addEventListener('focus',resume,{signal:this.activityEvents.signal});
@@ -1878,7 +1889,8 @@ class NoorHubPanel extends HTMLElement {
   let last=-Infinity;
   const touch=event=>{
    if(event.isTrusted&&!document.hidden)this.lastInput=Date.now();
-   if(!event.isTrusted||document.hidden||!this.data||this.demo||!(this.profilesUI.admin||this.data.household?.family_admin)||!this.isConnected||
+   // A visitor using a widget must not extend an unlocked management session.
+   if(this.idleWall||!event.isTrusted||document.hidden||!this.data||this.demo||!(this.profilesUI.admin||this.data.household?.family_admin)||!this.isConnected||
       this._hass?.connected===false||performance.now()-last<10000)return;
    last=performance.now();
    this.request('admin_activity',null).catch(()=>this.refreshFamily());
@@ -2061,6 +2073,7 @@ class NoorHubPanel extends HTMLElement {
   return this.entitled(id)&&this.data.settings.modules.includes(id);}
  goals=new LearningGoals(this,tr);
  banners=new ModuleBanners();
+ menus=new SettingsMenu(this,tr,esc);
  nightPlanner=new Tahajjud(this,tr,esc);
  fastingPlanner=new FastingPlanner(this,tr,esc);
  oliveRoute=new OliveRoute(this,tr,esc);
@@ -2113,9 +2126,9 @@ class NoorHubPanel extends HTMLElement {
    if(samples&&locked)return `<button type="button" class="btn" data-action="visual_preview" data-display="${key}" data-value="${value}"
      aria-expanded="false" aria-controls="${previewId}" aria-label="${esc(tr('Voorbeeld',this.locale))} · ${esc(tr(label,this.locale))} · Plus">
      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>
-     <span>${esc(tr(label,this.locale))}</span>${moduleTitle?'':'<small>Plus</small>'}</button>`;
+     ${moduleTitle?'':this.menus.miniature(key,value)}<span>${esc(tr(label,this.locale))}</span>${moduleTitle?'':'<small>Plus</small>'}</button>`;
    return `<button type="button" class="btn" data-action="visual_choice" data-display="${key}" data-value="${value}" aria-pressed="${current===value}">
-    <span>${esc(tr(label,this.locale))}</span>${locked?'<small>Plus</small>':''}</button>`;
+    ${moduleTitle?'':this.menus.miniature(key,value)}<span>${esc(tr(label,this.locale))}</span>${locked?'<small>Plus</small>':''}</button>`;
   }).join('');
   return `<section class="display-options" data-i18n-skip>
    ${header?this.headerChoices():''}
@@ -2740,6 +2753,8 @@ class NoorHubPanel extends HTMLElement {
   const d=this.data,s=d.settings;this.stopAdhan();this.clearCards();this.syncLocale();let page=this.page;
   if(this.managementOpen&&!this.managementAllowed)this.profilesUI.close();
   if(page!=='settings'||!this.managementAllowed)this.managementOpen=false;
+  if(!this.managementOpen||!this.profilesUI.admin||this.menus.owner&&this.menus.owner!==d.household?.active)this.menus.reset();
+  this.menus.owner=d.household?.active;
   if(!this.canManageModule(this.managedModule))this.managedModule=null;
   if(page==='competition'&&(!this.enabled(25)||!d.household?.competition))page=this.page='home';if(page==='wizard'&&!this.profilesUI.admin)page=this.page='settings';if(page==='appearance'){if(!this.themeDraft){this.modeHint=this.headerHint=this.colorHint=null;this.headerDraft=s.header_mode||'inherit';this.colorDraft=ART_MODES.includes(s.card_colors)?s.card_colors:'theme';this.themeDraft=cleanTheme(s.theme);this.bannerDraft=this.visual('module_banner');}}else this.themeDraft=null;this.applyTheme();if(page==='module_settings'&&(!SETTINGS_MODULES.has(this.settingsModule)||!this.enabled(this.settingsModule)||!this.profilesUI.canEdit(this.settingsModule)))page=this.page='modules';if(page==='wall'&&!this.enabled(17)){page=this.page='home';}let title={competition:'Gezinscompetitie',home:'Overzicht',prayer:'Aanbidding',calendar:'Islamitische kalender',quran:'Koran',knowledge:'Kennis',family:'Huis & gezin',modules:'Modules',subscription:'Abonnement',appearance:'Uiterlijk',settings:'Instellingen',module_settings:'Module-instellingen',wall:'Wall Display',wizard:'Welkom bij NoorHub'}[page]||'Overzicht';let body=page==='competition'?this.competitionPage():page==='wizard'?this.wizard():page==='modules'?this.modules():page==='subscription'?this.subscription():page==='appearance'?this.appearance():page==='calendar'?(this.enabled(6)?this.moduleCard(6):this.button('Modules','page','modules')):page==='module_settings'?this.moduleSettingsPage():page==='settings'?this.settings():page==='wall'?this.wall():this.dashboard(page);
   const screen=this.shadowRoot.getElementById('screen');
@@ -2784,6 +2799,7 @@ class NoorHubPanel extends HTMLElement {
     }
    }
    localizeTree(screen,this.locale);
+   this.menus.bind(screen);
    const animatedCards=screen.querySelectorAll('.module-card,.competition .podium');
    if(animatedCards.length){
     const viewport=new IntersectionObserver(entries=>{
@@ -2817,6 +2833,14 @@ class NoorHubPanel extends HTMLElement {
   if(sky)this.prayerSky=new PrayerSky(sky,this,tr,LABEL,PRAYERS);
   for(const preview of screen.querySelectorAll('details[data-selected-layout]')){
    const value=preview.dataset.selectedLayout;
+   if(preview.closest('[data-settings-module]')&&[4,24,26,10,2,15,3,6,19,29].includes(this.settingsModule)){
+    preview.open=false;
+    preview.ontoggle=()=>{
+     const sample=preview.querySelector('.layout-sample');
+     if(preview.open&&!sample.hasChildNodes())this.renderLayoutSample(sample,value);
+    };
+    continue;
+   }
    preview.open=foldedLayouts.get(preview.id)!==value;
    this.renderLayoutSample(preview.querySelector('.layout-sample'),value);
   }
@@ -2856,9 +2880,8 @@ class NoorHubPanel extends HTMLElement {
      }).join('')}</div></div>`;
    }).join('')}</div>
    <p data-adhan-empty ${rows.length?'hidden':''} class="muted">Geen passende adhan gevonden.</p>
-   ${this.adhanPlayer()}
    <div class="row"><a href="https://www.assabile.com/adhan-call-prayer" target="_blank" rel="noopener noreferrer">Bron en opnamen</a>
-   ${!this.demo?this.button('Stop speakers','run','adhan_stop','small'):''}</div></section>`;
+   </div></section>`;
  }
  adhanPlayer(){return `<div class="row adhan-player" hidden><span data-adhan-playing aria-live="polite" data-i18n-skip></span>
     <audio data-adhan-audio controls preload="none"></audio>${this.button('Stop','adhan_stop','','small')}
@@ -2911,6 +2934,8 @@ class NoorHubPanel extends HTMLElement {
   }
   for(const list of this.shadowRoot.querySelectorAll('[data-adhan-favorites]')){
    list.innerHTML=this.adhanFavoriteRows(list.dataset.adhanFavorites);
+   const count=list.closest('.nh-fold')?.querySelector('[data-hint]');
+   if(count)count.textContent=String(this.data.settings[list.dataset.adhanFavorites+'_favorites']?.length||0);
    localizeTree(list,this.locale);
   }
  }
@@ -4274,10 +4299,10 @@ class NoorHubPanel extends HTMLElement {
     <label ${mode==='chapter'?'hidden':''}>Eerste vers<input name="verse" type="number" step="1" min="1" max="${max}" required value="${verse}" ${mode==='chapter'?'disabled':''}></label>
     <label ${mode==='range'?'':'hidden'}>Laatste vers<input name="endVerse" type="number" step="1" min="${verse}" max="${max}" required value="${row.end_verse||max}" ${mode==='range'?'':'disabled'}></label>
     <label>Reciteur<select name="reciter" data-kind="${mode==='chapter'?'chapter':'verse'}" required>${this.scheduleVoices(mode,chapter).map(([id,name])=>option(id,name,row.reciter)).join('')}</select></label>
-    <label>Afspelen op<select name="speaker" required>${option('','Kies een speaker of groep',row.speaker)}${speakers.map(s=>option(s.id,s.name,row.speaker)).join('')}</select></label>
    </div>
    <div class="field">Tijdstip<noorhub-time><input type="time" required name="time" value="${attr(row.time)}"></noorhub-time></div></div>
    <fieldset><legend>Weekdagen</legend><div class="row">${weekdays.map((day,i)=>`<label class="day-tag"><input type="checkbox" name="weekday" value="${i}" ${row.days.includes(i)?'checked':''}> ${esc(day)}</label>`).join('')}</div></fieldset>
+    <label>Afspelen op<select name="speaker" required>${option('','Kies een speaker of groep',row.speaker)}${speakers.map(s=>option(s.id,s.name,row.speaker)).join('')}</select></label>
    <label><input type="checkbox" name="enabled" ${row.enabled?'checked':''}> Ingeschakeld</label>
    <div class="row"><button class="btn primary" type="submit">Opslaan</button>${this.button('Annuleren','verse_cancel')}</div></form>`;
  }
@@ -4400,6 +4425,7 @@ class NoorHubPanel extends HTMLElement {
    if(hasSpeaker!==!!alarmAction.querySelector('button')||!alarmAction.firstChild){
     alarmAction.innerHTML=hasSpeaker?this.button('Wekdatum toevoegen','profile_date','add'):
      '<p class="muted">Kies eerst een speaker of speakergroep voor deze wekker</p>';
+    const add=alarmAction.querySelector('button');if(add)add.type='button';
     localizeTree(alarmAction,this.locale);
    }
   }
@@ -4484,7 +4510,8 @@ class NoorHubPanel extends HTMLElement {
      <form data-speaker-alias="${attr(id)}" class="row"><span class="field" style="min-width:0">${this.locale==='nl'?'Kamernaam in NoorHub':'Room name in NoorHub'}<input aria-label="${attr((this.locale==='nl'?'Kamernaam voor ':'Room name for ')+name)}" name="name" maxlength="48" autocomplete="off" placeholder="${attr(id)}" value="${attr(s.speaker_aliases?.[id]||'')}"></span>
      <button class="btn small" type="submit">Opslaan</button></form>
      <small>${this.locale==='nl'?'Laat leeg voor de naam uit Home Assistant.':'Leave empty to use the Home Assistant name.'}</small></details>`;
-    return tv?label:`<div>${label}${rename}${visible?this.deviceVolume(id,name):''}</div>`;
+    const tools=rename+(visible?this.deviceVolume(id,name):'');
+    return tv?label:`<div>${label}${tools&&this.managementOpen?this.menus.fold('output-'+id,'audio','',tools):tools}</div>`;
    }).join('')+
    (rows.size?'':tv?'<p>Nog geen TV gekoppeld</p>':'<p>Er zijn nog geen speakers gevonden in Home Assistant.</p>')+'</div></section>';
  }
@@ -4704,6 +4731,11 @@ class NoorHubPanel extends HTMLElement {
   const headerMode=this.headerMode(),systemDark=!!this.themeMedia?.matches;
   if(preview||t.mode==='sun'||headerMode==='sun'||colors==='sun')this.lastSolar=this.solarMode();
   const v=palette(t,t.mode==='sun'?this.lastSolar:systemDark,colors!=='original');
+  this.toggleAttribute('data-nh-app',this._hass?.standalone===true);
+  if(this._hass?.standalone&&this.isConnected){
+   const saved=!preview||JSON.stringify(t)===JSON.stringify(cleanTheme(this.data.settings.theme));
+   this._hass.appBar?.(v.sidebar,saved);
+  }
   // Hijaz supplies an inline scene. Release it so other classic headers can use their own stylesheet.
   if(!Object.hasOwn(v,'ornament'))this.style.removeProperty('--nh-ornament');
   for(const [k,val] of Object.entries(v))this.style.setProperty('--nh-'+k,val);
@@ -4917,7 +4949,7 @@ class NoorHubPanel extends HTMLElement {
   return text?' · '+esc(tr(text,this.locale)):'';
  }
  tvChoices(){const d=this.data,s=d.settings,items=[...d.catalog.tvs,...s.tvs.filter(id=>!by(d,'tvs',id)).map(id=>({id,name:id,state:'unavailable'}))].filter(row=>s.tv_menu==null||s.tv_menu.includes(row.id));return `<fieldset><legend>Televisies</legend>${items.length?items.map(e=>`<label class="check"><input type="checkbox" data-tv="${attr(e.id)}" ${s.tvs.includes(e.id)?'checked':''}><span>${esc(e.name)} <small>${esc(e.state||'—')}${this.tvResult(e.id)}</small></span></label>`).join(''):'<p class="muted">Nog geen TV gekoppeld</p>'}</fieldset>`;}
- ramadanProgress(){
+ ramadanProgress(reading=''){
   const c=calendarContext(this), today=c.date(c.today);
   if(!today)return '';
   const previous=this.ramadanPrevious??(today.month>9);
@@ -4925,7 +4957,7 @@ class NoorHubPanel extends HTMLElement {
   if(!month)return '';
   const entries=this.data.personal.fasting||{}, first=shift(c.today,-365);
   const dateLabel=new Intl.DateTimeFormat(this.locale,{dateStyle:'long',timeZone:'UTC'});
-  return `<details data-editor="ramadan-progress"><summary>Mijn Ramadan</summary>
+  return `<details data-editor="ramadan-progress"><summary>Mijn Ramadan</summary>${reading}
    <h4>Ramadan ${esc(month.year)}</h4>
    ${today.month===9?'':this.button(previous?'Komende Ramadan':'Vorige Ramadan','ramadan_view',previous?'next':'previous','small')}
    <p>${esc(c.anchor?.source||c.localSource||c.method)} · <span>Controleer voorlopige datums bij je moskee.</span></p>
@@ -4972,14 +5004,15 @@ class NoorHubPanel extends HTMLElement {
   return `<span class="muted">Volgende Jumu’ah</span><div class="big" data-live="jumua">${esc(s.jumua_time||this.time(service?.start))}</div>
    <p>${service?esc(this.date(new Date(service.start))):(s.calendar?.startsWith('ipt:')?'Vul de eigen Jumu’ah-tijd in.':'Moskee publiceert geen komende tijd')}</p><h4>Soera Al-Kahf</h4>
    ${this.field('kahf_time','Tijd op vrijdag',s.kahf_time,{type:'time'})}
-   <div class="field"><label for="kahf-search">Zoek reciteur</label>
+   ${this.menus.fold('kahf-source','Reciteur en opname',rec?.reciter||'',`<div class="field"><label for="kahf-search">Zoek reciteur</label>
     <input id="kahf-search" type="search" data-kahf-search placeholder="Naam van reciteur" autocomplete="off" aria-controls="kahf-results">
     <small role="status" data-kahf-result-count hidden></small>
     <div id="kahf-results" hidden></div></div>
    ${this.select('kahf_track','Reciteur en opname',recordings.map(r=>({id:r.id,name:this.kahfLabel(r)})),s.kahf_track,null)}
    ${rec?`<p><a href="${attr(rec.source)}" target="_blank" rel="noopener noreferrer">${esc(rec.reciter)} · ${esc(rec.style||'Al-Kahf')}</a>
     ${rec.license_url?` · <a href="${attr(rec.license_url)}" target="_blank" rel="noopener noreferrer">${esc(rec.license)}</a>`:''}</p>`:''}
-   ${this.speakerRows('kahf')}
+   `)}
+   ${this.menus.fold('kahf-out','Speakers',String(targets.length),this.speakerRows('kahf'))}
    ${this.toggle('Al-Kahf automatisch afspelen',timezone,'kahf_enabled',s.kahf_enabled,!targets.length&&!s.kahf_enabled)}
    <p data-kahf-schedule ${next?'data-kahf-next':''} aria-live="polite">${this.kahfSchedule()}</p>
    <div class="row">${this.button('Nu afspelen','run','kahf_play','primary')}${friday?.session?this.button('Stop','run','kahf_stop'):''}</div>
@@ -4997,19 +5030,23 @@ class NoorHubPanel extends HTMLElement {
     ${!wizard&&admin&&!family.women?.[id]?`<label class="profile-woman"><input type="checkbox" data-profile-mosque="${attr(id)}" ${family.mosque_profiles?.includes(id)?'checked':''}>${esc(tr('Moskeebonus voor mannen',this.locale))}</label>`:''}
     ${admin||id===family.active?`<details class="family-edit"><summary>Naam wijzigen</summary><form data-family-rename="${attr(id)}">
     <label class="field">Naam<input name="name" required maxlength="45" value="${attr(name)}"></label><button class="btn small" type="submit">Opslaan</button></form></details>`:''}${wizard?this.profilesUI.startButton(id)+this.profilesUI.accountField(id):manage?this.profilesUI.manage(id):''}</li>`).join('');
-  const hint=members.length<2?'Voeg een tweede gezinslid toe om punten bij te houden.':'Je gezin ziet het klassement en zeven dagen lang per persoon de dagscore en maximaal twee activiteiten per dag.';
   const heading=wizard
    ? `<p>${this.locale==='nl'?'Controleer eerst de gezinsleden uit Home Assistant. Maak alleen een nieuw profiel voor wie nog ontbreekt. Het hoofdprofiel gebruikt de beheercode van de eerste opstart. Geef de andere gezinsleden een eigen startcode om hun persoonlijke pincode in te stellen.':'Check the existing Home Assistant profiles first. Only add missing family members. The primary profile uses the administrator code from first setup. Give the other members a start code to set their own PIN.'}</p>`
    : '<h3>Gezinsprofielen</h3>';
   return `<section class="family-settings${wizard?'':' card'}" data-family-settings>${heading}
-   ${wizard?(family.active==='self'?this.profilesUI.tools():''):manage?this.profilesUI.managers():this.profilesUI.statusControl()}
+   ${wizard?(family.active==='self'?this.profilesUI.tools():''):manage?'':this.profilesUI.statusControl()}
    ${admin?this.profilesUI.accountNotice():''}
    ${admin&&!family.pin_set&&family.can_unlock&&!family.ha_pending?'<p class="muted">Stel eerst een beheercode in om gezinsleden toe te voegen.</p>':''}
    <fieldset><legend>Actief gezinsprofiel</legend><ul class="family-members">${rows}</ul></fieldset>
    ${admin&&family.pin_set&&members.length<16?`<div class="family-create">${this.profilesUI.newAvatar()}<form data-family-add><label class="field">Nieuw gezinslid<input name="name" data-family-name required maxlength="45" autocomplete="off"></label>
    <button class="btn" type="submit">Gezinslid toevoegen</button></form></div>`:''}
-   ${!admin||!this.entitled(25)?'':this.toggle('Registratie voor de gezinscompetitie',hint,'family_competition',family.competition,members.length<2||!this.entitled(25))}
-   ${manage?this.profilesUI.competitionResetButton():''}</section>`;
+   ${admin&&!manage?this.familyCompetition():''}</section>`;
+ }
+ familyCompetition(){
+  if(!this.profilesUI.admin||!this.entitled(25))return '';
+  const family=this.data.household,few=Object.keys(family.members).length<2;
+  const hint=few?'Voeg een tweede gezinslid toe om punten bij te houden.':'Je gezin ziet het klassement en zeven dagen lang per persoon de dagscore en maximaal twee activiteiten per dag.';
+  return this.toggle('Registratie voor de gezinscompetitie',hint,'family_competition',family.competition,few);
  }
  submitFamily=async event=>{
   const form=event.target;
@@ -5514,7 +5551,7 @@ class NoorHubPanel extends HTMLElement {
   const paused=personal?(this.data.household?.preferences?.paused_alarm_dates||[]).filter(day=>day>=this.localDay(this.now())):[];
   const pausedHint=paused.length?`<p class="note">${esc(tr('Uit',this.locale))} · ${paused.map(esc).join(', ')}</p>`:'';
   const dates=personal?pausedHint+('<label>Wekdatum<input type="date" data-personal-date min="'+this.localDay(this.now())+'"></label><div data-alarm-date-action></div>'+(config.fast_alarm_dates||[]).map(d=>'<p>'+esc(d)+' '+this.button('Wekdatum verwijderen','profile_date',d)+'</p>').join('')):'';
-  return `<div data-alarm-form="${kind}" class="alarm-layout">${dates}${this.profilesUI.verseCard(true,VERSE_CHAPTERS,alarmSounds,kind)}</div>`;
+  return `<div data-alarm-form="${kind}" class="alarm-layout">${this.profilesUI.verseCard(true,VERSE_CHAPTERS,alarmSounds,kind,dates)}</div>`;
  }
  alarmChange(kind,patch){return kind==='fast_alarm'?this.change('family_alarm',patch):this.change('configure',patch);}
  moduleOptions(id){
@@ -5524,15 +5561,14 @@ class NoorHubPanel extends HTMLElement {
   switch(id){
    case 29:return this.journey.card(true);
   case 27:return this.profilesUI.verseCard(true,VERSE_CHAPTERS,alarmSounds);
-   case 2:return this.alarmForm('suhoor')+(this.demo?'':this.button('Wekker testen','run','suhoor')+this.button('Stop','run','suhoor_stop'))
-    +(d.household?.competition?'':this.ramadanProgress())+this.journey.mini();
+   case 2:return this.alarmForm('suhoor')+(this.demo?'':this.button('Wekker testen','run','suhoor')+this.button('Stop','run','suhoor_stop'));
    case 3:return this.versePlanner();
    case 34:return this.masjid.markup(true);
    case 26:return '';
-   case 6:return '<div data-cal-root data-settings-only></div>';
-   case 7:return this.dhikrPractice()+`<div class="row"><strong class="dhikr-current">${p.dhikr} / ${p.dhikr_goal}</strong>${this.button('− 1','personal:dhikr',-1)}${this.button('Reset','personal:dhikr',0)}</div>`+this.field('dhikr_goal','Persoonlijk doel',p.dhikr_goal,{type:'number',min:1,max:1000})+'<details><summary>Lokale geschiedenis</summary>'+this.dhikrHistory()+'</details>';
-   case 9:return this.button(p.dua_daily_unlearned?'Dagselectie: nog te leren':'Dagselectie: alle dua’s','dua_daily_mode',String(!p.dua_daily_unlearned));
-   case 10:return this.nightPreview(true)+this.alarmForm('tahajjud')+(this.demo||!this.speakerIds('tahajjud').length?'':this.button('Wekker testen','run','tahajjud')+this.button('Stop','run','tahajjud_stop'));
+   case 6:return this.menus.fold('calendar-topics','reminders','','<div data-cal-root data-settings-only></div>','moon');
+   case 7:return this.dhikrPractice()+`<div class="row"><strong class="dhikr-current">${p.dhikr} / ${p.dhikr_goal}</strong>${this.button('− 1','personal:dhikr',-1)}${this.button('Reset','personal:dhikr',0,'small')}</div>`+this.field('dhikr_goal','Persoonlijk doel',p.dhikr_goal,{type:'number',min:1,max:1000})+'<details><summary>Lokale geschiedenis</summary>'+this.dhikrHistory()+'</details>';
+   case 9:return '<div class="display-choices">'+[false,true].map(value=>`<button type="button" class="btn" aria-pressed="${!!p.dua_daily_unlearned===value}" data-action="dua_daily_mode" data-value="${value}">${esc(this.menus.t(value?'learn':'all'))}</button>`).join('')+'</div>';
+   case 10:return this.alarmForm('tahajjud')+(this.demo||!this.speakerIds('tahajjud').length?'':this.button('Wekker testen','run','tahajjud')+this.button('Stop','run','tahajjud_stop'));
    case 15:return this.alarmForm('fast_alarm')+(d.fast_playing?this.button('Stop','run','fast_wake_stop'):'');
    case 33:return this.divineNames.settings();
    case 16:return this.select('currency','Valuta',CURRENCIES.map(id=>({id,name:id})),s.currency,null)+this.zakatReminder(true);
@@ -5707,20 +5743,16 @@ class NoorHubPanel extends HTMLElement {
   const s=this.data.settings;
   const iqama=s.calendar?.startsWith('ipt:')?'':this.toggle('Iqama tonen','','iqama_visible',s.iqama_visible);
   return `${this.toggle('Automatische adhan','Alleen gebruiken op één Home Assistant-installatie','adhan_enabled',s.adhan_enabled)}
-   ${iqama}${this.speakerRows('adhan')}
-   <div class="row">${this.button('Adhan testen','run','adhan','small')}${this.button('Fajr-adhan testen','run','fajr','small')}</div>
-   <h4>Adhan-afspeellijsten samenstellen</h4>
-   <p>Beluister een opname en voeg haar toe aan Fajr of aan de overige gebeden. Bij elk gebed kiest NoorHub één opname uit de bijbehorende lijst. Je kunt opnamen onderaan verwijderen.</p>
-   ${this.adhanCatalog()}${this.adhanFavorites('fajr')}${this.adhanFavorites('adhan')}`;
- }
- managementLinks(){
-  const links=MANAGED_MODULES.filter(id=>this.canManageModule(id))
-   .map(id=>this.button(this.managementTitle(id),'manage_module',id,'small'));
-  return `<section class="card management-directory"><div class="row split"><h3>Module-instellingen</h3>
-   <div class="row">${this.button('Abonnement','page','subscription','small')}</div></div>
-   <div data-management-links>${links.join('')}</div></section>`;
+   ${iqama}${this.menus.fold('adhan-speakers','Speakers',String(this.speakerIds('adhan').length),
+    this.speakerRows('adhan')+`<div class="row">${this.button('Adhan testen','run','adhan','small')}${this.button('Fajr-adhan testen','run','fajr','small')}</div>`)}
+   ${this.adhanPlayer()}${!this.demo?this.button('Stop speakers','run','adhan_stop','small'):''}
+   ${this.menus.fold('adhan-library','Adhan-afspeellijsten samenstellen','',
+    '<p>Beluister een opname en voeg haar toe aan Fajr of aan de overige gebeden. Bij elk gebed kiest NoorHub één opname uit de bijbehorende lijst. Je kunt opnamen onderaan verwijderen.</p>'+this.adhanCatalog())}
+   ${this.menus.fold('adhan-fajr','Fajr',String(s.fajr_favorites?.length||0),this.adhanFavorites('fajr'),'moon')}
+   ${this.menus.fold('adhan-other','Afspeellijst voor de overige gebeden',String(s.adhan_favorites?.length||0),this.adhanFavorites('adhan'),'sun')}`;
  }
  openFamilySettings(){
+  this.menus.reset();this.menus.item='family';
   this.page='settings';this.managedModule=null;this.managementOpen=this.managementAllowed;this.render();
   this.shadowRoot.querySelector('[data-family-settings]')?.scrollIntoView({block:'start'});
  }
@@ -5736,12 +5768,8 @@ class NoorHubPanel extends HTMLElement {
       <h3 id="management-title">${esc(this.managementTitle(id))}</h3>${this.managedOptions(id)}
      </article></div>`;
    }
-   return `${menu}<div class="grid settings-grid" data-management>
-    ${admin?`${this.controlCenter()}${this.managementLinks()}<section class="card"><h3>Algemeen</h3>${this.field('name','Naam van je NoorHub',this.data.settings.name)}${this.usageChoice()}<div data-start-screen></div>${this.saverControl()}</section>
-    ${!this.demo&&(!this._hass?.standalone||this._hass?.noorhubFactory)&&this.data.household?.active==='self'?(this._hass?.noorhubFactory?'<section class="card full" data-remote data-setup-pair data-i18n-skip></section>':'<section class="card full" data-remote data-i18n-skip></section>'):''}
-    ${this.familySettings(false,true)}${this.goals.alarmSection()}${this.deviceMenu('speakers')}${this.deviceMenu('tvs')}${this.systemCard(true)}${this.diagnosticCard()}`:
-    `<section class="card full" data-family-settings>${this.profilesUI.managers()}</section>`}
-   </div>`;
+   if(admin)return menu+this.menus.management();
+   return `${menu}<div class="grid settings-grid" data-management><section class="card full" data-family-settings>${this.profilesUI.managers()}</section></div>`;
   }
   const support=`<section class="card">
    <h3>Centraal meldpunt</h3>${this.button('Meld een bug of verbetering','feedback_open')}
@@ -5821,7 +5849,7 @@ class NoorHubPanel extends HTMLElement {
   const [title,content]=steps[this.step];
   return `<div class="wizard"><div class="steps">${steps.map((_,i)=>`<span class="${i<=this.step?'done':''}"></span>`).join('')}</div>
    <section class="card"><div class="eyebrow">STAP ${this.step+1} VAN ${steps.length}</div><h2 tabindex="-1">${title}</h2>${content()}
-    ${this.step===steps.length-1&&this._hass?.noorhubFactory&&!this._hass?.noorhubRemote&&this.profilesUI.admin&&this.data.household?.active==='self'?'<section class="card" data-remote data-setup-pair data-i18n-skip></section>':''}
+    ${this.step===steps.length-1&&!this.demo&&(!this._hass?.standalone||this._hass?.noorhubFactory)&&!this._hass?.noorhubRemote&&this.profilesUI.admin&&this.data.household?.active==='self'?'<section class="card" data-remote data-setup-pair data-i18n-skip></section>':''}
     <div class="row split" style="margin-top:20px">
      ${this.step?this.button('Vorige','step',-1):this.button('Later instellen','pause_setup','')}
      ${this.step===steps.length-1?this.button('Open NoorHub','finish','','primary'):this.button(title==='Help NoorHub verbeteren'?'Keuze opslaan en doorgaan':'Volgende','step',1,'primary')}
@@ -5925,7 +5953,7 @@ class NoorHubPanel extends HTMLElement {
      </select>
     </label>
    </div>
-   <small>${t('De laatste 60 seconden vóór elk gebed verschijnt de klok altijd. Tik om terug te gaan.')}</small>
+   <small>${mode==='wall'?esc(this.wallWord('saver_help'))+' ':''}${t('De laatste 60 seconden vóór elk gebed verschijnt de klok altijd. Tik om terug te gaan.')}</small>
   </section>`;
  }
  async saveSaver(row){
@@ -5952,6 +5980,10 @@ class NoorHubPanel extends HTMLElement {
   this.lastInput=Date.now();
   const view=this.idleWall;
   if(!view)return;
+  clearTimeout(view.hideExit);
+  if(this.livePlayer.saverBoard===view.firstElementChild){
+   this.livePlayer.saverBoard=null;this.livePlayer.restoreInline();
+  }
   this.idleWall=null;view.close();view.remove();
  }
  tickIdleWall(preview=false){
@@ -5974,12 +6006,21 @@ class NoorHubPanel extends HTMLElement {
   const layer=document.createElement('dialog'),board=document.createElement(wallBoardTag);
   layer.className='wall-saver';layer.dataset.i18nSkip='';layer.setAttribute('aria-label',this.wallWord('wake_wall'));
   layer.toggleAttribute('data-preview',preview);
-  board.inert=true;board.setAttribute('data-saver','');
-  layer.append(board);
-  layer.onclick=()=>this.wakeWall();
+  board.setAttribute('data-saver','');
+  const exit=document.createElement('button');
+  exit.type='button';exit.className='saver-exit';exit.textContent='×';exit.hidden=true;
+  exit.setAttribute('aria-label',tr('Sluiten',this.locale));
+  const reveal=()=>{
+   exit.hidden=false;clearTimeout(layer.hideExit);
+   layer.hideExit=setTimeout(()=>{if(!exit.matches(':focus-visible'))exit.hidden=true},5000);
+  };
+  layer.append(board,exit);
+  // Capture before the widget handles the gesture. Never replace the player just to reveal the exit.
+  layer.addEventListener('pointerdown',reveal,true);
+  layer.addEventListener('click',reveal,true);
+  layer.onkeydown=reveal;
+  layer.onclick=e=>{e.stopPropagation();if(e.target===exit)this.wakeWall()};
   layer.oncancel=e=>{e.preventDefault();this.wakeWall()};
-  layer.onkeydown=e=>{if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.stopPropagation();this.wakeWall()}};
-  layer.onwheel=e=>{e.preventDefault();this.wakeWall()};
   this.shadowRoot.append(layer);this.idleWall=layer;
   try{this.updateWall(board);layer.showModal()}catch(error){this.wakeWall();throw error}
  }
@@ -5993,7 +6034,9 @@ class NoorHubPanel extends HTMLElement {
   board.wallStamp=stamp;
   const openEditor=!board.source&&board.hasAttribute('data-edit-layout');board.source=d;
   const now=this.now(),day=this.localDay(now),available=Object.entries(d.wall_modules||{})
-   .filter(([kind,id])=>this.moduleAvailable(id)&&(kind!=='focus'||d.license?.plan==='family')).map(([kind])=>kind);
+   .filter(([kind,id])=>this.moduleAvailable(id)&&
+    (!['focus','family_goal'].includes(kind)||d.license?.plan==='family')&&
+    (kind!=='goal_progress'||['plus','family'].includes(d.license?.plan))).map(([kind])=>kind);
   const prayers=d.events.filter(e=>PRAYERS.includes(e.name)&&this.localDay(new Date(e.start))===day);
   const duas=d.learning?.duas||[],ordinal=Math.floor(Date.parse(day+'T00:00:00Z')/86400000)+719163;
   const c=calendarContext(this),s=d.settings,weekday=(new Date(day+'T12:00Z').getUTCDay()+6)%7;
@@ -6022,16 +6065,39 @@ class NoorHubPanel extends HTMLElement {
   });
   const mine=Object.keys(family.members||{}).indexOf(active);
   if(mine>0)people.unshift(...people.splice(mine,1));
-  Object.assign(state,{display:s.wall_display,presetName:THEME_PALETTES[theme.preset]?.name,share:s.wall_share,allowed:d.license.allowed_themes,modules:s.modules});
+  Object.assign(state,{display:s.wall_display,presetName:THEME_PALETTES[theme.preset]?.name,share:s.wall_share,allowed:d.license.allowed_themes,modules:s.modules.filter(id=>this.moduleAvailable(id))});
   if(d.fresh&&this.moduleAvailable(1)){
    const previous=d.events.filter(e=>PRAYERS.includes(e.name)&&Date.parse(e.start)<=+now).at(-1);
    state.values.previous=previous&&{name:previous.name,start:previous.start};
    state.values.next_sunrise=this.upcoming('shuruq')?.start;
+   const pending=d.events.filter(e=>PRAYERS.includes(e.name)&&Date.parse(e.start)>=+now);
+   state.values.queue=pending.slice(0,3).map(({name,start})=>({name,start,tomorrow:this.localDay(start)!==day}));
+   state.values.pair=s.iqama_visible&&pending[0]?.iqama?pending[0].iqama:null;
+   state.values.sunset_left=pending.find(e=>e.name==='maghrib')?.start;
+   const dawn=pending.find(e=>e.name==='fajr')?.start;
+   const evening=d.events.filter(e=>e.name==='maghrib'&&Date.parse(e.start)<Date.parse(dawn)).at(-1)?.start;
+   if(evening&&dawn)state.values.night_interval=[evening,dawn];
   }
   Object.assign(state.values,this.sunData(),{sky:d.wall_sky,people,adhan:s.adhan_enabled,fast_wake:d.fast_wake,
    verse_wake:alarm?.enabled?{time:alarm.time,days:alarm.days}:null});
+  if(state.values.hijri){
+   const h=state.values.hijri;
+   const last=c.date(shift(day,29-h.day)),after=c.date(shift(day,30-h.day));
+   if(last?.month===h.month&&after)state.values.hijriDays=after.month===h.month?30:29;
+  }
+  if(available.includes('name_today'))state.values.dailyName=this.divineNames.wallName(day);
+  if(!board.hasAttribute('data-saver')){
+   for(const [kind,key] of [['goal_progress','personal'],['family_goal','shared']]){
+    if(!available.includes(kind))continue;
+    const block=this.goals[key],row=block?.enabled&&block.items?.find(r=>r.active&&r.valid);
+    if(row)state.values[kind]={title:row.title||this.goals.t(row.template),total:row.total,target:row.target,
+     unit:row.unit==='custom'?row.label:this.goals.t('u_'+row.unit)};
+   }
+  }
   board.clockNow=()=>this.now();board.panel=this;board.translateWall=k=>tr(k,this.locale);
   if(board.hasAttribute('data-saver')){
+   // No personal plan, competition or learning data in the idle view.
+   state.values.journey=null;state.values.verse_plan=[];
    // Use the assigned layout without mixing in private data from the signed-in profile.
    const choice=this.saverChoice();
    if(choice?.profile&&choice.profile!==active){
@@ -6054,7 +6120,7 @@ class NoorHubPanel extends HTMLElement {
   }
   const owner=this.wallTimeoutKey();
   if(board.designOwner&&board.designOwner!==owner){
-   board.studio.stop();board.studio.draft=null;board.studio.override=null;board.last=null;
+   board.studio.stop();board.studio.editor?.reset();board.studio.draft=null;board.studio.override=null;board.last=null;
   }
   board.designOwner=owner;
   state.canShare=!this._hass?.noorhubRemote;
@@ -6311,6 +6377,10 @@ element.setConfig(id===112?{tafsir,language:this.locale,phonetic:this.data.perso
    if(calAction||calField)focus={actionName:calAction,field:calField,value:calValue??active.value};
   }
   node.innerHTML=calendarMarkup(this,c,node.hasAttribute('data-settings-only'));
+  if(node.hasAttribute('data-settings-only')){
+   const hint=node.closest('.nh-fold')?.querySelector('[data-hint]');
+   if(hint)hint.textContent=node.querySelectorAll('[data-cal-field=reminder]:checked').length+' '+tr('Aan',this.locale).toLowerCase();
+  }
   tickDates(node,this.now(),this.locale);
   node.dataset.snapshot=signature;
   if(focus){
@@ -6345,8 +6415,11 @@ element.setConfig(id===112?{tafsir,language:this.locale,phonetic:this.data.perso
   const banner=this.moduleHeader(2,true);
   const night=RamadanNight.markup({day,year,start:{key:start,label:esc(label)},active,timing,t,classic,
    canEdit:this.profilesUI.canEdit(2)});
-  if(classic)return `<article class="card module-card" data-module="2">${banner}<div class="rc rc-basic">${night}</div></article>`;
-  return `<article class="card module-card rc" data-module="2">${banner}${night}</article>`;
+  const reading=this.journey.mini();
+  const personal=this.data.household?.competition?
+   (reading?`<details data-editor="ramadan-reading"><summary>Quran Journey</summary>${reading}</details>`:''):this.ramadanProgress(reading);
+  if(classic)return `<article class="card module-card" data-module="2">${banner}<div class="rc rc-basic">${night}</div>${personal}</article>`;
+  return `<article class="card module-card rc" data-module="2">${banner}${night}${personal}</article>`;
  }
  async toggleRamadanAlarm(){
   if(this.busy||!this.enabled(2)||!this.profilesUI.canEdit(2)||!ramadanWindow(calendarContext(this)))return;
@@ -6564,7 +6637,7 @@ element.setConfig(id===112?{tafsir,language:this.locale,phonetic:this.data.perso
    const manage=el.dataset.settingsView==='management';
    if(manage&&!this.managementAllowed)return;
    this.page=el.dataset.settingsView==='modules'?'modules':'settings';
-   this.managedModule=null;this.managementOpen=manage;this.render();
+   this.managedModule=null;this.managementOpen=manage;this.menus.reset();this.render();
    this.shadowRoot.querySelector('.settings-views [aria-pressed=true]')?.focus({preventScroll:true});
    return;
   }
@@ -6851,7 +6924,10 @@ if(a==='adhan_catalog_preview'){if(this.enabled(1)){this.stopAdhan();this.change
 if(a==='adhan_add'){if(!['fajr','adhan'].includes(v))return;const name=this.shadowRoot.querySelector('#fav-name-'+v).value.trim(),url=this.shadowRoot.querySelector('#fav-url-'+v).value.trim();if(!name||!url){this.toast('Vul naam en audiobron in.',true);return;}this.change('configure',{[v+'_favorites']:[...this.data.settings[v+'_favorites'],{name,url}]});return;}if(a==='adhan_remove'||a==='adhan_preview'){const [kind,indexText]=v.split(':'),index=Number(indexText);if(!['fajr','adhan'].includes(kind)||!Number.isInteger(index))return;const list=this.data.settings[kind+'_favorites'];if(index<0||index>=list.length)return;if(a==='adhan_remove'){if(await this.change('configure',{[kind+'_favorites']:list.filter((_,i)=>i!==index)},false))this.updateAdhanLists();}else this.change('adhan_preview',{kind,index});return;}if(a==='run'){this.change(v,null);return;}if(a.startsWith('personal:')){let k=a.split(':')[1];this.change(k,['dhikr','hifz_done'].includes(k)?Number(v):v);return;}if(a==='legacy'){let node=this.shadowRoot.querySelector('[data-legacy="'+v+'"]');node.hidden=!node.hidden;if(!node.hidden&&!node.children.length)this.mountCards();return;}if(a==='fullscreen'){try{if(document.fullscreenElement)await document.exitFullscreen();else await this.requestFullscreen();}catch(e){this.toast('Volledig scherm niet beschikbaar in deze browser.',true);}return;}};
  moduleSettingsPage(){
   const id=this.settingsModule;if(!this.enabled(id)||!SETTINGS_MODULES.has(id))return this.button('Modules','page','modules');
-  return `<div class="module-options">${this.button('Terug','module_back','','small')}<article class="card module-card" tabindex="-1" data-settings-module="${id}">${this.moduleHeader(id)}${DISPLAY_MODULES[id]?this.visualOptions(DISPLAY_MODULES[id]):''}${this.moduleOptions(id)}</article></div>`;
+  const key=DISPLAY_MODULES[id],options=this.moduleOptions(id),layout=key?this.visualOptions(key):'';
+  const compact=layout&&options&&[2,3,6,10,15,19,29].includes(id);
+  const content=compact?options+this.menus.fold('layout-'+id,'cards',tr(DISPLAY_OPTIONS[key][this.visual(key)],this.locale),layout,'monitor'):layout+options;
+  return `<div class="module-options">${this.button('Terug','module_back','','small')}<article class="card module-card" tabindex="-1" data-settings-module="${id}">${this.moduleHeader(id)}${content}</article></div>`;
  }
  releaseLink(title){
   // Limit release cards to local navigation. Names from the notes never

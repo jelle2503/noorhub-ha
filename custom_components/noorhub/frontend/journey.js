@@ -523,11 +523,15 @@ export class QuranJourney{
  }
  card(settings=false){
   const s=this.state;
+  if(!s&&settings)return `<section class="jq"><div class="jq-intro">${artwork}<h3>${esc(this.fanText('Jouw leesplan'))}</h3>
+   <div class="jq-actions">${btn('new',this.fanText('Leesplan maken'),'',true)}</div></div></section>`;
   if(!s)return this.startCard(this.p.visual('journey_layout'));
   const q=s.q,day=s.index+1;
   const intro=`<div class="jq-row"><div><small>${esc(this.name)} · ${q.ramadan?'Ramadan':'Leesplan'}</small><h3>${plans[q.goal]}</h3></div><b class="jq-percent">${esc(displayPercent(s))}</b></div>${this.bar(100*s.done.size/s.total)}
    <div class="jq-row"><small>${s.done.size} van ${s.total} verzen</small><small>${refDate(q.start)} – ${refDate(s.end)}</small></div>`;
-  if(settings)return `<section class="jq">${intro}<p>${layouts[q.layout]} · ${esc(this.data.verse_reciters[q.reciter])}</p>
+  if(settings)return `<section class="jq">${intro}
+   <div class="jq-intro"><small>${s.completed?'Afgerond':(s.upcoming?'Vooruitblik · ':'')+'Dag '+day+' van '+q.days}</small>
+    <h3>${s.completed?'Doel bereikt!':esc(this.range(s,s.current))}</h3></div><p>${layouts[q.layout]} · ${esc(this.data.verse_reciters[q.reciter])}</p>
    <div class="jq-actions">${btn('edit','Plan en voorkeuren wijzigen','',true)}${btn('new','Nieuw plan')+btn('erase','Plan verwijderen')}</div>
    <small>Je voortgang is persoonlijk. Delen met het gezin en tonen op Wall Display staan afzonderlijk in je voorkeuren.</small></section>`;
   const dayDone=s.current.every(i=>s.done.has(i));

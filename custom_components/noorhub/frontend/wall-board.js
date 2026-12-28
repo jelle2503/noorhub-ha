@@ -94,6 +94,7 @@ class WallBoard extends HTMLElement {
   this.lang=Object.hasOwn(phrases,state.language)?state.language:'en';
   this.words=phrases[this.lang].split('|');
   this.setAttribute('dir',['ar','ur'].includes(this.lang)?'rtl':'ltr');this.setAttribute('lang',this.lang);
+  this.dayRingTime=new Intl.DateTimeFormat('en-GB',{timeZone:state.timezone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
   this.makkahTime=new Intl.DateTimeFormat(this.lang,{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});
   this.time=new Intl.DateTimeFormat(this.lang,{timeZone:state.timezone,hour:'2-digit',minute:'2-digit'});
   this.day=new Intl.DateTimeFormat(this.lang,{timeZone:state.timezone,weekday:'long',day:'numeric',month:'long'});
@@ -261,7 +262,16 @@ class WallBoard extends HTMLElement {
   const currentMinute=Math.floor(+now/60000);
   if(this.lastMetricMinute!==currentMinute){
    this.lastMetricMinute=currentMinute;
+   for(const node of this.shadowRoot.querySelectorAll('[data-kind="moon_phase"] .face'))node.innerHTML=this.studio.metricCard('moon_phase');
    for(const node of this.shadowRoot.querySelectorAll('[data-kind="verse_next"] .inner'))node.innerHTML=this.metric("verse_next");
+  }
+  const rings=this.shadowRoot.querySelectorAll('[data-day-ring]');
+  if(rings.length){
+   const value=this.dayRingTime.format(now),[h,m,s]=value.split(':').map(Number);
+   for(const ring of rings){
+    ring.style.setProperty('--done',((h*3600+m*60+s)/864)+'%');
+    ring.querySelector('time').textContent=value;
+   }
   }
   for(const el of this.shadowRoot.querySelectorAll('[data-makkah]')){
    const time=this.makkahTime.format(now);if(el.textContent!==time)el.textContent=time;

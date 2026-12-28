@@ -9,6 +9,9 @@ from homeassistant.components.http import HomeAssistantView, KEY_HASS
 from .connect import Channel, MAX_FRAME, TTL
 from .const import DOMAIN, VERSION
 
+# Only make_app installs this marker, after its peer, Host, TLS and proxy checks.
+HOME_LISTENER=web.AppKey("noorhub_private_listener",bool)
+
 
 def local(request):
     if any(key in request.headers for key in ("CF-Connecting-IP","CF-Ray","CF-Visitor")):
@@ -58,7 +61,22 @@ class LocalApp(HomeAssistantView):
         channel=None
         try:
             opening=await socket.receive_str(timeout=10)
-            if opening=="pair_set":
+            if opening=="activate_home":
+                if not request.app.get(HOME_LISTENER) or not request.secure:
+                    raise PermissionError
+                async def confirm(grant):
+                    await socket.send_json(grant)
+                    if await socket.receive_str(timeout=10)!="stored":
+                        raise PermissionError
+                try:
+                    await rt.connect.activate_home(await socket.receive_str(timeout=8),confirm)
+                except PermissionError:
+                    await socket.send_json({"rejected":True})
+                else:
+                    await socket.send_json({"saved":True})
+            elif opening=="pair" and request.app.get(HOME_LISTENER) and rt.connect.awaiting_activation():
+                await socket.send_json({"activate_home":True})
+            elif opening=="pair_set":
                 home=getattr(rt,"home_app",None)
                 if (not request.secure or not home or request.host!=getattr(home,"host","")+":18443"):
                     raise PermissionError

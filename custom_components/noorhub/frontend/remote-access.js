@@ -1,5 +1,20 @@
 import {makeView,captureTab,canCapture} from './remote-view.js';
 const remoteLabels={
+ enroll_error:["Activeren is niet gelukt. Controleer je internetverbinding en probeer opnieuw.","Activation failed. Check your internet connection and try again.","Aktivierung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.","Échec de l’activation. Vérifiez votre connexion Internet et réessayez.","No se pudo activar. Comprueba tu conexión a Internet e inténtalo de nuevo.","Etkinleştirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.","Aktivasi gagal. Periksa koneksi internet Anda dan coba lagi.","تعذّر التفعيل. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.","فعال نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔"],
+ activate:["NoorHub Connect activeren","Activate NoorHub Connect","NoorHub Connect aktivieren","Activer NoorHub Connect","Activar NoorHub Connect","NoorHub Connect’i etkinleştir","Aktifkan NoorHub Connect","تفعيل NoorHub Connect","NoorHub Connect فعال کریں"],
+ register_note:[
+  "Open NoorHub thuis via een eigen beveiligd adres. Bij activering controleert Cloudflare de aanvraag. Je lokale IP-adres komt onder een willekeurige naam in openbare DNS. Toegang buitenshuis blijft een keuze per apparaat.",
+  "Use your own secure address at home. Cloudflare checks the request. Your local IP address is published in public DNS under a random name. Away access is optional per device.",
+  "Ein eigener sicherer Zugang für zu Hause. Cloudflare prüft die Anfrage. Deine lokale IP-Adresse wird unter einem zufälligen Namen im öffentlichen DNS eingetragen. Zugriff von unterwegs ist pro Gerät optional.",
+  "Utilisez une adresse sécurisée à domicile. Cloudflare vérifie la demande. Votre IP locale est publiée dans le DNS public sous un nom aléatoire. L’accès à distance est facultatif pour chaque appareil.",
+  "Usa una dirección segura en casa. Cloudflare verifica la solicitud. Tu IP local se publica en el DNS público con un nombre aleatorio. El acceso remoto es opcional por dispositivo.",
+  "Evde güvenli bir adres kullanın. Cloudflare isteği doğrular. Yerel IP adresiniz rastgele bir adla genel DNS’e kaydedilir. Dışarıdan erişim her cihaz için isteğe bağlıdır.",
+  "Gunakan alamat aman di rumah. Cloudflare memeriksa permintaan. IP lokal Anda diterbitkan di DNS publik dengan nama acak. Akses di luar rumah bersifat opsional per perangkat.",
+  "استخدم عنوانًا آمنًا في المنزل. تتحقق Cloudflare من الطلب. يُنشر عنوان IP المحلي في DNS العام باسم عشوائي. الوصول من خارج المنزل اختياري لكل جهاز.",
+  "گھر میں محفوظ پتا استعمال کریں۔ Cloudflare درخواست کی تصدیق کرتا ہے۔ مقامی IP پتا ایک بے ترتیب نام سے عوامی DNS میں درج ہوگا۔ گھر سے باہر رسائی ہر آلے کے لیے اختیاری ہے۔"],
+ verify:["Verbinding controleren…","Checking connection…","Verbindung wird geprüft…","Vérification de la connexion…","Verificando la conexión…","Bağlantı kontrol ediliyor…","Memeriksa koneksi…","جارٍ التحقق من الاتصال…","کنکشن کی جانچ جاری ہے…"],
+ enroll_limit:["Er zijn te veel nieuwe aanvragen. Probeer het later opnieuw.","Too many new requests. Try again later.","Zu viele Anfragen. Versuche es später erneut.","Trop de demandes. Réessayez plus tard.","Demasiadas solicitudes. Inténtalo más tarde.","Çok fazla istek. Daha sonra tekrar deneyin.","Terlalu banyak permintaan. Coba lagi nanti.","طلبات كثيرة. حاول لاحقًا.","درخواستیں زیادہ ہیں۔ بعد میں کوشش کریں۔"],
+ current:["Dit apparaat","This device","Dieses Gerät","Cet appareil","Este dispositivo","Bu cihaz","Perangkat ini","هذا الجهاز","یہ آلہ"],
  family_devices:["Telefoons en tablets","Phones and tablets","Handys und Tablets","Téléphones et tablettes","Teléfonos y tabletas","Telefonlar ve tabletler","Ponsel dan tablet","الهواتف والأجهزة اللوحية","فون اور ٹیبلٹ"],
  profile_choice:["Kies een gezinsprofiel","Choose a profile","Profil auswählen","Choisir un profil","Elige un perfil","Profil seçin","Pilih profil","اختر ملفًا شخصيًا","پروفائل منتخب کریں"],
  connecting:["Verbinding maken…","Connecting…","Verbindung wird hergestellt…","Connexion en cours…","Conectando…","Bağlanıyor…","Menghubungkan…","جارٍ الاتصال…","رابطہ قائم ہو رہا ہے…"],
@@ -67,6 +82,7 @@ function mount(panel){
  let root=panel.shadowRoot,lifetime,capture,cancelled=false,topDock=false;
  const app=document.querySelector('home-assistant'),connection=panel._hass?.connection;
  let feedback,holder,bar,lanRefresh,net={},opened=false,share={mode:'off'},ticker,beat,busy=false,error=false,epoch=0,logs=false;
+ let verification;
  const frames=new Map();
  const actor=panel._hass?.user?.id;
  const allowed=()=>panel.isConnected&&panel._hass?.user?.id===actor&&panel._hass.connection===connection&&panel.profilesUI.admin&&panel.data?.household?.active==='self';
@@ -100,6 +116,7 @@ function mount(panel){
   clearTimeout(lanRefresh);
   if(!holder?.isConnected||!allowed())return;
   holder.replaceChildren();
+  const view=holder.dataset.remoteView;
   const top=el(holder,'div','','row split');
   el(top,'h3',label(tablet?'family_devices':'title'));
   const box=el(holder,'div','','remote-steps');
@@ -160,19 +177,21 @@ function mount(panel){
    },true);
    for(const device of net.devices||[]){
     const item=el(box,'div','','row split');
+    if(device.current)el(item,'strong',label('current'));
     el(item,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here'));
     if(device.valid&&net.registered){
      button(item,device.away?'here':'away',()=>perform('set_away',{device:device.id,away:!device.away}));
     }
-    button(item,'revoke',()=>{if(confirm(label('revoke')+'?'))perform('remove',{device:device.id});});
+    if(!device.current)button(item,'revoke',()=>{if(confirm(label('revoke')+'?'))perform('remove',{device:device.id});});
    }
    return;
   }
-  if(!active()&&!panel._hass?.standalone){
+  if(view!=='help'&&!active()&&!panel._hass?.standalone){
    button(top,opened?'retry':'open',()=>{
     opened=true;
     request(['dns','network','unavailable'].includes(net.lan?.state)?'lan_check':'status');
    },true);
+   if(busy)el(box,'p',label('verify'),'muted').role='status';
    if(opened&&!busy){
     const members=panel.data.household.members||{};
     const status=el(box,'div','NoorHub Connect · '+(net.online?label('connected'):label('here')),'muted');
@@ -190,6 +209,12 @@ function mount(panel){
      },5000);
     }
     let url='';
+    if(state==='off'&&!net.registered){
+     const setup=el(box,'div','','card');
+     el(setup,'p',label('register_note'));
+     if(feedback==='enroll_limit'||feedback==='enroll_error')el(setup,'p',label(feedback)).role='alert';
+     button(setup,'activate',()=>activate(setup),true);
+    }
     if(state!=='off'){
      const paused=state==='paused'||state==='release_pending';
      const info=el(box,'div','','row split');
@@ -202,26 +227,39 @@ function mount(panel){
     }else if(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)){
      url=new URL('/noorhub-static/app.html',location.origin).href;
     }
-    if(url){
-     showCode(box,url,'steps','NoorHub');
-     const row=el(box,'div','','row');
+    if(url&&view!=='local'&&view!=='devices'){
+     const pairing=el(box,'div');
+     pairing.dataset.pairing='';
+     showCode(pairing,url,'steps','NoorHub');
+     const row=el(pairing,'div','','row');
      const select=el(row,'select');select.setAttribute('aria-label',label('approve'));
      for(const [id,name] of Object.entries(members))select.append(new Option(name,id));
      if(!Object.hasOwn(members,'self'))select.prepend(new Option(panel._hass.user.name||'NoorHub','self'));
      const input=el(row,'input');input.inputMode='numeric';input.autocomplete='one-time-code';
      input.placeholder=label('pin');input.maxLength=8;input.setAttribute('aria-label',label('pin'));
-     const choice=el(box,'label','','row'),away=el(choice,'input');away.type='checkbox';
+     const choice=el(pairing,'label','','row'),away=el(choice,'input');away.type='checkbox';
      el(choice,'span',label('away'));
-     button(box,'approve',()=>request('approve',{member:select.value,code:input.value,away:away.checked}),true);
-    }else if(state==='off')el(box,'p',label('secure'));
-    for(const device of net.devices||[]){
+     button(pairing,'approve',()=>request('approve',{member:select.value,code:input.value,away:away.checked}),true);
+    }else if(!url&&state==='off')el(box,'p',label('secure'));
+    if(view==='devices'&&!net.devices?.length)el(box,'p',label('family_devices')+' · 0','muted');
+    if(view!=='local')for(const device of net.devices||[]){
      const row=el(box,'div','','row split');
-     el(row,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here')+' · '+new Date(device.until*1000).toLocaleDateString());
+     const expiry=device.until>0?' · '+new Date(device.until*1000).toLocaleDateString():'';
+     el(row,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here')+expiry);
      if(device.valid&&net.registered&&!device.factory)button(row,device.away?'here':'away',()=>request('set_away',{device:device.id,away:!device.away}));
      button(row,'revoke',()=>{if(confirm(label('revoke')+'?'))request('remove',{device:device.id});});
     }
    }
   }
+  if(holder.hasAttribute('data-setup-pair')){
+   if(error)el(box,'p',label('failed')).role='alert';
+   return;
+  }
+  if(view&&view!=='help'&&!active()){
+   if(error)el(box,'p',label('failed')).role='alert';
+   return;
+  }
+  top.hidden=true;
   const help=el(holder,'div','','remote-help');
   el(help,'h3',label('help'));
   if(error)el(help,'p',label('failed')).role='alert';
@@ -259,15 +297,53 @@ function mount(panel){
   }catch{el(block,'p',label('failed'));}
   link(block,label(caption),url);
  }
+ async function activate(setup){
+  if(busy||verification||!allowed()||!setup.isConnected||panel._hass?.standalone)return;
+  const origin='https://provision.noorhubhome.com';
+  const ctl=verification=new AbortController();
+  const stop=()=>{ctl.abort();if(verification===ctl)verification=null;};
+  const failed=()=>{
+   if(ctl.signal.aborted)return;
+   stop();
+   if(allowed()&&holder?.isConnected){feedback='enroll_error';error=false;draw();}
+  };
+  let timer=setTimeout(failed,20000);
+  ctl.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
+  setup.parentElement.querySelector('[data-pairing]')?.remove();
+  setup.replaceChildren();
+  el(setup,'p',label('verify'),'muted').role='status';
+  try{
+   const {challenge}=await call('lan_begin');
+   if(ctl.signal.aborted||!allowed()||!setup.isConnected){stop();return;}
+   if(!/^[a-zA-Z0-9_-]{43}$/.test(challenge))throw Error();
+   const frame=document.createElement('iframe');
+   frame.title=label('verify');frame.referrerPolicy='no-referrer';
+   frame.style.cssText='border:0;width:100%;height:90px;display:block';
+   frame.src=origin+'/activate';
+   frame.onload=()=>frame.contentWindow?.postMessage(challenge,origin);
+   window.addEventListener('message',e=>{
+    if(e.origin!==origin||e.source!==frame.contentWindow||e.data?.challenge!==challenge)return;
+    if(!setup.isConnected||!allowed()){stop();return;}
+    if(e.data.ready===true){clearTimeout(timer);timer=setTimeout(failed,120000);return;}
+    if(typeof e.data.token!=='string'||!e.data.token||e.data.token.length>2048){failed();return;}
+    stop();frame.remove();
+    request('lan_activate',{verification:e.data.token});
+   },{signal:ctl.signal});
+   setup.append(frame);
+  }catch{failed();}
+ }
  async function request(action,extra={}){
   if(!allowed()||busy)return;
+  verification?.abort();verification=null;
   busy=true;error=false;
+  if(action==='lan_activate')draw();
   try{
    const value=await call(action,extra);
    if(!allowed()||!holder?.isConnected)return;
+   if(value.limited){feedback='enroll_limit';return;}
    feedback=action==='approve'?'approved':action==='set_away'&&extra.away?'home_sync':null;
    net=value;
-  }catch{error=true;}
+  }catch{if(action==='lan_activate')feedback='enroll_error';else error=true;}
   finally{busy=false;draw();}
  }
  function free(){
@@ -405,6 +481,7 @@ function mount(panel){
   }catch{if(id===epoch){await change('stop');report();}}
  }
  function detach(){
+  verification?.abort();verification=null;
   clearTimeout(lanRefresh);
   holder=null;net={};opened=false;
   controllers.delete(panel);
@@ -415,9 +492,12 @@ function mount(panel){
   panel.activityEvents?.signal.addEventListener('abort',detach,{once:true});
  }
  function render(){
-  holder=root.querySelector(tablet?'section[data-setup-pair]':'[data-management] section[data-remote]');
+  const next=root.querySelector(tablet?'section[data-setup-pair]':'[data-management] section[data-remote],.wizard section[data-setup-pair]');
+  if(holder!==next||!allowed()){verification?.abort();verification=null;}
+  holder=next;
   if(!allowed()){holder?.replaceChildren();if(active())change('stop');return;}
   if(!holder){opened=false;net={};return;}
+  if(verification||busy)return;
   if(opened&&holder.querySelector("[data-code]")&&!active())return;
   draw();
 

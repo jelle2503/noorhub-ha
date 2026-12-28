@@ -95,8 +95,9 @@ export class LivePlayer {
     try{localStorage.setItem(this.lastKey,value?'card':'fullscreen');}catch{}
   }
 
-  tile(channel){
-    return this.host.shadowRoot.querySelector('.noorhub-live-channel[data-value="'+channel+'"]')?.parentElement;
+  tile(channel,board=this.saverBoard){
+    const scope=board?.isConnected?board.shadowRoot:this.host.shadowRoot;
+    return scope.querySelector('.noorhub-live-channel[data-value="'+channel+'"]')?.parentElement;
   }
 
   moveInline(target){
@@ -124,14 +125,20 @@ export class LivePlayer {
     else this.parkInline();
   }
 
-  open(channel) {
+  open(channel,saverBoard=null) {
     const item=this.channels.find(entry=>entry.stream===channel);
-    if(!item || !this.tile(channel))return;
+    if(!item || !this.tile(channel,saverBoard))return;
+    if(saverBoard&&this.current===item&&this.viewer?.classList.contains('nh-inline')){
+      this.saverBoard=saverBoard;
+      this.moveInline(this.tile(channel));
+      return;
+    }
     if(this.viewer){
       if(!this.viewer.classList.contains('nh-inline'))return;
       this.close(false);
     }
-    const inline=this.startInline;
+    this.saverBoard=saverBoard;
+    const inline=!!saverBoard||this.startInline;
     this.ownerKey=this.storageKey;
     this.claimAudio=true;
     const dialog=this.viewer=document.createElement(inline?'div':'dialog');
@@ -152,7 +159,7 @@ export class LivePlayer {
     const close=dialog.querySelector('.nh-live-close');
     close.setAttribute('aria-label',this.t('Sluiten'));
     close.onclick=()=>this.close();
-    if(this.host.tvCast){
+    if(this.host.tvCast&&!saverBoard){
       close.insertAdjacentHTML('beforebegin',this.host.tvCast.button(true));
       const button=close.previousElementSibling;
       button.removeAttribute('data-action');
@@ -197,11 +204,9 @@ export class LivePlayer {
     dialog.onclose=()=>{if(this.viewer===dialog)this.close();};
     dialog.showModal();
     const stage=dialog.querySelector('.nh-live-stage');
-    // Keep the viewport-sized dialog when a webview disallows native fullscreen.
+    // Android can leave native fullscreen on unlock. The dialog still fills the
+    // viewport. Only an explicit close or cancellation should stop playback.
     if(document.fullscreenEnabled&&!document.fullscreenElement && stage.requestFullscreen){
-      stage.onfullscreenchange=()=>{
-        if(this.viewer===dialog && !root.fullscreenElement)this.close();
-      };
       stage.requestFullscreen().catch(()=>{});
     }
     this.tune(channel);
@@ -267,7 +272,7 @@ export class LivePlayer {
     this.dock=null;
     this.claimAudio=false;
     if(restoreFocus)this.tile(this.current.stream)?.querySelector('button')?.focus({preventScroll:true});
-    this.current=null;
+    this.saverBoard=null;this.current=null;
   }
 
   async tune(channel,attempt=0){
@@ -286,6 +291,8 @@ export class LivePlayer {
     status.textContent=this.t(attempt?'Uitzending opnieuw verbinden…':'Uitzending laden…');
     const video=dialog.querySelector('video');
     video.setAttribute('aria-label',item.name);
+    video.title=item.name+' · NoorHub Live';
+    video.poster=new URL('./app-icon.svg',import.meta.url).href;
     if(this.host.adhanPause?.active){this.holdForAdhan();return;}
     const session=this.session={video,controller:new AbortController(),attempt,played:false};
     const {signal}=session.controller;
@@ -365,7 +372,7 @@ export class LivePlayer {
         session.paused=false;
         session.position=video.currentTime;
         session.lastProgress=session.stableSince=performance.now();
-        this.host.trackListening?.(video,'live',{album:'NoorHub Live',title:item.name,live:true,onStop:()=>this.close()});
+        this.host.trackListening?.(video,'live',{album:'NoorHub Live',channel:item.stream,title:item.name,live:true,onStop:()=>this.close()});
         clearTimeout(session.timer);
         state.hidden=true;
         stage.classList.add('is-playing');
@@ -373,8 +380,17 @@ export class LivePlayer {
       },{signal});
       // Native HLS and MediaSource may stall indefinitely without an error event.
       // Measure playback progress rather than interpreting a single buffering event as failure.
+      // Sleeping tabs can resume with a stale clock and no fresh video frame yet.
+      const sampleAfterWake=()=>{
+        if(document.hidden||!session.played||session.paused||video.paused)return;
+        session.position=video.currentTime;
+        session.lastProgress=performance.now();
+      };
+      document.addEventListener('visibilitychange',sampleAfterWake,{signal});
+      document.addEventListener('resume',sampleAfterWake,{signal});
+      window.addEventListener('pageshow',sampleAfterWake,{signal});
       session.watch=setInterval(()=>{
-        if(signal.aborted||session.position===undefined||session.paused||video.paused)return;
+        if(signal.aborted||document.hidden||session.position===undefined||session.paused||video.paused)return;
         const now=performance.now();
         if(video.currentTime!==session.position){
           session.position=video.currentTime;

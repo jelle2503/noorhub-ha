@@ -191,7 +191,10 @@ export const namesCSS=`
 .an-library .an-arabic{white-space:normal;text-align:right;font-size:23px}
 .an input{width:100%;min-width:0;font-size:16px}
 .an .an-tabs button{font-size:13px;padding:8px 11px;flex:1}
-.an-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px}
+.an-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,127px),1fr));gap:10px}
+.an-views button{min-width:0;align-content:start;overflow-wrap:anywhere}
+.an-views button>:first-child{min-height:0;max-height:120px;overflow:hidden}
+.an-zoom{min-width:0}.an-zoom summary{cursor:pointer;min-height:44px;padding-block:12px}
 .an-views button{width:100%;text-align:center;display:grid;gap:8px;border:1px solid var(--an-edge);border-radius:18px;padding:7px 7px 12px;background:transparent;container-type:inline-size}
 .an-views button[aria-pressed=true]{outline:2px solid var(--nh-primary-ink);background:var(--an-surface)}
 .an-views .an-grid{gap:3px}.an-views .an-grid span{background:var(--nh-names-bg,var(--nh-art-bg));color:var(--an-ink);border-radius:50% 50% 6px 6px;font-size:13px;overflow:hidden}
@@ -265,6 +268,10 @@ export class DivineNames{
  get lang(){return this.panel.locale||'nl';}
  get view(){return views.includes(this.p.names_view)?this.p.names_view:'gate';}
  get n(){return this.index||numberOfDay(this.panel.localDay(this.panel.now()));}
+ wallName(day){
+  const n=numberOfDay(day),row=names[n-1];
+  return {number:n,arabic:row[0],latin:row[1],meaning:this.meaning(row)};
+ }
  get stars(){return this.p.names_favorites||[];}
  get learned(){return this.p.names_learned||[];}
  t(k){return words[k][this.lang]||words[k].en;}
@@ -292,6 +299,7 @@ export class DivineNames{
  }
  settings(){
   return `<div data-names-options class="an" data-i18n-skip><h3>${this.t('layout')}</h3>
+    <details class="an-zoom"><summary>${this.panel.menus.t('Voorbeeld')} · ${this.t(this.view)}</summary><div inert>${this.view==='gallery'?this.gallery(true):this.scene(this.view,[1,47,93,0,67][views.indexOf(this.view)],this.view==='study')}</div></details>
     <div class="an-views">${views.map((v,i)=>`<button type="button" data-action="names" data-value="view-${v}" aria-pressed="${this.view===v}">
      ${v==='gallery'?this.gallery(true):this.scene(v,[1,47,93,0,67][i],v==='study')}<span>${this.view===v?'✓ ':''}${this.t(v)}</span></button>`).join('')}</div></div>`;
  }

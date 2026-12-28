@@ -1,3 +1,4 @@
+import {WallEditor} from './wall-editor.js';
 import {PrayerSky} from './prayer-sky.js';
 import {LivePlayer} from './live-player.js';
 import {RadioPlayer} from './radio-player.js';
@@ -37,7 +38,19 @@ const templates=panorama=>({
  family:[panorama[0],widget('profiles',740,35,142,88,'glass'),widget('mode',900,35,59,88),
   widget('clock',34,157,416,199),widget('date',42,358,510,70),widget('next',41,455,470,136),
   widget('calendar',27,631,294,345,'solid'),widget('leaderboard',334,631,303,345,'solid'),widget('hadith',650,631,322,345,'solid')],
- free:[widget('clock',45,92,400,216),widget('date',50,315,500,78)]
+ free:[widget('clock',45,92,400,216),widget('date',50,315,500,78)],
+ prayer:[widget('clock',40,50,373,178),widget('next',44,275,486,154),widget('prayer_pair',44,453,375,183,'glass'),
+  widget('arch',488,89,480,455),widget('prayers',31,700,938,163),widget('status',45,886,910,85)],
+ quran:[widget('date',41,53,533,78),widget('clock',41,154,352,165),widget('ayah',414,52,548,543,'glass'),
+  widget('journey',40,350,350,245,'glass'),widget('studio',36,640,420,330,'solid'),widget('verse_plan',484,640,480,330,'solid')],
+ night:[widget('moon_phase',46,80,265,215,'glass'),widget('clock',354,86,472,235),widget('night_progress',338,362,611,218,'glass'),
+  widget('night_left',35,693,295,255,'solid'),widget('tahajjud_wake',351,693,295,255,'solid'),widget('next',665,693,304,255,'solid')],
+ calendar:[widget('calendar',35,49,457,569,'glass'),widget('clock',527,99,411,190),widget('hijri_progress',524,335,434,224,'glass'),
+  widget('week_strip',34,692,568,264,'solid'),widget('year_progress',633,692,333,264,'solid')],
+ learn:[widget('clock',49,57,299,168),widget('date',366,99,526,85),widget('name_today',34,274,443,327,'glass'),
+  widget('goal_progress',511,274,445,327,'glass'),widget('letters_three',34,678,441,282,'solid'),widget('dhikr_three',508,678,455,282,'solid')],
+ world:[widget('brand',47,40,189,72),widget('dual_clock',40,137,916,293,'glass'),widget('date',215,496,577,87),
+  widget('live_makkah',38,636,449,326,'solid'),widget('live_madinah',512,636,450,326,'solid')]
 });
 const extra={analog:17,makkah_time:17,week_strip:17,year_progress:17,daylight:1,fast_span:1,prayer_span:1,iqama_left:1,sunrise_left:1,kahf_left:14,night_left:10,letters_three:13,dhikr_three:7,verse_next:3,brand:17,status:1,profiles:17,mode:17,live_makkah:17,live_madinah:17,radio:26,studio:3,fast_wake:15,verse_wake:27,calendar:6,leaderboard:25,arch:1};
 const labels={
@@ -65,7 +78,7 @@ const speaker=icon('M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14');
 const play=icon('M7 4v16l13-8Z'), pause=icon('M8 5v14m8-14v14');
 const channels=['makkah','madinah'].map((city,i)=>({name:i?'Madinah Live':'Makkah Live',stream:i?'sunna':'quran',mosque:i?'Masjid an-Nabawi':'Masjid al-Haram',image:asset('live/'+city+'.webp')}));
 const stations={all:'The great voices',warsh:'Warsh',mujawwad:'Mujawwad'};
-const sizes={analog:[195,330],week_strip:[396,190],letters_three:[300,226],dhikr_three:[290,320],mode:[63,100],profiles:[146,97],clock:[414,206],date:[475,75],next:[485,148],status:[906,90],prayers:[905,142],arch:[480,340],brand:[190,69],calendar:[292,355],leaderboard:[300,340],hadith:[356,344],studio:[312,275],radio:[312,275],live_makkah:[302,279],live_madinah:[302,279]};
+const sizes={day_ring:[207,337],moon_phase:[275,216],prayer_queue:[305,303],prayer_pair:[289,256],goal_progress:[310,226],family_goal:[310,226],name_today:[318,296],dual_clock:[347,184],analog:[195,330],week_strip:[396,190],letters_three:[300,226],dhikr_three:[290,320],mode:[63,100],profiles:[146,97],clock:[414,206],date:[475,75],next:[485,148],status:[906,90],prayers:[905,142],arch:[480,340],brand:[190,69],calendar:[292,355],leaderboard:[300,340],hadith:[356,344],studio:[312,275],radio:[312,275],live_makkah:[302,279],live_madinah:[302,279]};
 const style=`
 :host([studio]){padding:0;isolation:isolate}
 
@@ -98,6 +111,7 @@ const style=`
 .ws[data-theme=makkah] [data-kind=next] .face.clear,.ws[data-theme=madinah] [data-kind=next] .face.clear{text-shadow:0 0 3px var(--w-bg),0 0 6px var(--w-bg),0 0 11px var(--w-bg)}
 :host(:is(:fullscreen,[data-wide])) .ws:not(.editing) .stage,:host([data-passive]) .ws .stage{border-radius:0;height:100vh;height:100dvh;aspect-ratio:auto}
 :host(:is(:fullscreen,[data-wide])) .ws:not(.editing) .external,:host([data-passive]) .ws .external{display:none}
+:host(:not(:fullscreen,[data-wide],[data-saver])) .ws .stage.we-portrait{aspect-ratio:684/1136;width:min(100%,46dvh);margin-inline:auto}
 :host([data-saver]) .ws .stage{position:absolute;inset:0;height:100%;aspect-ratio:auto;border-radius:0}
 .ws .external,.ws .row2,.ws .control,.ws .small-buttons{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .ws .external{margin:.75rem 0;justify-content:flex-end}
@@ -207,6 +221,27 @@ const style=`
 :host([data-wide]) .ws{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;z-index:2147483647;margin:0;padding:0;border:0;overflow:hidden;background:var(--w-bg)}
 .ws button.exit-wide{display:none}
 :host(:is(:fullscreen,[data-wide])) .ws button.exit-wide{position:absolute;top:calc(.5rem + env(safe-area-inset-top,0px));right:calc(.5rem + env(safe-area-inset-right,0px));z-index:6;display:grid;place-items:center;min-width:44px;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--w-muted);background:var(--w-bg);color:var(--w-fg);font:400 28px/1 system-ui;box-shadow:0 2px 8px #0002}
+
+.ws :is(.phase,.twin,.goal-ring){display:flex;align-items:center;justify-content:space-evenly;gap:4cqw;text-align:center}
+.ws .widget .phase svg{width:min(39cqw,76cqh);height:auto}
+.ws .twin>div{flex:1;display:grid;min-width:0}
+.ws .twin>div+div{border-inline-start:1px solid var(--w-muted)}
+.ws .twin bdi{font:400 min(10cqw,31cqh)/1.2 NHFraunces,serif}
+.ws .day-ring{display:grid;place-items:center;align-self:center;flex:none;position:relative;width:min(87cqw,86cqh);aspect-ratio:1;border-radius:50%;font:400 min(14cqw,14cqh) NHFraunces,serif}
+.ws .day-ring:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--w-ac) var(--done,0%),color-mix(in srgb,var(--w-fg) 14%,transparent) 0);mask:radial-gradient(closest-side,transparent 84%,#000 85%)}
+.ws .goal-ring .day-ring{width:min(35cqw,79cqh);font-size:min(8cqw,16cqh)}
+.ws .goal-ring>div+div{font-size:min(5.5cqw,13cqh);min-width:0}
+.ws .wall-agenda{font-size:min(6cqw,12cqh);gap:.12em}
+.ws .wall-agenda>div{padding-top:.19em}
+.ws .name-day{display:grid;justify-items:center;gap:3cqh;text-align:center;font-size:min(7cqw,15cqh)}
+.ws .name-day [lang=ar]{font:normal min(13cqw,28cqh)/1.4 var(--nh-arabic-font,serif)}
+.ws .name-day small{margin:0}
+.ws .sheet :is(.goal-ring,.phase,.wall-agenda,.day-ring,.twin,.name-day,.name-day [lang=ar],.twin bdi){font-size:1.2rem}
+.ws .sheet :is(.phase svg,.day-ring){width:7rem}
+.ws .livebox>button{background:linear-gradient(180deg,#160d0644,transparent 33%,#140c06ce);justify-content:flex-end;align-items:flex-end;flex-direction:row-reverse;padding:6cqw;gap:4cqw;font:400 min(8.35cqw,19cqh)/1.3 NHFraunces,serif;text-shadow:0 1px 5px #0007}
+.ws .livebox:before{content:'●  LIVE';position:absolute;top:8%;inset-inline-start:6%;color:#fff;background:#1a110abf;padding:1.2cqw 3cqw;border-radius:100px;font-size:min(4.6cqw,11cqh);letter-spacing:.08em;pointer-events:none}
+.ws .livebox>button svg{padding:2.6cqw;width:min(14cqw,28cqh);height:min(14cqw,28cqh);border:1px solid #fff9;border-radius:50%;background:#fff3;margin-inline-start:auto}
+
 @media(prefers-reduced-motion:reduce){.ws .wash{transition:none}}
 @container(max-width:650px){.ws .scenes{grid-template-columns:repeat(3,minmax(0,1fr))}.ws .panel{padding:.75rem}.ws .external b{width:100%}}
 @media(orientation:portrait){
@@ -223,8 +258,11 @@ export class WallStudio {
   this.b=board;this.esc=escape;this.station='all';this.voice=0;this.track=0;this.period='week';
   this.root=document.createElement('section');
   this.root.className='ws';this.root.hidden=true;
-  this.root.innerHTML='<style>'+style+'</style><div class="workspace"></div><dialog class="sheet"></dialog>';
-  this.q=s=>this.root.querySelector(s);
+  this.editor=new WallEditor(this,{themes,scene,looks,modes,sizes,logo:asset('noorhub-mark.png')});
+  this.root.innerHTML='<style>'+style+WallEditor.css+'</style><div class="workspace"></div><dialog class="sheet"></dialog>';
+  // Gallery previews reuse the widget markup. Only the real board and its detail sheet are interactive.
+  const workspace=this.root.querySelector('.workspace'),sheet=this.root.querySelector('.sheet');
+  this.q=s=>s==='.workspace'?workspace:s==='.sheet'?sheet:workspace.querySelector(s)||sheet.querySelector(s);
   this.root.addEventListener('click',event=>this.click(event));
   this.root.addEventListener('change',event=>this.change(event.target));
   this.root.addEventListener('pointerdown',e=>this.begin(e));
@@ -305,17 +343,11 @@ export class WallStudio {
   return mode==='sun'?solarDark(this.v,this.now,this.b.media.matches):mode==='dark'||(mode==='auto'&&this.b.media.matches);
  }
  get options(){return [...new Set([...Object.keys(extra),...(this.s.available||[])])];}
- widgetPicker(){
-  const present=new Set(this.draft.widgets.map(w=>w.kind));
-  const groups=new Map(['time','prayer','fasting','quran','learning','family'].map(key=>[key,[]]));
-  for(const kind of this.options){
-   if(present.has(kind))continue;
-   const label=this.label(kind)+(this.can(kind)?'':' · '+this.t(59));
-   groups.get(this.b.widgetGroup(kind)).push(`<option value="${this.esc(kind)}">${this.esc(label)}</option>`);
-  }
-  const html=[...groups].filter(([,items])=>items.length).map(([key,items])=>
-    `<optgroup label="${this.esc(this.b.word(key))}">${items.join('')}</optgroup>`).join('');
-  return `<select data-change="add"><option value="">＋ ${this.t(25)}</option>${html}</select>`;
+ seasonal(k){return this.s.ramadanVisible===false&&['ramadan','iftar_countdown','suhoor_wake'].includes(k);}
+ hiddenForVisitor(k){
+  const show=this.draft?this.share:this.s.share;
+  return ['goal_progress','family_goal','journey','leaderboard','verse_plan','verse_next','focus'].includes(k)||
+   (!show&&['profiles','fast_wake','verse_wake','suhoor_wake','tahajjud_wake'].includes(k));
  }
  get person(){return this.v.people?.[0]||{};}
  t(i){return labels[this.b.lang]?.[i]||labels.en[i];}
@@ -342,49 +374,13 @@ export class WallStudio {
   this.draft=this.s.display?.widgets?JSON.parse(JSON.stringify(this.s.display)):
    {layout:'panorama',theme:'inherit',mode:'inherit',widgets:this.copyLayout('panorama')};
   this.share=!!this.s.share;
-  this.selected=this.draft.widgets[0]?.kind;
+  this.editor.reset();this.selected=null;
   this.b.render();
  }
  header(){
   if(!this.draft)return this.b.saveDesign?'<div class="external">'+this.btn('edit',this.b.words[8],'','class="primary"')+this.btn('full',this.t(53))+'</div>':'';
   if(this.preview)return '<div class="external">'+this.btn('preview',this.t(28))+this.btn('full',this.t(53))+'</div>';
-  const d=this.draft;
-  const followsSky=this.dynamic&&this.skyAt(this.now);
-  const opts=Object.fromEntries(modes.map((k,i)=>[k,this.t(5+i)]));
-  const current=this.s.theme.preset;
-  const name=themes[current]||this.s.presetName||'NoorHub';
-  const buttons=['inherit',...Object.keys(themes)].map(k=>{
-   const disabled=k!=='inherit'&&!this.s.allowed?.includes(k);
-   const img=k==='inherit'?current:k;
-   const caption=k==='inherit'?this.t(5)+'<small>↻ '+this.esc(name)+'</small>':themes[k];
-   const bg=artwork.has(img)?'background-image:url('+scene(img,this.dark)+')':'background:linear-gradient(130deg,var(--brand),var(--accent))';
-   return this.btn('theme',`<i style="${bg}"></i>${caption}${disabled?' · Plus':''}`,k,`aria-pressed="${d.theme===k}" ${disabled?'disabled':''}`);
-  }).join('');
-
-
-
-
-  return `<div class="external">${this.btn('cancel',this.b.words[10])}${this.btn('preview',this.t(27))}${this.btn('save',this.b.words[9],'','class="primary"')}</div>
-  <div class="panel"><div class="row2"><strong>${this.t(22)}</strong>${Object.keys(this.layouts).map((key,i)=>this.btn('template',this.t(i),key,'class="pick" aria-pressed="'+(d.layout===key)+'"')).join('')}</div>
-  <small>${this.t(71)}</small><div class="scenes">${buttons}</div>
-  ${d.theme==='inherit'?'<small class="follow-hint">'+this.b.word('follow_hint')+'</small>':''}
-  <div class="control"><label>${this.t(24)}${this.select('mode',opts,followsSky?'sun':d.mode,followsSky?'disabled':'')}</label>
-  <label>${this.t(25)}${this.widgetPicker()}</label>
-  <label>${this.t(54)}${this.select('selected',Object.fromEntries(d.widgets.map(w=>[w.kind,this.label(w.kind)])),this.selected)}</label></div>
-  ${d.mode==='sun'?'<small>'+this.t(60)+'</small>':''}
-  <div class="sky-choice"><label class="tick"><input data-change="arch" type="checkbox" ${this.can('arch')?'':'disabled'} ${d.widgets.some(w=>w.kind==='arch')?'checked':''}> Prayer Journey · ${this.t(1)}</label>
-  <label class="tick"><input data-change="dynamic" type="checkbox" ${this.dynamic?'checked':''}>${this.t(72)}</label></div>
-  ${this.dynamic?'<small>'+this.t(this.skyAt(this.now)?73:74)+'</small>':''}</div>
-  <div class="editing-tip">${this.t(46)}</div>`;
- }
- inspector(){
-  const b=this.draft.widgets.find(w=>w.kind===this.selected);
-  return `<div class="panel">${b?`<div class="row2"><strong>${this.esc(this.label(b.kind))}</strong>
-  ${[50,51,52].map((i,j)=>this.btn('size',this.t(i),j)).join('')}${this.btn('front',this.t(45))}${this.btn('remove',this.b.words[16])}</div>
-  <div class="control"><label>${this.t(26)}${this.select('look',Object.fromEntries(looks.map((k,i)=>[k,this.t(i+10)])),b.look)}</label>
-  ${['x','y','w','h'].map((k,i)=>`<label>${['X','Y',this.b.words[12],this.b.words[13]][i]} (%)<input type="range" min="${i<2?0:45}" max="${i<2?955:1000}" value="${b[k]}" data-change="${k}"></label>`).join('')}</div>`:''}
-  ${this.s.canShare===false?'':`<label class="tick"><input type="checkbox" data-change="share" ${this.share?'checked':''}>${this.t(30)}</label>`}
-  <small>${this.t(57)}</small><div class="row2">${this.btn('save',this.b.words[9],'','class="primary"')}</div></div>`;
+  return '';
  }
  styleWidget(w){return `left:${w.x/10}%;top:${w.y/10}%;width:${w.w/10}%;height:${w.h/10}%`;}
  render(){
@@ -398,7 +394,9 @@ export class WallStudio {
   loadFonts();
   if(this.dragging)return;
   if(this.savedMode!==this.s.display?.mode){this.override=null;this.savedMode=this.s.display?.mode;}
-  const widgets=d.widgets.filter(w=>this.can(w.kind)&&(this.editing||this.s.ramadanVisible!==false||!['ramadan','iftar_countdown','suhoor_wake'].includes(w.kind)));
+  const saver=b.hasAttribute('data-saver'),visitor=saver||this.editor.visitor;
+  const widgets=d.widgets.filter(w=>this.can(w.kind)&&(this.editing||!this.seasonal(w.kind))&&(!visitor||!this.hiddenForVisitor(w.kind)));
+  if(visitor&&!widgets.length&&this.can('clock'))widgets.push(widget('clock',230,320,570,300));
   this.kinds=widgets.map(w=>w.kind);
   if(!this.kinds.includes('radio'))this.radio?.cancel();
   if(!this.kinds.includes('studio'))this.stopAudio();
@@ -408,10 +406,20 @@ export class WallStudio {
   const html=widgets.map(w=>`<section class="widget ${this.editing&&w.kind===this.selected?'selected':''}" data-kind="${w.kind}" style="${this.styleWidget(w)}" tabindex="0" aria-label="${this.esc(this.label(w.kind))}">
   <div class="face ${w.look}" dir="${b.getAttribute('dir')}" ${this.editing?'inert':''}>${this.content(w.kind)}</div>${this.editing&&w.kind===this.selected?'<i class="handle"></i>':''}</section>`).join('');
   // The screensaver has no toolbar, alert strip or editor controls, even after a refresh.
-  const saver=b.hasAttribute('data-saver');
   const controls=saver||!b.saveDesign||this.editing?'':this.btn('dismiss','×','',`class="exit-wide" aria-label="${this.esc(this.t(67))}"`);
-  const stage=`<div class="stage"${saver?'':' tabindex="0"'}><div class="sky"></div><div class="wash"></div>${html||this.t(48)}${controls}</div>`;
-  this.q('.workspace').innerHTML=saver?stage:this.header()+'<div data-error role="alert"></div>'+stage+(this.editing?this.inspector():'');
+  const stage=`<div class="stage${this.preview&&this.editor.portrait?' we-portrait':''}"${saver?'':' tabindex="0"'}><div class="sky"></div><div class="wash"></div>${html||this.t(48)}${controls}</div>`;
+  const persistent=saver&&b.panel?.livePlayer?.saverBoard===b?b.panel.livePlayer:null;
+  persistent?.parkInline();
+  const scroll=this.q('.we-side')?.scrollTop||0;
+  this.q('.workspace').innerHTML=saver?stage:this.editing?this.editor.render(stage):this.header()+'<div data-error role="alert"></div>'+stage;
+  const side=this.q('.we-side');
+  if(side&&!this.editor.top)side.scrollTop=scroll;
+  this.editor.top=false;
+  if(this.editor.dlg){
+   if(!this.editing)this.editor.closeGallery(false);
+   else this.editor.tiles();
+  }
+  persistent?.restoreInline();
   if(this.live?.viewer&&viewer)this.live.tile(playing)?.append(viewer);
   if(this.kinds.includes('studio')&&!this.reciters)this.catalog();
   for(const kind of ['hadith','ayah'])if(this.kinds.includes(kind))b.loadReading(kind);
@@ -421,12 +429,15 @@ export class WallStudio {
   if(!this.active||!this.q('.sky'))return;
   const dark=this.dark,key=Object.hasOwn(themes,this.theme)?this.theme:'plain',s=this.root;
   s.dataset.theme=key;s.toggleAttribute('data-light',!dark);
-  const colors=skins[key]?.[Number(dark)]||[dark?this.s.theme.dark_card||'#10241f':this.s.theme.light_card||'#f9f6ec',dark?'#fff':'#172520',dark?'#f0efd8':'#374438',dark?'#f9d79d':'#234433',dark?'#221a16':'#fff'];
-  ['bg','fg','muted','ac','on'].forEach((name,i)=>s.style.setProperty('--w-'+name,colors[i]));
+  this.palette(s,key,dark);
   const sky=this.q('.sky');
-  if(!this.paintSky(sky,key,this.now))sky.style.backgroundImage=!artwork.has(key)?'radial-gradient(ellipse at 86% 20%,color-mix(in srgb,var(--brand) 32%,var(--w-bg)),var(--w-bg) 70%)':'url("'+scene(key,dark)+'")';
+  if(!this.paintSky(sky,key,this.now))sky.style.backgroundImage=this.editor.ground(key,dark);
   this.lastDark=dark;
   const orb=this.q('.orb');if(orb)orb.innerHTML=dark?sun:moon;
+ }
+ palette(s,key,dark){
+  const colors=skins[key]?.[Number(dark)]||[dark?this.s.theme.dark_card||'#10241f':this.s.theme.light_card||'#f9f6ec',dark?'#fff':'#172520',dark?'#f0efd8':'#374438',dark?'#f9d79d':'#234433',dark?'#221a16':'#fff'];
+  ['bg','fg','muted','ac','on'].forEach((name,i)=>s.style.setProperty('--w-'+name,colors[i]));
  }
  hijri(){
   const h=this.v.hijri;if(!h?.month)return '';
@@ -467,7 +478,61 @@ export class WallStudio {
   }else if(value)sub=this.b.day.format(new Date(value));
   return `<strong>${this.label(k)}</strong><div class="readout">${at}</div><small>${value?sub:this.t(37)}</small>`;
  }
+ // A custom Jumu'ah time is a clock reading in the home's zone, including after a DST change.
+ fridayInstant(){
+  const time=this.v.friday;
+  if(!/^\d\d:\d\d$/.test(time||''))return time;
+  const day=Date.parse(this.s.date+'T00:00Z'),offset=(5-new Date(day).getUTCDay()+7)%7;
+  const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:this.s.timezone,dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
+  for(const delta of [offset,offset+7]){
+   const local=new Date(day+delta*86400000).toISOString().slice(0,10)+'T'+time+'Z';
+   let at=Date.parse(local);if(!Number.isFinite(at))return;
+   for(let i=0;i<2;i++)at+=Date.parse(local)-Date.parse(fmt.format(at).replace(' ','T')+'Z');
+   if(at>=+this.now)return new Date(at).toISOString();
+  }
+ }
+ metricCard(k,v=this.v){
+  const e=this.esc,b=this.b,now=this.now;
+  const tag='<strong>'+e(this.label(k))+'</strong>',none='<small>'+e(b.word('unscheduled'))+'</small>';
+  const meter=(n,total)=>'<progress aria-label="'+e(this.label(k))+'" max="'+total+'" value="'+Math.min(total,n)+'"></progress>';
+  const lines=arr=>'<div class="rows wall-agenda">'+arr.map(([name,time])=>'<div><bdi>'+e(name)+'</bdi><time>'+e(time)+'</time></div>').join('')+'</div>';
+  switch(k){
+   case 'dual_clock':return '<div class="twin"><div><small>'+e(b.word('local_time'))+'</small><bdi data-clock></bdi></div><div><small>Makkah</small><bdi data-makkah></bdi></div></div>';
+   case 'day_ring':return '<div class="day-ring" data-day-ring><time dir="ltr"></time></div>';
+   case 'moon_phase':{
+    const sky=this.skyAt(now);
+    if(!sky)return tag+none;
+    const lit=clamp(sky[4],0,1),angle=Math.atan2(-sky[6],sky[5])*180/Math.PI;
+    const path='M0 -43A43 43 0 0 1 0 43A'+Math.max(.01,Math.abs(1-2*lit)*43)+' 43 0 0 '+(lit>.5?1:0)+' 0 -43Z';
+    return '<div class="phase"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="43" fill="#222b41" stroke="var(--w-ac)"/><path d="'+path+'" transform="rotate('+angle+')" fill="#ffe1a3"/></svg><div>'+tag+'<bdi class="readout">'+Math.round(lit*100)+'%</bdi></div></div>';
+   }
+   case 'hijri_progress':return tag+(v.hijriDays?'<div class="readout">'+e(this.hijri())+'</div>'+meter(v.hijri.day,v.hijriDays):none);
+   case 'prayer_queue':return tag+(v.queue?.length?lines(v.queue.map(p=>[b.prayer(p.name)+(p.tomorrow?' · '+b.word('tomorrow'):''),b.fmt(p.start)])):none);
+   case 'prayer_pair':return tag+(v.next?.start?'<div class="readout">'+e(b.prayer(v.next.name))+'</div>'+lines([['Adhan',b.fmt(v.next.start)],[b.label('iqama'),b.fmt(v.pair)]]):none);
+   case 'sunset_left':case 'friday_left':{
+    const stamp=k==='friday_left'?this.fridayInstant():v.sunset_left;
+    return tag+(Date.parse(stamp)>=+now?'<div class="readout" dir="ltr" data-until="'+e(stamp)+'"></div><small>'+e(b.day.format(new Date(stamp)))+' · '+e(b.fmt(stamp))+'</small>':none);
+   }
+   case 'night_progress':{
+    const [start,end]=(v.night_interval||[]).map(Date.parse);
+    return tag+(end>start?'<div class="readout">'+b.fmt(start)+' – '+b.fmt(end)+'</div><progress aria-label="'+e(this.label(k))+'" data-span-start="'+start+'" data-span-end="'+end+'" max="1" value="0"></progress>':none);
+   }
+   case 'name_today':{
+    const n=v.dailyName;
+    return n?'<div class="name-day"><bdi lang="ar" dir="rtl">'+e(n.arabic)+'</bdi><bdi dir="ltr">'+e(n.latin)+'</bdi><small>'+e(n.meaning)+'</small></div>':tag+none;
+   }
+   case 'goal_progress':case 'family_goal':{
+    const t=v[k];
+    if(!t?.target)return tag+none;
+    const fraction=clamp(t.total/t.target,0,1);
+    return '<div class="goal-ring"><div class="day-ring" style="--done:'+fraction*100+'%"><bdi>'+Math.round(fraction*100)+'%</bdi></div><div><strong>'+e(t.title)+'</strong><bdi>'+e(t.total)+' / '+e(t.target)+' '+e(t.unit)+'</bdi></div></div>';
+   }
+   default:return null;
+  }
+ }
  content(k){
+  const card=this.metricCard(k);
+  if(card!==null)return card;
   if(k==='analog')return this.b.content(k);
   const v=this.v,b=this.b,e=this.esc;
   switch(k){
@@ -497,14 +562,14 @@ export class WallStudio {
   }
  }
 
- arc(svg){
+ arc(svg,preview=false){
   const events=this.times(),now=+this.now;
   const [rise,set]=(this.v.sun||[]).map(Date.parse);
   const a=Date.parse(events[0].start),z=Date.parse(events[5].start);
   if(!(rise<set&&a<z&&events.every(e=>Number.isFinite(Date.parse(e.start))))){
    svg.innerHTML='<text x="255" y="115" text-anchor="middle">'+this.t(56)+'</text>';return;
   }
-  if(this.dynamic&&!this.override&&!this.skyAt(this.now)){
+  if(!preview&&this.dynamic&&!this.override&&!this.skyAt(this.now)){
    const phases=events.map(p=>({name:p.name,at:Date.parse(p.start),day:this.s.date}));
    const f=PrayerSky.phase(phases,now,this.s.date)?.sky??(now-rise)/(set-rise);
    const stops=[[-.16,[25,38,78]],[-.04,[210,134,124]],[0,[255,194,116]],[.17,[133,188,234]],[.5,[74,157,226]],[.75,[245,211,149]],[.94,[255,155,72]],[1,[227,114,94]],[1.13,[21,35,83]]];
@@ -563,8 +628,17 @@ export class WallStudio {
   if(a){a.onended=a.onerror=null;a.pause();a.removeAttribute('src');a.load();}
  }
  stop(){
+  this.editor.closeGallery(false);
   this.live?.close(false);this.radio?.cancel();this.stopAudio();this.radio=null;this.live=null;
   this.held=false;this.q('.sheet')?.close();this.b.closeOverlay();
+ }
+ claimLocalAudio(audio){
+  const panel=this.b.panel;
+  if(!panel||!audio||audio.paused||panel.adhanPause?.active)return;
+  // A widget can replace an inline stream already playing behind the idle screen.
+  panel.livePlayer?.close(false);
+  panel.masjid?.stop();
+  for(const other of panel.adhanPause?.sources?.()||[])if(other!==audio&&!other.paused)other.pause();
  }
  async listen(){
   if(this.audio&&!this.audio.paused){this.audio.pause();this.tick();return;}
@@ -576,7 +650,7 @@ export class WallStudio {
   audio.onerror=fail;
   audio.onended=()=>{this.stopAudio();if(this.track+1<this.reciters[this.voice].tracks.length){this.track++;this.fillStudio();this.listen();}};
   this.b.panel?.trackListening?.(audio,'listen');
-  try{await audio.play();this.tick();}catch{fail();}
+  try{await audio.play();if(this.audio===audio)this.claimLocalAudio(audio);this.tick();}catch{fail();}
  }
  note(message){const el=this.q('[data-error]');if(el)el.textContent=message;}
  async tune(){
@@ -587,9 +661,15 @@ export class WallStudio {
   if(!r.current(key).track)await r.load(key);
   if(r!==this.radio||key!==this.station||!this.active)return;
   if(!r.current(key).track){this.note(this.t(49));return;}
-  await r.play(key);this.tick();
+  await r.play(key);if(this.radio===r&&r.playing===key)this.claimLocalAudio(r.audio);this.tick();
  }
  watch(key){
+  const panel=this.b.panel;
+  if(this.b.hasAttribute('data-saver')&&panel?.idleWall?.firstElementChild===this.b){
+   this.stopAudio();this.radio?.cancel();
+   panel.livePlayer.open(key,this.b);
+   return;
+  }
   this.live??=new LivePlayer(this.playerHost(),channels,k=>this.b.translateWall?.(k)||k);
   this.live.inlinePreference=true;this.live.lastKey=this.live.storageKey;
   this.live.open(key);
@@ -649,7 +729,7 @@ export class WallStudio {
    this.paint();return;
   }
   if(k==='profiles'){
-   if(!this.b.panel||this.b.hasAttribute('data-saver'))return;
+   if(!this.b.panel||this.b.hasAttribute('data-saver')||this.editor.visitor)return;
    this.b.exitBoard();
    this.b.panel.profilesUI.show('profile_switch');return;
   }
@@ -666,6 +746,7 @@ export class WallStudio {
   if(!sheet.open)sheet.showModal();
  }
  async click(event){
+  if(event.target.closest('.nh-live-viewer'))return;
   const el=event.target.closest('[data-cmd]'),kind=event.target.closest('[data-kind]')?.dataset.kind;
   if(!el){
    if(this.editing||event.target.closest('button,select,input,.sheet'))return;
@@ -691,11 +772,19 @@ export class WallStudio {
    if(playing)this.listen();return;
   }
   if(!d)return;
+  const ed=this.editor;
+  if(cmd==='gallery'){ed.openGallery();return;}
+  if(cmd==='undo'){ed.goBack();return;}
+  if(cmd==='tool'){ed.tab=id;ed.top=true;ed.exact=false;this.selected=null;}
+  if(cmd==='grid')ed.grid=!ed.grid;
+  if(cmd==='format')ed.portrait=id==='portrait';
+  if(cmd==='choose'){ed.top=true;this.selected=id;ed.exact=false;}
+  if(['template','theme','size','front','remove'].includes(cmd))ed.remember();
   const w=d.widgets.find(w=>w.kind===this.selected);
-  if(cmd==='preview'){this.stop();this.preview=!this.preview;this.override=null;}
-  if(cmd==='cancel'){this.stop();this.draft=null;this.override=null;this.preview=false;}
+  if(cmd==='preview'||cmd==='visitor'){this.stop();ed.visitor=cmd==='visitor';this.preview=!this.preview;this.override=null;}
+  if(cmd==='cancel'){this.stop();ed.reset();this.draft=null;this.override=null;this.preview=false;}
   if(cmd==='template'){
-   d.layout=id;d.widgets=this.copyLayout(id);this.selected=d.widgets[0]?.kind;
+   d.layout=id;d.widgets=ed.template(id);this.selected=null;
   }
   if(cmd==='theme')d.theme=id;
   if(cmd==='size'&&w){
@@ -711,29 +800,15 @@ export class WallStudio {
    const display=d;
    try{
     if(!await this.b.saveDesign(display,this.share))throw Error();
-    this.s.display=display;this.s.share=this.share;this.draft=null;this.override=null;
+    if(this.draft!==display)return;
+    this.s.display=display;this.s.share=this.share;this.draft=null;this.override=null;ed.reset();
    }catch{this.note(this.b.words[22]);return;}finally{this.saving=false;}
   }
   this.b.render();
  }
  remove(k){
   this.draft.widgets=this.draft.widgets.filter(w=>w.kind!==k);
-  this.selected=this.draft.widgets.at(-1)?.kind;
- }
- add(k){
-  if(!this.can(k)){this.note(this.t(59)+' · '+this.label(k));return;}
-  const list=this.draft.widgets;
-  if(!list.some(w=>w.kind===k)){
-   const [w,h]=sizes[k]||[265,216];
-   const item=widget(k,Math.round((1000-w)/2),Math.round((1000-h)/2),w,h,['arch','date','clock','mode','brand'].includes(k)?'clear':'glass');
-   let best=Infinity;
-   for(let y=25;y<=1000-h;y+=35)for(let x=975-w;x>=0;x-=35){
-    const overlap=list.reduce((s,u)=>s+Math.max(0,Math.min(x+w,u.x+u.w)-Math.max(x,u.x))*Math.max(0,Math.min(y+h,u.y+u.h)-Math.max(y,u.y)),0);
-    if(overlap<best){best=overlap;item.x=x;item.y=y;}
-   }
-   list.push(item);
-  }
-  this.selected=k;
+  this.selected=null;this.editor.exact=false;
  }
  change(el){
   const k=el.dataset.change,v=el.value;
@@ -741,22 +816,25 @@ export class WallStudio {
   if(k==='voice'||k==='track'){this.stopAudio();this[k]=+v;if(k==='voice')this.track=0;this.fillStudio();return;}
   if(!k||!this.editing||this.saving)return;
   const w=this.draft.widgets.find(w=>w.kind===this.selected);
-  if(k==='share'){this.share=el.checked;return;}
+  this.editor.remember();
+  if(k==='share')this.share=el.checked;
   if(k==='mode')this.draft.mode=v;
-  if(k==='selected')this.selected=v;
-  if(k==='add'&&v){if(!this.can(v)){this.note(this.t(59)+' · '+this.label(v));el.value='';return;}this.add(v);}
   if(k==='dynamic')this.draft.dynamic=el.checked;
-  if(k==='arch'){if(el.checked)this.add('arch');else this.remove('arch');}
+  if(k==='arch'){
+   if(el.checked&&this.can('arch')&&!this.draft.widgets.some(item=>item.kind==='arch'))this.draft.widgets.push(this.editor.proposal('arch'));
+   else if(!el.checked)this.remove('arch');
+  }
   if(k==='look'&&w)w.look=v;
-  if(w&&['x','y','w','h'].includes(k)){w[k]=+v;this.fit(w);}
+  if(w&&['x','y','w','h'].includes(k)){this.editor.exact=true;w[k]=clamp(Math.round(Number(v)*10),['w','h'].includes(k)?45:0,1000);this.fit(w);}
   this.b.render();
   this.q('[data-change="'+k+'"]')?.focus({preventScroll:true});
  }
  fit(w){w.x=clamp(w.x,0,1000-w.w);w.y=clamp(w.y,0,1000-w.h);}
  begin(e){
   const el=e.target.closest('.widget');
-  if(!this.editing||!el||!e.isPrimary||e.button!==0||this.saving)return;
+  if(this.editor.dlg||!this.editing||!el||!e.isPrimary||e.button!==0||this.saving)return;
   e.preventDefault();this.selected=el.dataset.kind;
+  this.editor.tab='widgets';this.editor.top=true;this.editor.exact=false;
   const item=this.draft.widgets.find(w=>w.kind===this.selected);
   const rect=this.q('.stage').getBoundingClientRect();
   this.dragging={id:e.pointerId,item,el,start:{...item},x:e.clientX,y:e.clientY,resize:e.target.matches('.handle'),rect};
@@ -766,8 +844,13 @@ export class WallStudio {
   const a=this.dragging;if(!a||e.pointerId!==a.id)return;
   const {item,start,rect}=a;
   const dx=Math.round(1000*(e.clientX-a.x)/rect.width),dy=Math.round(1000*(e.clientY-a.y)/rect.height);
-  if(a.resize){item.w=clamp(start.w+dx,45,1000-start.x);item.h=clamp(start.h+dy,45,1000-start.y);}
-  else{item.x=start.x+dx;item.y=start.y+dy;this.fit(item);}
+  if(!a.moved){
+   if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<3)return;
+   this.editor.remember();a.moved=true;
+  }
+  const snap=n=>this.editor.grid?Math.round(n/50)*50:n;
+  if(a.resize){item.w=clamp(snap(start.w+dx),45,1000-start.x);item.h=clamp(snap(start.h+dy),45,1000-start.y);}
+  else{item.x=snap(start.x+dx);item.y=snap(start.y+dy);this.fit(item);}
   a.el.style.cssText=this.styleWidget(item);
  }
  drop(){
@@ -776,11 +859,12 @@ export class WallStudio {
   this.q('[data-kind="'+this.selected+'"]')?.focus({preventScroll:true});
  }
  key(e){
-  const k=e.target.dataset.kind;if(!k)return;
+  const k=e.target.dataset.kind;if(!k||this.editor.dlg||this.saving)return;
   if(!this.editing){if(e.key==='Enter'||e.key===' '){e.preventDefault();this.detail(k);}return;}
   const arrows={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
   if(!arrows[e.key]&&e.key!=='Enter')return;
-  e.preventDefault();this.selected=k;
+  e.preventDefault();this.editor.tab='widgets';this.selected=k;
+  if(e.key!=='Enter')this.editor.remember();
   const w=this.draft.widgets.find(u=>u.kind===k),[dx,dy]=arrows[e.key]||[0,0];
   if(e.shiftKey){w.w=clamp(w.w+dx*5,45,1000-w.x);w.h=clamp(w.h+dy*5,45,1000-w.y);}
   else{w.x+=dx*5;w.y+=dy*5;this.fit(w);}

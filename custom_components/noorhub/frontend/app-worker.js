@@ -82,6 +82,15 @@ self.addEventListener('fetch',event=>{
     const active=(client&&await read(pin+client))||await current();
     if(active){
       const cached=await (await caches.open(active)).match(req,{ignoreSearch:true});
+      // A shared release cache must never bake one profile's colour into the manifest.
+      if(cached&&req.url.startsWith(base+'app.webmanifest?')){
+        const color=new URL(req.url).searchParams.get('bar');
+        if(/^[a-f0-9]{6}$/i.test(color)){
+          const manifest=await cached.json();
+          manifest.theme_color='#'+color;
+          return new Response(JSON.stringify(manifest),{headers:{'Content-Type':'application/manifest+json','Cache-Control':'no-store'}});
+        }
+      }
       // Preserve the request's version query in import.meta.url for custom element names.
       if(cached)return new Response(cached.body,{headers:cached.headers,status:cached.status});
     }

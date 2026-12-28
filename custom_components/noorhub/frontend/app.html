@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#064f46">
+<meta name="theme-color" content="#f9f4e9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NoorHub">
 <meta name="referrer" content="no-referrer">
@@ -19,6 +19,9 @@ button{color:white;background:#07564d;padding:14px 22px;font:inherit;border:0;bo
 #code:not(:empty){background:#f8eed8;border-radius:16px;padding:12px 4px;font-size:clamp(23px,7vw,34px);line-height:1.35;white-space:nowrap}#remaining{font-variant-numeric:tabular-nums}#hint:not(:empty){margin:12px auto;font-size:15px;max-width:320px}#browser{color:#07564d;background:transparent;text-decoration:underline}button{min-height:44px}#install:not([hidden])+#go{background:transparent;color:#07564d}
 @media(max-width:420px){main{padding:24px 18px}}@media(prefers-color-scheme:dark){body{background:#102e2a;color:#fff4d8}main{background:#183c36}#hint,#remaining,small,#install:not([hidden])+#go,#browser{color:#e1d5bc}#code:not(:empty){background:#102e2a;color:#ffdd97}button{background:#f1d7a2;color:#12382d}}
 [hidden]{display:none!important}small{display:block;color:#605037}#banner{position:fixed;inset:auto 10px max(16px,env(safe-area-inset-bottom));margin:auto;max-width:28em;z-index:50000;font-size:14px}
+#activation input{display:block;margin:10px auto 16px;padding:14px 6px;width:100%;max-width:19em;border:1px solid #aa8b52;border-radius:12px;background:#fff9ec;color:#173c36;text-align:center;font:600 clamp(17px,5vw,23px) monospace;letter-spacing:1px}
+#activation label{display:block;font-weight:600}#activation p{margin:4px 0 12px;font-size:14px}#activation button{margin:4px 0}
+@media(prefers-color-scheme:dark){#activation input{background:#102e2a;color:#fff4d8}}
 </style>
 <script type="module" src="./app.js"></script>
 </head>
@@ -27,6 +30,12 @@ button{color:white;background:#07564d;padding:14px 22px;font:inherit;border:0;bo
 <h1>NoorHub</h1><p id="status" role="status">NoorHub Connect</p><output id="code" dir="ltr"></output>
 <small id="remaining" dir="auto"></small>
 <small id="hint"></small>
+<form id="activation" hidden autocomplete="off">
+<label for="activation-code"></label>
+<input id="activation-code" dir="ltr" spellcheck="false" autocapitalize="characters" autocorrect="off" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="20" required>
+<p role="alert"></p>
+<button type="submit"></button>
+</form>
 <button id="install" hidden></button><button id="go" hidden></button>
 <button id="browser" hidden></button>
 </main><div id="mount"></div><button hidden id="banner"></button>
