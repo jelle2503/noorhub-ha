@@ -40,6 +40,7 @@ export function screenCard(panel, edit, esc, t){
  const budgets=admin?info.limits:info.balances;
  const people=Object.keys(budgets||{}).filter(id=>budgets[id].minutes>0&&
    (Object.hasOwn(family.members,id)||budgets[id].name!=null));
+ const ownDevice=family?.device_trust?.personal&&people.includes(family.active);
  const activeId=info.watching&&!movie?people.find(id=>budgets[id].counting):null;
  const overview=people.length?`<section class="tv-budgets" aria-label="${t('Vandaag over')}">
    <div class="tv-title"><strong>${t('Vandaag over')}</strong></div>
@@ -64,7 +65,7 @@ export function screenCard(panel, edit, esc, t){
    <small class="muted">${t('Nieuw dagtegoed om 06:00')}</small>
    ${family?.linked&&!info.own_control?'':info.unlocked?panel.button(movie?'Filmavond beëindigen':'Kijken beëindigen','screen_lock','','primary'):
     info.available&&!info.blocked?`<form data-screen-code class="row">
-     <label class="field">${t('Pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>
+     ${ownDevice?'<bdi>'+esc(panel.profilesUI.name(family.active))+'</bdi>':`<label class="field">${t('Pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>`}
      <button type="submit" class="btn primary">${t('Tv vrijgeven')}</button></form>`:''}
    ${!movie?`<details class="tv-movie" data-editor="tv-movie"><summary>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 4v16M17 4v16M2 9h5m-5 6h5M17 9h5m-5 6h5M10 9l4 3-4 3z"/></svg>
@@ -114,7 +115,7 @@ export function bindScreen(panel, t){
  if(watch)watch.onsubmit=async event=>{
   event.preventDefault();
   if(panel.busy)return;
-  const code=watch.elements.code.value;
+  const code=watch.elements.code?.value??{device:true};
   watch.reset();
   await panel.change('screen_unlock',code);
  };

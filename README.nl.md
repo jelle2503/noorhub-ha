@@ -1,10 +1,23 @@
 # NoorHub · Nederlands
 
-## Nieuw in 1.0.8
+## Nieuw in 1.0.9
 
+- **Buitenshuis koppelen** — Maak in Beheer bij Apparaten en Connect een link voor vijf minuten. Bevestig als eigenaar de laptopcode en je beheercode.
+- **Weer op Wall Display** — Kies in Widgets een cirkel of balk met het actuele weer uit Home Assistant.
+- **Vers kiezen op Wall Display** — Kies in Quran Studio een soerah en vers om mee te lezen.
+- **Prayer Journey op een tablet** — Sleep de zon of maan soepeler over de gebedsboog.
+- **Bron lezen in de Gezinsquiz** — Tik vóór je antwoord op Lees de bron, ook bij samen spelen.
+- **Toelichting bij een overlevering** — 161 vragen tonen uitleg en een bronlink. De overige 2.339 tonen de tekst.
+- **Bronnen in andere talen** — Ontbreekt een vertaling, dan zie je de Arabische hadith en waar mogelijk Engels.
+- **Uitgebreid weer** — Tik voor gevoelstemperatuur, vocht en wind als je weerbron die levert.
+- **Reciteur kiezen** — Kies in de widget een stem voor losse verzen of een hele soerah.
+- **Quran Studio bedienen** — Pauzeer, hervat of ga een vers terug of verder. Het volgende vers start vanzelf.
+- **Persoonlijk apparaat** — Vertrouw je eigen toestel in Instellingen na één code voor Privé of Beheer.
+- **TV-schermtijd op je eigen toestel** — Gebruik je eigen tegoed zonder code. Filmavond vereist goedkeuring.
+- **Vertrouwen intrekken** — Laat in Instellingen opnieuw om je code vragen. Een nieuwe pincode heft vertrouwen ook op.
 - **Wall Display bedienen** — Tik op widgets. Het kruisje rechtsboven blijft vijf seconden zichtbaar.
 - **Live tijdens de schermbeveiliging** — Start Makkah of Madinah. Na sluiten speelt Live door.
-- **Widgetgalerij** — Zoek tot 64 widgets per onderwerp, afhankelijk van je modules en pakket.
+- **Widgetgalerij** — Zoek tot 67 widgets per onderwerp, afhankelijk van je modules en pakket.
 - **Wall Display bewerken** — Elk profiel kiest Indeling, Widgets, Thema en Privacy.
 - **Audio wisselen** — Quran Studio of radio stopt Live zodra je de nieuwe audio hoort.
 - **Bediening op tablet en telefoon** — Spelerkeuzes houden het scherm open. Beheer verloopt gewoon.
@@ -126,7 +139,7 @@ Na de betaalbevestiging activeert NoorHub je licentie automatisch, ook bij verle
 - **Dua Library** — Doorzoek 245 dua’s, bekijk de bronnen en bewaar je favorieten.
 - **Jumu'ah Experience** — Bekijk de tijd voor het vrijdaggebed en open Al-Kahf. Met Plus of Family kun je de recitatie automatisch laten afspelen.
 - **Zakat Center** — Bereken snel of loop je zakatjaar stap voor stap na. Vergelijk de nisab in goud en zilver of vul die in. Verberg bedragen. Bij vertrek worden ze gewist.
-- **Wall Display** — Kies uit 11 indelingen en tot 64 widgets per profiel. Bedien Live in de schermbeveiliging. Tik voor de sluitknop.
+- **Wall Display** — Kies uit 11 indelingen en tot 67 widgets per profiel. Bedien Live in de schermbeveiliging. Tik voor de sluitknop.
 - **Ayah of the Day** — Koranverskaart met vertaling en recitatie.
 - **Hadith-bibliotheek** — Zoek op onderwerp, bekijk de bronnen en bewaar je favorieten.
 - **Sadaqah** — Kies in de tuin een goede daad, alleen of samen. Een bloem markeert de dag zonder een bedrag op te slaan.

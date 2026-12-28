@@ -1,10 +1,23 @@
 # NoorHub · Deutsch
 
-## Neu in 1.0.8
+## Neu in 1.0.9
 
+- **Unterwegs koppeln** — Als Inhaber unter Verwaltung, Geräte und Connect einen Link für fünf Minuten erstellen. Laptopcode und Admin-PIN bestätigen.
+- **Wetteranzeige** — In den Widgets Wetter aus Home Assistant als Kreis oder Leiste wählen.
+- **Verse** — In Quran Studio Sure und Vers zum Mitlesen wählen.
+- **Prayer Journey** — Sonne und Mond auf Tablets flüssiger verschieben.
+- **Familienquiz** — Quelle vor der Antwort öffnen, auch im Gruppenspiel.
+- **Hadith** — 161 Fragen mit Erklärung und Link, 2.339 mit Text.
+- **Übersetzung** — Fehlt sie, erscheint der Hadith auf Arabisch und möglichst auch Englisch.
+- **Wetterdetails** — Für gefühlte Temperatur, Luftfeuchte und Wind antippen, sofern verfügbar.
+- **Rezitator** — Stimme für Verse oder ganze Suren im Widget wählen.
+- **Wiedergabe** — Pause, weiter oder springen. Der nächste Vers startet automatisch.
+- **Eigenes Gerät** — In den Einstellungen Privat oder Verwaltung einmal per PIN freigeben.
+- **Fernsehzeit** — Eigenes Guthaben ohne PIN nutzen. Filmabend erfordert Zustimmung.
+- **Vertrauen entziehen** — PIN-Abfrage in den Einstellungen oder durch neue PIN aktivieren.
 - **Wall Display** — Widget antippen. Oben rechts erscheint fünf Sekunden lang ein Kreuz.
 - **Live im Schoner** — Makkah oder Madinah starten. Beim Schließen läuft Live weiter.
-- **Galerie** — Je nach Paket und Modulen bis zu 64 Widgets nach Thema suchen.
+- **Galerie** — Je nach Paket und Modulen bis zu 67 Widgets nach Thema suchen.
 - **Editor** — Jedes Profil hat Layout, Widgets, Design und Datenschutz.
 - **Ton** — Sobald Studio oder Radio spielt, endet Live.
 - **Bedienung** — Der Schoner bleibt offen. Der Adminzugang läuft normal ab.
@@ -126,7 +139,7 @@ Nach der Zahlungsbestätigung aktiviert NoorHub deine Lizenz automatisch, auch b
 - **Dua Library** — Durchsuche 245 Duas, prüfe die Quellen und speichere deine Favoriten.
 - **Jumu'ah Experience** — Sieh dir die Zeit für das Freitagsgebet an und öffne Al-Kahf. Mit Plus oder Family kannst du die Rezitation automatisch abspielen lassen.
 - **Zakat Center** — Zakatjahr schnell oder schrittweise prüfen. Gold- und Silbernisab vergleichen oder eingeben. Beträge verbergen. Beim Verlassen werden sie gelöscht.
-- **Wall Display** — Wähle aus 11 Layouts und bis zu 64 Widgets je Profil. Steuere Live im Bildschirmschoner. Tippe für die Schließtaste.
+- **Wall Display** — Wähle aus 11 Layouts und bis zu 67 Widgets je Profil. Steuere Live im Bildschirmschoner. Tippe für die Schließtaste.
 - **Ayah of the Day** — Koranvers-Karte mit Übersetzung und Rezitation.
 - **Hadith-Bibliothek** — Suche nach Themen, prüfe die Quellen und speichere deine Favoriten.
 - **Sadaqah** — Im Garten allein oder gemeinsam Gutes wählen. Tagesblume ohne Betrag.

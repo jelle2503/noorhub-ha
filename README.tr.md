@@ -1,10 +1,23 @@
 # NoorHub · Türkçe
 
-## Yenilikler · 1.0.8
+## Yenilikler · 1.0.9
 
+- **Dışarıda eşleştirme** — Sahip, Yönetim altında Cihazlar ve Connect’te beş dakikalık bağlantı oluşturur. Bilgisayar kodunu ve yönetici PIN’ini onaylayın.
+- **Hava durumu** — Bileşenlerde Home Assistant hava durumunu daire veya şerit olarak seçin.
+- **Ayetler** — Quran Studio’da sure ve ayet seçip takip edin.
+- **Prayer Journey** — Tablette güneşi veya ayı daha akıcı sürükleyin.
+- **Aile testi** — Grup oyununda da yanıtlamadan önce kaynağı okuyun.
+- **Hadis** — 161 soruda açıklama ve bağlantı, 2339 soruda metin var.
+- **Çeviri** — Çeviri yoksa hadis Arapça ve varsa İngilizce gösterilir.
+- **Hava ayrıntıları** — Varsa hissedilen sıcaklık, nem ve rüzgâr için dokunun.
+- **Kâri** — Bileşende ayet veya sure için ses seçin.
+- **Oynatma** — Duraklatın, sürdürün veya atlayın. Sonraki ayet otomatik başlar.
+- **Kişisel cihaz** — Ayarlar’da Özel veya Yönetim için PIN’i bir kez onaylayın.
+- **TV süresi** — Kendi sürenizi PIN’siz kullanın. Film gecesi onay gerektirir.
+- **Güveni kaldırma** — Ayarlar’da PIN sorusunu açın veya PIN’i değiştirin.
 - **Wall Display** — Bir bileşene dokunun. Sağ üstteki çarpı 5 saniye görünür.
 - **Canlı yayın** — Mekke veya Medine’yi açın. Ekran koruyucu kapanınca yayın sürer.
-- **Galeri** — Paket ve modüllere göre 64’e kadar bileşeni konuyla arayın.
+- **Galeri** — Paket ve modüllere göre 67’e kadar bileşeni konuyla arayın.
 - **Düzenleyici** — Her profilde düzen, bileşenler, tema ve gizlilik var.
 - **Ses** — Stüdyo veya radyo çalmaya başlayınca yayın durur.
 - **Denetimler** — Ekran açık kalır, yönetici oturumu uzamaz.
@@ -126,7 +139,7 @@ Herhangi bir profilden NoorHub → Abonelik açın. Aylık veya yıllık Plus ya
 - **Dua Kütüphanesi** — 245 dua içinde arama yapın, kaynaklara bakın ve favorilerinizi kaydedin.
 - **Cuma Deneyimi** — Cuma namazı vaktini görün ve Kehf suresini açın. Plus veya Family ile tilavetin otomatik olarak çalınmasını planlayabilirsiniz.
 - **Zekât Merkezi** — Zekât yılını hızlı veya adım adım incele. Altın ve gümüş nisabını karşılaştır veya gir. Tutarları gizle. Çıkınca silinir.
-- **Duvar Ekranı** — Her profil için 11 düzen ve 64’e kadar bileşen seçin. Ekran koruyucuda yayını yönetin. Kapatma için dokunun.
+- **Duvar Ekranı** — Her profil için 11 düzen ve 67’e kadar bileşen seçin. Ekran koruyucuda yayını yönetin. Kapatma için dokunun.
 - **Günün Ayeti** — Çeviri ve tilavet içeren Kur'an ayeti kartı.
 - **Hadis Kütüphanesi** — Konuya göre arayın, kaynakları inceleyin ve favorilerinizi kaydedin.
 - **Sadaka** — Bahçede tek başına veya ailece bir iyilik seç. Günün çiçeği, tutar kaydedilmez.

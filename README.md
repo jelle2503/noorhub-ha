@@ -36,6 +36,14 @@ Ga thuis naar **Instellingen → Beheer → Apparaten en Connect**. Kies op een 
 
 Kies onder **Beheer → TV en schermen → Schermbeveiliging** voor Wall Display en stel de wachttijd in. Elk profiel kan een eigen indeling maken en widgets vooraf bekijken. Tik op een widget om die te bedienen. Het kruisje blijft vijf seconden zichtbaar. De schermbeveiliging werkt alleen lokaal.
 
+### Pair a laptop away from home
+
+On your linked device, the Home Assistant owner opens **Settings → Admin → Devices and Connect → Pair away from home** and selects the profile. Open the private link on your laptop within five minutes. Confirm its eight digits and your administrator PIN on the original device. Bookmark the page after pairing. Check your employer’s policy before using a work laptop. Anyone with access to an unlocked trusted device can use the enabled sections. Leave PIN checks on for shared or managed devices. Under **Settings → General → Personal device**, turn trust on or require the PIN again. A new PIN also cancels trust. Revoke a lost device in Home Assistant under paired devices.
+
+### Een laptop buitenshuis koppelen
+
+Open als eigenaar op je gekoppelde apparaat **Instellingen → Beheer → Apparaten en Connect → Buitenshuis koppelen**. Kies het profiel en open de privélink binnen vijf minuten op de laptop. Bevestig de acht cijfers en je beheercode op het oorspronkelijke apparaat. Bewaar na het koppelen de pagina als bladwijzer. Controleer bij een werklaptop of privégebruik is toegestaan. Wie een ontgrendeld, vertrouwd apparaat gebruikt, kan de vrijgegeven onderdelen openen. Laat de pincode aan op gedeelde en beheerde apparaten. Bij **Instellingen → Algemeen → Persoonlijk apparaat** kun je vertrouwen in- of uitschakelen. Een nieuwe pincode heft het vertrouwen op. Trek bij verlies de koppeling in via de gekoppelde apparaten in Home Assistant.
+
 ## Plans and activation
 
 **Basic is free.** Prayer times, the prayer countdown, the standard adhan and Quran playback work without a licence. One optional licence covers one installation. The totals below count module permissions for a new installation. Each plan includes the preceding plan. Monthly and annual terms grant the same permissions.
@@ -245,7 +253,7 @@ Settings, the licence check and the bundled reading collections run in Home Assi
 | Tafsir | Expanding the commentary requests the chosen edition and verse. Source links open the corresponding provider. | `api.quran.com`, `quranenc.com`, `quran.com` |
 | NoorHub Live | Starting Makkah or Madinah Live requests the current stream address and video segments. | `aloula.faulio.com`, `live.kwikmotion.com` |
 | Dua and Adhkar audio | When you play a supported recording on this device or a selected speaker. | `audio.opendua.org` |
-| NoorHub Connect | Pair at home over trusted HTTPS. On registered systems an administrator approves the profile and temporary code. Optional access away from home uses an outgoing connection. Select Home only to keep local pairing or revoke the device entirely. Manage pre-existing external access separately. | `provision.noorhubhome.com`, `challenges.cloudflare.com`, `noorhubhome.com`, `connect.noorhubhome.com` |
+| NoorHub Connect | Pair at home over trusted HTTPS or use a five-minute invitation from the owner. The laptop loads the public web app from the Connect service, which retrieves the published files from GitHub. On registered systems an administrator approves the profile and temporary code. Optional access away from home uses an outgoing connection. Select Home only to keep local pairing or revoke the device entirely. Manage pre-existing external access separately. | `provision.noorhubhome.com`, `challenges.cloudflare.com`, `noorhubhome.com`, `connect.noorhubhome.com`, `raw.githubusercontent.com` (via Connect) |
 | Local web app | On registered systems the service publishes a private IPv4 address in public DNS under a unique name. Certificate renewal is automatic. The certificate key stays on the device. Admins may pause this local service without changing Home Assistant. | `provision.noorhubhome.com`, `lan.noorhubhome.com` |
 | Mushaf | The browser requests pages, fonts, text, tajwid and selected verse audio from these providers. Page positions, stars and notes stay in the local profile. | `www.assabile.com`, `api.quranpedia.net`, `api.quran.com`, `everyayah.com` |
 | Masjid Connect | The integration checks the directory and live status. Playing a broadcast loads audio, and the visible card can request sound levels. The test mosque has a fictional programme. | `masjid.noorhubhome.com` |

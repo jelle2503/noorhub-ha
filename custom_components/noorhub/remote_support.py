@@ -215,6 +215,10 @@ async def dispatch(rt, connection, msg, access):
         if rt and rt.remote_support.owner is connection:
             rt.remote_support.stop("stopped")
         raise PermissionError
+    if action in ("invite","confirm_invite","cancel_invite"):
+        if not connection.user.is_owner:
+            raise PermissionError
+        return await rt.connect.invitation(connection,{k:v for k,v in msg.items() if k not in ("id","type")},permitted)
     support = rt.remote_support
     if not action.startswith("support_"):
         view = await rt.connect.manage(msg, connection, permitted)

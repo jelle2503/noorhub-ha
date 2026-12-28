@@ -1,10 +1,23 @@
 # NoorHub · Bahasa Indonesia
 
-## Yang baru di 1.0.8
+## Yang baru di 1.0.9
 
+- **Tautkan dari luar** — Pemilik membuat tautan lima menit di Kelola, Perangkat dan Connect. Konfirmasi kode laptop dan PIN pengelola.
+- **Cuaca** — Pilih lingkaran atau bilah cuaca Home Assistant di Widget.
+- **Ayat** — Pilih surah dan ayat di Quran Studio untuk mengikuti bacaan.
+- **Prayer Journey** — Geser matahari atau bulan lebih lancar di tablet.
+- **Kuis keluarga** — Buka sumber sebelum menjawab, juga saat bermain bersama.
+- **Hadis** — 161 soal dengan penjelasan dan tautan, 2.339 dengan teks.
+- **Terjemahan** — Jika belum tersedia, baca hadis dalam bahasa Arab dan bila ada bahasa Inggris.
+- **Rincian cuaca** — Ketuk untuk suhu terasa, kelembapan, dan angin bila tersedia.
+- **Qari** — Pilih suara untuk ayat atau surah lengkap di widget.
+- **Pemutar** — Jeda, lanjutkan atau lewati. Ayat berikutnya diputar otomatis.
+- **Perangkat pribadi** — Konfirmasi PIN sekali di Pengaturan untuk Pribadi atau Kelola.
+- **Waktu TV** — Gunakan jatah sendiri tanpa PIN. Malam film perlu persetujuan.
+- **Cabut kepercayaan** — Aktifkan lagi PIN di Pengaturan atau ubah PIN.
 - **Wall Display** — Ketuk widget. Tombol tutup di kanan atas muncul 5 detik.
 - **Siaran langsung** — Putar Makkah atau Madinah. Siaran berlanjut saat keluar.
-- **Galeri** — Cari hingga 64 widget menurut topik, modul dan paket.
+- **Galeri** — Cari hingga 67 widget menurut topik, modul dan paket.
 - **Editor** — Tiap profil punya tata letak, widget, tema dan privasi.
 - **Audio** — Studio atau radio menghentikan Live saat mulai berbunyi.
 - **Kontrol** — Pengaman layar tetap terbuka tanpa memperpanjang sesi admin.
@@ -126,7 +139,7 @@ NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, te
 - **Perpustakaan Doa** — Cari di antara 245 doa, periksa sumbernya, dan simpan favorit Anda.
 - **Pengalaman Jumat** — Lihat waktu salat Jumat dan buka Al-Kahfi. Dengan Plus atau Family, Anda dapat menjadwalkan pemutaran tilawah otomatis.
 - **Pusat Zakat** — Periksa tahun zakat secara cepat atau bertahap. Bandingkan nisab emas dan perak atau isi sendiri. Sembunyikan nominal. Data dihapus saat keluar.
-- **Layar Dinding** — Pilih 11 tata letak dan hingga 64 widget per profil. Kontrol Live di pengaman layar. Ketuk untuk melihat tombol tutup.
+- **Layar Dinding** — Pilih 11 tata letak dan hingga 67 widget per profil. Kontrol Live di pengaman layar. Ketuk untuk melihat tombol tutup.
 - **Ayat Hari Ini** — Kartu ayat Al-Qur'an dengan terjemahan dan tilawah.
 - **Perpustakaan Hadis** — Cari berdasarkan topik, periksa sumber, dan simpan favorit.
 - **Sedekah** — Pilih amal di taman sendiri atau bersama. Bunga harian tanpa nilai.

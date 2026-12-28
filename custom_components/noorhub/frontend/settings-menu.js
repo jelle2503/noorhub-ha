@@ -21,6 +21,35 @@ const ring='<svg viewBox="-110 -110 220 220" aria-hidden="true" fill="none" stro
 
 const locales=['nl','en','de','fr','es','tr','id','ar','ur'];
 const words={
+ inviteIntro:'Kies het profiel en open de tijdelijke link op het andere apparaat. De link vervalt na vijf minuten. Bevestig alleen een code die je op dat apparaat ziet.|Select the profile and open the five-minute link on the other device. Only confirm a code you see on that device.|Wähle ein Profil und öffne den Link auf dem anderen Gerät. Er gilt fünf Minuten. Bestätige nur den dort angezeigten Code.|Choisissez le profil et ouvrez le lien sur l’autre appareil. Il expire dans cinq minutes. Confirmez uniquement le code affiché sur cet appareil.|Elige el perfil y abre el enlace en el otro dispositivo. Caduca en cinco minutos. Confirma solo el código que veas allí.|Profili seçip bağlantıyı diğer cihazda aç. Bağlantı beş dakika geçerlidir. Sadece o cihazda gördüğün kodu onayla.|Pilih profil dan buka tautan di perangkat lain. Tautan berlaku lima menit. Konfirmasi hanya kode yang terlihat di perangkat itu.|اختر الملف الشخصي وافتح الرابط على الجهاز الآخر خلال خمس دقائق. لا تؤكّد إلا الرمز الذي تراه على ذلك الجهاز.|پروفائل منتخب کریں اور پانچ منٹ کے اندر دوسرے آلے پر لنک کھولیں۔ صرف اسی آلے پر نظر آنے والے کوڈ کی تصدیق کریں۔',
+ inviteProfile:'Profiel|Profile|Profil|Profil|Perfil|Profil|Profil|الملف الشخصي|پروفائل',
+ inviteMake:'Uitnodiging maken|Create invitation|Einladung erstellen|Créer une invitation|Crear invitación|Davet oluştur|Buat undangan|إنشاء دعوة|دعوت بنائیں',
+ inviteURL:'Privélink|Private link|Privater Link|Lien privé|Enlace privado|Özel bağlantı|Tautan pribadi|رابط خاص|نجی لنک',
+ inviteCopy:'Link kopiëren|Copy link|Link kopieren|Copier le lien|Copiar enlace|Bağlantıyı kopyala|Salin tautan|نسخ الرابط|لنک کاپی کریں',
+ inviteNewCode:'Koppelcode op het nieuwe apparaat|Code on the new device|Code auf dem neuen Gerät|Code sur le nouvel appareil|Código del nuevo dispositivo|Yeni cihazdaki kod|Kode di perangkat baru|الرمز على الجهاز الجديد|نئے آلے کا کوڈ',
+ inviteConfirm:'Beheercode ter bevestiging|Administrator PIN to confirm|Zur Bestätigung die Admin-PIN eingeben|Code administrateur pour confirmer|PIN de administrador para confirmar|Onay için yönetici PIN’i|PIN pengelola untuk konfirmasi|رمز المشرف للتأكيد|تصدیق کے لیے منتظم کا پن',
+ inviteAway:'Ook buitenshuis toestaan|Allow remote access|Fernzugriff erlauben|Autoriser l’accès à distance|Permitir acceso remoto|Uzaktan erişime izin ver|Izinkan akses jarak jauh|السماح بالوصول عن بُعد|دور سے رسائی کی اجازت دیں',
+ inviteCancel:'Annuleren|Cancel|Abbrechen|Annuler|Cancelar|İptal|Batal|إلغاء|منسوخ کریں',
+ inviteCopied:'Link gekopieerd|Link copied|Link kopiert|Lien copié|Enlace copiado|Bağlantı kopyalandı|Tautan disalin|تم نسخ الرابط|لنک کاپی ہو گیا',
+ inviteCodes:'Controleer beide codes.|Check both codes.|Prüfe beide Codes.|Vérifiez les deux codes.|Comprueba ambos códigos.|İki kodu da kontrol et.|Periksa kedua kode.|تحقق من الرمزين.|دونوں کوڈ دیکھیں۔',
+ inviteOnce:'Geldig voor één apparaat.|Valid for one device.|Für ein Gerät gültig.|Valable pour un appareil.|Válido para un dispositivo.|Tek cihaz için geçerli.|Berlaku untuk satu perangkat.|صالح لجهاز واحد.|صرف ایک آلے کے لیے۔',
+ inviteExpired:'Uitnodiging verlopen|Invitation expired|Einladung abgelaufen|Invitation expirée|Invitación caducada|Davetin süresi doldu|Undangan kedaluwarsa|انتهت صلاحية الدعوة|دعوت کی مدت ختم ہو گئی',
+ invitePaired:'Gekoppeld|Paired|Gekoppelt|Associé|Vinculado|Eşleştirildi|Tertaut|تم الاقتران|منسلک ہو گیا',
+ inviteCancelled:'Geannuleerd|Cancelled|Abgebrochen|Annulé|Cancelado|İptal edildi|Dibatalkan|تم الإلغاء|منسوخ ہو گیا',
+ inviteError:'Controleer NoorHub Connect, de uitnodiging en de codes.|Check NoorHub Connect, the invitation and codes.|Prüfe NoorHub Connect, die Einladung und die Codes.|Vérifiez NoorHub Connect, l’invitation et les codes.|Comprueba NoorHub Connect, la invitación y los códigos.|NoorHub Connect’i, daveti ve kodları kontrol et.|Periksa NoorHub Connect, undangan, dan kode.|تحقق من NoorHub Connect والدعوة والرمزين.|NoorHub Connect، دعوت اور کوڈز دیکھیں۔',
+ trustLabel:'Persoonlijk apparaat|Personal device|Persönliches Gerät|Appareil personnel|Dispositivo personal|Kişisel cihaz|Perangkat pribadi|جهاز شخصي|ذاتی آلہ',
+ trustPrivate:'Privé|Private|Privat|Privé|Privado|Özel|Pribadi|خاص|نجی',
+ trustOwner:'Privé en Beheer|Private and management|Privat und Verwaltung|Espace privé et gestion|Privado y administración|Özel alan ve yönetim|Pribadi dan pengelolaan|الخصوصية والإدارة|نجی اور انتظامی ترتیبات',
+ trustFamily:'Gezinsbeheer|Family management|Familienverwaltung|Gestion familiale|Gestión familiar|Aile yönetimi|Kelola keluarga|إدارة الأسرة|خاندان کا انتظام',
+ trustOn:'Vertrouwd|Trusted|Vertrauenswürdig|Approuvé|De confianza|Güvenilir|Tepercaya|موثوق|قابل اعتماد',
+ trustOff:'Code vereist|Code required|Code erforderlich|Code requis|Código obligatorio|Kod gerekli|Perlu kode|الرمز مطلوب|کوڈ ضروری ہے',
+ trustWarn:'Iedereen met toegang tot dit ontgrendelde apparaat kan dit onderdeel openen. Gebruik dit alleen op je eigen toestel.|Anyone using this unlocked device can open this section. Only enable this on your personal device.|Jeder mit Zugriff auf das entsperrte Gerät kann diesen Bereich öffnen. Nur auf deinem eigenen Gerät aktivieren.|Toute personne utilisant cet appareil déverrouillé pourra ouvrir cette rubrique. Activez cette option uniquement sur votre appareil personnel.|Cualquiera que use el dispositivo desbloqueado podrá abrir esta sección. Actívalo solo en tu dispositivo personal.|Bu cihazın kilidi açıkken herkes bu bölüme girebilir. Yalnızca kendi cihazında etkinleştir.|Siapa pun dapat membuka bagian ini saat perangkat tidak terkunci. Aktifkan hanya di perangkat pribadi.|يمكن لأي شخص استخدام هذا القسم إذا كان الجهاز مفتوح القفل. فعّل هذا الخيار على جهازك الشخصي فقط.|آلہ کھلا ہو تو کوئی بھی اس حصے کو کھول سکتا ہے۔ صرف اپنے ذاتی آلے پر یہ سہولت فعال کریں۔',
+ trustPin:'Persoonlijke pincode|Personal PIN|Persönliche PIN|Code PIN personnel|PIN personal|Kişisel PIN|PIN pribadi|الرمز الشخصي|ذاتی پن',
+ trustAdmin:'Beheercode|Administrator PIN|Admin-PIN|Code administrateur|PIN de administrador|Yönetici PIN’i|PIN pengelola|رمز المشرف|منتظم کا پن',
+ trustDisable:'Weer om code vragen|Require PIN again|PIN wieder abfragen|Redemander le code|Volver a pedir el PIN|Tekrar PIN iste|Minta PIN lagi|طلب الرمز مجددًا|دوبارہ پن طلب کریں',
+ trustEnable:'Dit apparaat vertrouwen|Trust this device|Diesem Gerät vertrauen|Approuver cet appareil|Confiar en este dispositivo|Bu cihaza güven|Percayai perangkat ini|الوثوق بهذا الجهاز|اس آلے پر اعتماد کریں',
+ trustError:'Controleer je code en probeer opnieuw.|Check your PIN and try again.|Prüfe deine PIN und versuche es erneut.|Vérifiez le code et réessayez.|Comprueba tu PIN y vuelve a intentarlo.|PIN’i kontrol edip tekrar dene.|Periksa PIN dan coba lagi.|تحقق من الرمز وحاول مجددًا.|اپنا پن دیکھیں اور دوبارہ کوشش کریں۔',
+
  'Wekmoment':'Wekmoment|Alarm time|Weckzeit|Heure de réveil|Hora de alarma|Alarm saati|Waktu alarm|وقت المنبه|الارم کا وقت',
  'Tijdstip':'Tijdstip|Time|Uhrzeit|Heure|Hora|Saat|Waktu|الوقت|وقت',
  'na start laatste derde':'na start laatste derde|after the last third starts|nach Beginn des letzten Drittels|après le début du dernier tiers|tras comenzar el último tercio|son üçte bir başladıktan sonra|setelah awal sepertiga terakhir|بعد بداية الثلث الأخير|آخری تہائی شروع ہونے کے بعد',
@@ -34,6 +63,7 @@ const words={
  'Eigen audio-URL':'Eigen audio-URL|Custom audio URL|Eigene Audio-URL|URL audio personnelle|URL de audio personal|Özel ses bağlantısı|URL audio sendiri|رابط صوت خاص|اپنی آڈیو کا لنک',
  'Sla de opname op en kies daarna Opslaan voor de wekker.':'Sla de opname op en kies daarna Opslaan voor de wekker.|Save the recording first, then save the alarm.|Speichere erst die Aufnahme, dann den Wecker.|Enregistrez le son, puis le réveil.|Guarda la grabación y luego la alarma.|Önce ses kaydını, ardından alarmı kaydet.|Simpan rekaman, lalu simpan alarm.|احفظ التسجيل ثم احفظ المنبه.|پہلے ریکارڈنگ محفوظ کریں، پھر الارم۔',
  'Vaste tijd':'Vaste tijd|Fixed time|Feste Uhrzeit|Heure fixe|Hora fija|Sabit saat|Waktu tetap|وقت ثابت|مقررہ وقت',
+ awayPair:'Buitenshuis koppelen|Pair away from home|Außer Haus koppeln|Associer hors du domicile|Vincular fuera de casa|Ev dışında eşleştir|Pasangkan di luar rumah|الاقتران خارج المنزل|گھر سے باہر منسلک کریں',
  linkPhone:'Telefoon of tablet koppelen|Pair a phone or tablet|Telefon oder Tablet koppeln|Associer un téléphone ou une tablette|Vincular teléfono o tableta|Telefon veya tablet eşleştir|Pasangkan ponsel atau tablet|إقران هاتف أو جهاز لوحي|فون یا ٹیبلٹ منسلک کریں',
  audioDevices:'Speakers en groepen|Speakers and groups|Lautsprecher und Gruppen|Enceintes et groupes|Altavoces y grupos|Hoparlörler ve gruplar|Speaker dan grup|مكبرات الصوت والمجموعات|اسپیکر اور گروپ',
  family:'Gezin en toegang|Family and access|Familie und Zugriff|Famille et accès|Familia y acceso|Aile ve erişim|Keluarga dan akses|العائلة والوصول|خاندان اور رسائی',
@@ -105,6 +135,8 @@ export class SettingsMenu{
   mod(1,2,null,'ramadan suhoor');
   mod(1,15,null,'sunnah vasten');
   add(2,'pair','linkPhone','noorhub connect qr telefoon tablet phone',remote);
+  add(2,'invite','awayPair','laptop werk apparaat uitnodiging connect',!p.demo&&d.household?.active==='self'&&
+   (p._hass?.standalone?!!d.household.can_invite:!!p._hass?.user?.is_owner));
   add(2,'devices','connected','connect toegang intrekken',remote);
   add(2,'speakers','audioDevices','speaker groep geluid volume sendspin');
   add(2,'local','localApp','connect https netwerk',remote&&!p._hass?.noorhubFactory);
@@ -146,6 +178,7 @@ export class SettingsMenu{
    case 'updates':return p.systemCard(true);
    case 'diagnosis':return p.diagnosticCard();
    case 'privacy':return section(p.field('name','Naam van je NoorHub',p.data.settings.name)+p.usageChoice());
+   case 'invite':return section(p.invitationView());
    case 'pair':case 'devices':case 'local':case 'help':
     return `<section class="card full" data-remote data-remote-view="${id}" ${p._hass?.noorhubFactory?'data-setup-pair':''} data-i18n-skip></section>`;
    default:return '';

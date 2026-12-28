@@ -1,10 +1,23 @@
 # NoorHub · English
 
-## New in 1.0.8
+## New in 1.0.9
 
+- **Pair away from home** — Owners can create a five-minute link in Admin under Devices and Connect. Confirm the laptop code and admin PIN.
+- **Wall Display weather** — In Widgets choose a circle or bar for current Home Assistant weather.
+- **Wall Display verses** — Choose a surah and verse in Quran Studio to read along.
+- **Prayer Journey** — Drag the sun or moon more smoothly on tablets.
+- **Family Quiz sources** — Open the source before answering, even in a group.
+- **Hadith notes** — 161 questions show context and a link. The other 2,339 show the text.
+- **Translations** — Missing hadith translations show Arabic and English when available.
+- **Weather details** — Tap for feels-like temperature, humidity and wind where available.
+- **Reciters** — Select a voice for verses or full surahs in the widget.
+- **Studio controls** — Pause, resume or skip verses. The next verse starts automatically.
+- **Personal device** — Trust your own device in Settings with one PIN for Private or Admin.
+- **TV time** — Use your allowance without a PIN. Movie night still needs approval.
+- **Remove trust** — Require your PIN again in Settings. A new PIN also clears trust.
 - **Wall Display** — Tap a widget. The top-right close button appears for five seconds.
 - **Live screensaver** — Start Makkah or Madinah. Live keeps playing when you leave.
-- **Gallery** — Search up to 64 widgets by topic, depending on modules and plan.
+- **Gallery** — Search up to 67 widgets by topic, depending on modules and plan.
 - **Editor** — Each profile has Layout, Widgets, Theme and Privacy.
 - **Audio** — Starting Studio or radio stops Live once the new audio plays.
 - **Touch controls** — Player choices keep the display open without extending admin access.
@@ -126,7 +139,7 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 - **Dua Library** — Search 245 duas, check their sources and save your favourites.
 - **Jumu'ah Experience** — Check Friday prayer times and open Al-Kahf. With Plus or Family, you can schedule automatic recitation.
 - **Zakat Center** — Check your zakat year quickly or step by step. Compare gold and silver nisab or set your own. Hide amounts. Leaving clears them.
-- **Wall Display** — Choose 11 layouts and up to 64 widgets per profile. Control Live in the screensaver. Tap to show the close button.
+- **Wall Display** — Choose 11 layouts and up to 67 widgets per profile. Control Live in the screensaver. Tap to show the close button.
 - **Ayah of the Day** — Quran verse card with translation and recitation.
 - **Hadith library** — Search by topic, check the sources and save your favourites.
 - **Sadaqah** — Pick a garden deed alone or as a family. Daily flower without amount.

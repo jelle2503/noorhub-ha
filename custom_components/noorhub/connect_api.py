@@ -28,6 +28,73 @@ class AppConnection:
                                binding=(self.account,self.member), is_admin=self.member=="self",
                                is_owner=False, is_active=True, name="NoorHub", system_generated=False)
 
+    def proof(self, scope):
+        """Resolve the live binding. A different PIN, profile or role invalidates trust."""
+        from .profile_access import profile_pin
+        ch=self.channel
+        mgr=ch.manager
+        if (ch.closed or mgr.sessions.get(id(ch)) is not ch or ch.api is not self
+                or not mgr.valid(ch.key,ch.remote)):
+            return None
+        device=mgr.devices[ch.key]
+        if (device.get("account"),device.get("profile"))!=(self.account,self.member):
+            return None
+        family=self.rt.families.get(self.account,{})
+        if scope=="personal" or scope=="admin" and self.member=="self":
+            return profile_pin(family,self.member)
+        if scope=="admin":
+            return family.get("family_managers",{}).get(self.member)
+        return None
+
+    def trusted(self, scope):
+        record=self.proof(scope)
+        return bool(isinstance(record,dict) and record.get("salt") and
+                    self.channel.manager.devices[self.channel.key].get("trust_"+scope)==record["salt"])
+
+    def trust_state(self):
+        # A shared pre-provisioned tablet is never silently treated as personal.
+        return {scope:self.trusted(scope) for scope in ("personal","admin") if self.proof(scope)}
+
+    async def trust_device(self, msg):
+        from . import profile_access as access
+        ch=self.channel
+        scope=msg.get("scope")
+        enabled=msg.get("enabled")
+        if (scope not in ("personal","admin") or type(enabled) is not bool
+                or set(msg)!={"type","id","scope","enabled","pin"} or not isinstance(msg["pin"],str)):
+            raise PermissionError
+        async with self.rt.lock:
+            record=self.proof(scope)
+            if not isinstance(record,dict) or not record.get("salt"):
+                raise PermissionError
+            if enabled:
+                await access.verify_pin(self.rt,record,msg["pin"])
+            mgr=ch.manager
+            async with mgr.lock:
+                if self.proof(scope)!=record:
+                    raise PermissionError
+                item=dict(mgr.devices[ch.key])
+                # The primary manager uses one PIN for both areas.
+                for field in (("personal","admin") if self.member=="self" else (scope,)):
+                    if enabled:
+                        item["trust_"+field]=record["salt"]
+                    else:
+                        item.pop("trust_"+field,None)
+                updated={**mgr.devices,ch.key:item}
+                await mgr.save_devices(updated)
+                if self.proof(scope)!=record:
+                    await mgr.save_devices(mgr.devices)
+                    raise PermissionError
+                mgr.devices=updated
+                if not enabled:
+                    for peer in list(mgr.sessions.values()):
+                        if peer.key==ch.key and peer.api:
+                            state=access.session(self.rt,peer.api)
+                            state.update(grant=None)
+                            state.pop("delegated",None)
+                            state.pop("private",None)
+                return self.trust_state()
+
     def context(self, msg):
         from homeassistant.core import Context
         return Context(user_id=self.account if self.user.is_admin else None)
@@ -73,6 +140,11 @@ class AppConnection:
         state=self.hass.states.get(entity)
         if not state:
             return {"state":"unavailable","attributes":{}}
+        if entity.startswith("weather."):
+            # Never include the home name, coordinates, forecast or provider metadata.
+            keys=("temperature","temperature_unit","apparent_temperature","humidity","wind_speed","wind_speed_unit")
+            return {"entity_id":entity,"state":state.state,
+                    "attributes":{k:state.attributes[k] for k in keys if k in state.attributes}}
         keys=("supported_features","volume_level","is_volume_muted","media_duration","friendly_name","restored")
         attrs={k:state.attributes[k] for k in keys if k in state.attributes}
         url=state.attributes.get("media_content_id","")
@@ -83,7 +155,14 @@ class AppConnection:
     def send_result(self, ref, result=None):
         data=result.get("snapshot",result) if isinstance(result,dict) else None
         if isinstance(data,dict) and "catalog" in data and "household" in data:
+            if getattr(self.channel,'api',None) is self:
+                data={**data,"household":{**data["household"],"device_trust":self.trust_state(),
+                      "can_invite":bool(self.member=="self" and getattr(self.principal,"is_owner",False)
+                                        and self.channel.manager.installation)}}
+                result={**result,"snapshot":data} if "snapshot" in result else data
             self.visible={"sun.sun"}|{row["id"] for row in data["catalog"].get("speakers", [])}
+            if not self.channel.remote and hasattr(self.hass.states, "async_entity_ids"):
+                self.visible.update(self.hass.states.async_entity_ids("weather"))
             if self.channel.remote:
                 safe={**data,"household":dict(data["household"]),"settings":dict(data["settings"])}
                 safe["household"].pop("device_saver",None)
@@ -130,6 +209,24 @@ class AppConnection:
                 and not (kind in ("views","get","profile_watch","release_watch","release_info")
                          or kind=="change" and msg.get("action")=="profile_unlock")):
             self.send_error(ref,"unauthorized","Stel eerst de beheerderscode in")
+            return
+        if msg.get("type")=="noorhub/invitation":
+            def permitted():
+                return (self.user.is_admin and self.member=="self" and self.principal.is_owner
+                        and self.principal.is_active and self.principal.is_admin
+                        and channel.manager.valid(channel.key,channel.remote) and not channel.closed
+                        and access.current(self.rt,self)=="self" and access.allowed(self.rt,self))
+            try:
+                result=await channel.manager.invitation(self,msg.get("request"),permitted)
+                self.send_result(ref,result)
+            except (ValueError,TypeError,KeyError,PermissionError):
+                self.send_error(ref,"unauthorized","Controleer je code en het apparaat.")
+            return
+        if msg.get("type")=="noorhub/device_trust":
+            try:
+                self.send_result(ref,await self.trust_device(msg))
+            except (PermissionError,ValueError,TypeError,KeyError):
+                self.send_error(ref,"unauthorized","Controleer je code en het apparaat.")
             return
         if msg.get("type")=="noorhub/household_phone":
             try:

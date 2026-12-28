@@ -314,6 +314,10 @@ class HadithLibrary extends HTMLElement{
   const entry=pack.entries.find(row=>String(row.id)===String(id));
   return entry?{entry,version:pack.version}:null;
  }
+ static async bukhariId(number){
+  const sources=await dutchSources();
+  return Object.entries(sources?.citations||{}).find(([,title])=>title==='Sahih al-Boekhari - '+number)?.[0];
+ }
  static async reading(language,id){
   const base=(language||'en').split(/[-_]/)[0].toLowerCase();
   for(const candidate of new Set([base,'en'])){

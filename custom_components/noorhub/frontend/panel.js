@@ -1902,9 +1902,76 @@ class NoorHubPanel extends HTMLElement {
  deviceProfile(){
   try{return localStorage.getItem(this.deviceKey())||'';}catch{return '';}
  }
+ invitationView(){
+  const t=key=>this.menus.t(key);
+  const members=Object.entries(this.data.household.members||{});
+  return `<div class="vstack" data-invitation data-i18n-skip>
+   <h3>${t('awayPair')}</h3>
+   <p>${t('inviteIntro')}</p>
+   <label class="field">${t('inviteProfile')}<select data-invite-member>${members.map(([id,name])=>'<option value="'+attr(id)+'">'+esc(name)+'</option>').join('')}</select></label>
+   ${this.button(t('inviteMake'),'invite_device','invite','primary')}
+   <div data-invite-step hidden>
+    <label class="field">${t('inviteURL')}<input readonly dir="ltr" data-invite-url></label>
+    ${this.button(t('inviteCopy'),'invite_device','copy','small')}
+    <label class="field">${t('inviteNewCode')}<input inputmode="numeric" autocomplete="off" maxlength="8" data-invite-code></label>
+    <label class="field">${t('inviteConfirm')}<input type="password" inputmode="numeric" autocomplete="off" maxlength="12" data-invite-pin></label>
+    ${this.button(t('inviteAway'),'invite_device','confirm_invite','primary')}
+    ${this.button(t('inviteCancel'),'invite_device','cancel_invite','small')}
+   </div><p role="status"></p></div>`;
+ }
+ async invitationAction(el,action){
+  const box=el.closest('[data-invitation]');
+  if(!box||!this.profilesUI.admin||this.data.household.active!=='self'||this.page!=='settings')return;
+  const q=k=>box.querySelector('[data-invite-'+k+']'),t=key=>this.menus.t(key);
+  const status=box.querySelector('[role=status]'),member=q('member'),url=q('url'),code=q('code'),pin=q('pin');
+  const finish=text=>{
+   clearTimeout(this.inviteTimer);url.value=pin.value=code.value='';delete box.dataset.id;
+   member.disabled=false;q('step').hidden=true;box.querySelector('[data-value=invite]').hidden=false;status.textContent=text;
+  };
+  if(action==='copy'){
+   try{await navigator.clipboard.writeText(url.value);status.textContent=t('inviteCopied');}
+   catch{url.focus();url.select();}
+   return;
+  }
+  const msg={action,member:member.value};
+  if(action!=='invite')msg.device=box.dataset.id;
+  if(action==='confirm_invite'){
+   if(!/^\d{8}$/.test(code.value)||!/^\d{4,12}$/.test(pin.value)){
+    status.textContent=t('inviteCodes');return;
+   }
+   msg.code=code.value;msg.pin=pin.value;pin.value='';
+  }
+  el.disabled=true;status.textContent='…';
+  try{
+   const result=await this._hass.callWS(this._hass.standalone?{type:'noorhub/invitation',request:msg}:{type:'noorhub/remote',...msg});
+   if(!box.isConnected)return;
+   if(action==='invite'){
+    if(!result.link?.startsWith('https://connect.noorhubhome.com/noorhub-static/app.html#join/'))throw Error();
+    member.disabled=true;el.hidden=true;box.dataset.id=result.id;url.value=result.link;q('step').hidden=false;
+    status.textContent=t('inviteOnce');
+    clearTimeout(this.inviteTimer);
+    this.inviteTimer=setTimeout(()=>finish(t('inviteExpired')),Math.min(300,result.ttl)*1000);
+   }else finish(result.paired?t('invitePaired')+' · '+result.id:t('inviteCancelled'));
+  }catch{status.textContent=t('inviteError');}
+  finally{el.disabled=false;}
+ }
  devicePreference(){
   const f=this.data.household;
-  if(!f||f.linked||!f.active||this.demo)return '';
+  if(!f||!f.active||this.demo)return '';
+  if(this._hass?.standalone&&f.device_trust){
+   const flags=f.device_trust,t=key=>this.menus.t(key);
+   const scopes=f.active==='self'?['admin']:['personal','admin'];
+   const rows=scopes.filter(key=>Object.hasOwn(flags,key)).map(key=>{
+    const title=t(key==='personal'?'trustPrivate':f.active==='self'?'trustOwner':'trustFamily');
+    const on=flags[key];
+    return `<details data-trust="${key}"><summary>${title} · ${t(on?'trustOn':'trustOff')}</summary>
+     <p>${t('trustWarn')}</p>
+     ${on?'':`<label class="field">${t(key==='personal'?'trustPin':'trustAdmin')}<input type="password" inputmode="numeric" autocomplete="off" maxlength="12" data-trust-pin></label>`}
+     ${this.button(t(on?'trustDisable':'trustEnable'),'trust_device',key,'small')}</details>`;
+   }).join('');
+   return rows?`<section class="device-profile" data-i18n-skip><h4>${t('trustLabel')}</h4>${rows}</section>`:'';
+  }
+  if(f.linked)return '';
   const saved=this.deviceProfile(),here=saved===f.active,nl=this.locale==='nl';
   const label=nl?'Persoonlijk apparaat':'Personal device';
   const name=this.profilesUI.name(f.active);
@@ -2349,7 +2416,7 @@ class NoorHubPanel extends HTMLElement {
    d.events,
    d.usage_enabled,d.usage_ack,
    d.usage_modules,
-   d.household?.admin,d.household?.can_unlock,d.household?.family_admin,
+   d.household?.admin,d.household?.can_unlock,d.household?.family_admin,d.household?.device_trust,
    d.household?.managed_profiles,d.household?.family_managers,
    d.household?.pin_set,d.household?.pin_offer,d.household?.initial_pin_required,d.household?.start_pin_ready,d.household?.pin_states,
    d.household?.pin_recovery,
@@ -6056,6 +6123,17 @@ class NoorHubPanel extends HTMLElement {
    state.display=s.wall_display;
    board.configure(tvState(state));return;
   }
+  // Only the local board reads weather. Forward measurements, never location or entity names.
+  if(!this._hass?.noorhubRemote&&available.some(k=>k.startsWith('weather_'))){
+   const states=this._hass?.states||{};
+   const weather=Object.keys(states).filter(k=>k.startsWith('weather.')).sort()
+    .map(k=>states[k]).find(row=>row&&!['unavailable','unknown'].includes(row.state)&&Number.isFinite(row.attributes?.temperature));
+   if(weather){
+    const a=weather.attributes;
+    state.values.weather={condition:weather.state,temp:a.temperature,unit:a.temperature_unit,
+     feels:a.apparent_temperature,humidity:a.humidity,wind:a.wind_speed,windUnit:a.wind_speed_unit};
+   }
+  }
   const family=d.household||{},active=family.active,alarm=family.preferences?.verse_alarm;
   if(!this.moduleAvailable(6))state.values.hijri=null;
   const people=Object.entries(family.members||{}).map(([id,name])=>{
@@ -6536,6 +6614,23 @@ element.setConfig(id===112?{tafsir,language:this.locale,phonetic:this.data.perso
    await mount;
    if(mount!==this.mounting||this.page!=='quran'||key!==this.welcomeKey())return;
    if(!await this.cards.get(3)?.resumeChapter(last))this.toast(tr('Opname niet beschikbaar',this.locale),true);
+   return;
+  }
+  if(a==='invite_device'){await this.invitationAction(el,v);return;}
+  if(a==='trust_device'){
+   const family=this.data.household,flags=family?.device_trust;
+   if(!this._hass?.standalone||!flags||!Object.hasOwn(flags,v)||this.page!=='settings')return;
+   const field=el.closest('[data-trust]')?.querySelector('[data-trust-pin]');
+   const pin=field?.value||'';
+   if(!flags[v]&&!/^[0-9]{4,12}$/.test(pin)){field?.focus();return;}
+   if(field)field.value='';
+   el.disabled=true;
+   try{
+    const result=await this._hass.callWS({type:'noorhub/device_trust',scope:v,enabled:!flags[v],pin});
+    if(this.data.household===family)family.device_trust=result;
+    await this.load(true);this.render();
+   }catch{this.toast(this.menus.t('trustError'),true);}
+   finally{el.disabled=false;}
    return;
   }
   if(a==='device_profile'){

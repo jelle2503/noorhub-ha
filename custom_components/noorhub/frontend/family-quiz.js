@@ -164,6 +164,13 @@ const style=`
  #round-note{display:block;margin-top:6px}
  .read-source{color:inherit;font-weight:750;display:inline-flex;align-items:center;gap:7px;min-height:44px;text-underline-offset:3px;overflow-wrap:anywhere}
  .read-source svg{flex:none}
+ .question-source{margin:8px 0;text-align:start;overflow-wrap:anywhere}
+ .question-source summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+ .question-source summary:after{content:'⌄';margin-inline-start:auto}
+ .question-source[open] summary:after{transform:rotate(180deg)}
+ .question-source .source{margin:0;border:0;padding:0}
+ .question-source article{max-height:min(38vh,330px);overflow:auto;overscroll-behavior:contain;line-height:1.6;font-size:1rem;padding:8px;background:var(--card);border-radius:12px}
+ .question-source article p{margin:3px 0 8px;white-space:pre-line}
  .journey-stop{padding:16px 19px;margin:16px 0;border-radius:16px;background:var(--tint);color:var(--on-tint);overflow-wrap:anywhere}
  .journey-stop strong{display:flex;align-items:center;gap:8px}
  .conversation{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
@@ -451,7 +458,7 @@ function practice(rows){
  if(!rows.length)return `<p class="journey-stop">Alle kennisvragen in één keer goed. Welke les wil je aan iemand doorgeven?</p>`;
  return `<div class="journey-stop" data-practice><strong>${icon('book')} Oefen samen · ${rows.length} ${rows.length===1?'vraag':'vragen'}</strong>
  <p>Probeer het zonder antwoordopties. Jullie eindstand blijft gelijk.</p>
- ${rows.map((q,i)=>`<div data-card ${i?'hidden':''}><b><span data-content>${escape(q.prompt)}</span></b>${translationNote(q)}
+ ${rows.map((q,i)=>`<div data-card ${i?'hidden':''}><b><span data-content>${escape(q.prompt)}</span></b>${ref(q)}
  <details><summary>Bekijk de uitleg</summary><b><span data-content>${escape(answer(q))}</span></b><p><span data-content>${escape(q.why)}</span></p>${readSource(q)}
  <div class="row">${btn('learn-again','Nog eens') }${btn('learn-done','Die weet ik','main')}</div></details></div>`).join('')}
  <p data-learn-count role="status">Nog ${rows.length} te oefenen</p></div>`;
@@ -460,7 +467,7 @@ function advanceCard(button){
  const holder=button.closest('[data-practice]'),card=button.closest('[data-card]');
  if(!holder||!card)return;
  if(button.dataset.do==='learn-again'){
-  card.hidden=true;card.querySelector('details').open=false;
+  card.hidden=true;for(const item of card.querySelectorAll('details'))item.open=false;
   holder.insertBefore(card,holder.querySelector('[data-learn-count]'));
  }else card.remove();
  const cards=holder.querySelectorAll('[data-card]'),count=holder.querySelector('[data-learn-count]');
@@ -488,7 +495,71 @@ function draw(pool,n,seen){
 }
 const btn=(a,t,cls='',attrs='')=>`<button type="button" class="${cls}" data-do="${a}" ${attrs}>${t}</button>`;
 const pick=(a,t,v,sel,cls='')=>btn(a,t,cls,`data-value="${v}" aria-pressed="${sel===v}"`);
-const ref=(q,live=false)=>`<div class="source"${live?' id="quiz-source"':''}>${icon('book')}${escape(source(q))}</div>${translationNote(q)}`;
+const sourceLabels={
+ nl:['Lees de bron','Samenvatting in eigen woorden','Open de oorspronkelijke bron hieronder.'],
+ en:['Read source','Summary in our own words','Open the original source below.'],
+ ar:['اقرأ المصدر','ملخص بالمعنى','افتح المصدر الأصلي أدناه.'],
+ de:['Quelle lesen','Sinngemäße Zusammenfassung','Öffne unten die Originalquelle.'],
+ fr:['Lire la source','Résumé reformulé','Ouvrez la source originale ci-dessous.'],
+ es:['Leer la fuente','Resumen en palabras propias','Abre la fuente original abajo.'],
+ tr:['Kaynağı oku','Kendi ifadelerimizle özet','Aşağıdaki asıl kaynağı açın.'],
+ id:['Baca sumber','Ringkasan dengan kata-kata sendiri','Buka sumber asli di bawah.'],
+ ur:['ماخذ پڑھیں','اپنے الفاظ میں خلاصہ','نیچے اصل ماخذ کھولیں۔']
+};
+const ref=(q,live=false)=>`<details class="question-source" data-content data-ref="${escape(q.ref||'')}">
+ <summary><span class="source"${live?' id="quiz-source"':''}>${icon('book')}${escape(source(q))}</span>
+ <span>${sourceLabels[q.locale]?.[0]||sourceLabels.nl[0]}</span></summary>
+ <article tabindex="0"><div></div></article></details>${translationNote(q)}`;
+
+// Use the same offline editions as the reading cards. Never insert an answer key,
+// answer options, or a link to the Dutch solution into the live question.
+async function openQuestionSource(details,rows,language){
+ if(!details.open||details.dataset.loaded)return;
+ const ref=details.dataset.ref,q=rows.find(item=>item.ref===ref);
+ if(!q)return;
+ const box=details.querySelector('article div'),labels=sourceLabels[language]||sourceLabels.nl;
+ const load=async(tag,file)=>{
+  if(!customElements.get(tag)){
+   if(window.NOORHUB_DEMO_LOAD)await window.NOORHUB_DEMO_LOAD(file);
+   else await import('./cards/'+file);
+  }
+  return customElements.get(tag);
+ };
+ details.dataset.loaded='busy';
+ const links=readSource({ref,locale:language,cite:q.cite});
+ box.innerHTML='<p>…</p>'+links;
+ let html='';
+ try{
+  const match=/^(\d+):(\d+)(?:-(\d+))?$/.exec(ref);
+  if(match){
+   const [,chapter,first,last=first]=match;
+   const type=await load('koran-vers-dag-card','koran-vers-dag-card-v4.js');
+   const verses=await type.studyVerses(+chapter,+first,+last,language);
+   html=verses.map((row,i)=>`<p dir="auto"><bdi>${chapter}:${+first+i}</bdi> · ${escape(row.text)}</p>`).join('')+
+    `<small>${escape(verses[0].credit)}</small>`;
+  }else if(/^[BH]\d+$/.test(ref)){
+   const library=await load('noorhub-hadith-library','hadith-library.js');
+   const id=ref.startsWith('H')?ref.slice(1):await library.bukhariId(ref.slice(1));
+   if(id){
+    const type=await load('hadeeth-dag-card','hadeeth-dag-card-v2.js');
+    const row=await type.quizReading(id,language);
+    if(row&&(language==='ar'||row.language===language&&row.text))
+     html=`<p dir="auto">${escape(row.text||row.arabic)}</p><small>${escape(row.reference)} · ${escape(row.credit)}</small>`;
+    else if(row?.arabic){
+     // Missing translations must not leave the source empty or masquerade as the selected edition.
+     const english=row.language==='en'?row:await type.quizReading(id,'en').catch(()=>null);
+     html=`<p dir="rtl" lang="ar">${escape(row.arabic)}</p><small>${escape(row.reference)} · AR</small>`;
+     if(english?.language==='en'&&english.text)
+      html+=`<p dir="ltr" lang="en">${escape(english.text)}</p><small>${escape(english.credit)}</small>`;
+    }
+   }
+  }
+ }catch{/* The external link remains usable when a local edition is missing. */}
+ if(!html&&ref.startsWith('B')&&q.why)
+  html=`<small>${labels[1]}</small><p dir="auto">${escape(q.why)}</p>`;
+ if(!html)delete details.dataset.loaded;else details.dataset.loaded='true';
+ box.innerHTML=(html||`<p>${labels[2]}</p>`)+links;
+}
 // An open dialog owns one long-poll loop. Never replay a mutation on reconnect.
 class SharedQuiz {
  constructor(game){
@@ -1471,6 +1542,7 @@ class FamilyQuiz extends HTMLElement{
    <div class="review"><h3>Nog eens bekijken</h3>${this.deck.map((q,i)=>`<details><summary><span data-content>${escape(q.prompt)}</span></summary>${translationNote(q)}${this.pass?`<div class="row">${this.player(i%this.players)}<small>${points(this.awards[i])}</small></div>`:''}<b>${q.kind==='talk'?'Bijvoorbeeld: ':''}<span data-content>${escape(answer(q))}</span></b><p><span data-content>${escape(q.why)}</span></p>${readSource(q)}</details>`).join('')}</div>`;
  }
  render(keep){
+  const reading=this.main.querySelector('details.question-source[open]');
   const active=this.state==='play',paused=this.state==='pause';
   const page=this.shared?this.shared.markup():active?this.play():paused?`<div class="blank">${picture('mix')}<h2 tabindex="-1">Even pauze</h2><p>Vraag ${this.at+1} van ${this.length} wacht op jullie. Je kunt ook hier stoppen.</p><div class="actions">${btn('resume','Verder spelen','main')}${btn('home','Ronde stoppen')}</div></div>`:this.state==='finish'?this.finish():this.intro();
   this.main.innerHTML=`<nav><div class="brand"><i>${icon('logo',23)}</i>Gezinsquiz</div><div class="controls">
@@ -1488,6 +1560,15 @@ class FamilyQuiz extends HTMLElement{
   if(this.shared)this.shared.bind();else this.configureCount();
   this.container.setAttribute('aria-label',this.label('Gezinsquiz'));
   this.localize(this.main);
+  for(const details of this.main.querySelectorAll('details.question-source')){
+   details.ontoggle=()=>openQuestionSource(details,this.rows,this.lang);
+   if(reading&&!details.closest('[data-practice]')&&reading.dataset.ref===details.dataset.ref&&reading.lang===this.lang){
+    details.querySelector('article').replaceWith(reading.querySelector('article'));
+    if(reading.dataset.loaded==='true')details.dataset.loaded='true';
+    details.open=true;
+   }
+   details.lang=this.lang;
+  }
   for(const details of this.main.querySelectorAll('details[data-original]')){
    details.ontoggle=()=>this.compareOriginal(details);
   }

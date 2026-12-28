@@ -652,7 +652,7 @@ export class ProfileUI {
     <p>${text('Je kunt ook dhikr doen, een dua leren of een les volgen.')}</p>
     <button class="btn primary" type="button" data-relief-confirm>${text(n?'Nu stoppen':'Vrijstelling starten')}</button>
     <button class="btn" type="button" data-cancel>${text('Sluiten')}</button></div>
-    ${demo||owner==='self'?'':`<button type="button" class="btn small" data-private-change>${text('Persoonlijke pincode wijzigen')}</button>`}`);
+    ${demo||owner==='self'||f.device_trust?.personal?'':`<button type="button" class="btn small" data-private-change>${text('Persoonlijke pincode wijzigen')}</button>`}`);
    const change=async(action,args)=>{
     if(!valid()||pending||p.busy||p.loading)return;
     pending=true;
@@ -672,6 +672,12 @@ export class ProfileUI {
   };
   expire();
   if(demo)show(f);
+  else if(f.private_pin_set&&f.device_trust?.personal&&!settings&&!erase){
+   p.request('private_pin',{op:'open',code:{device:true}}).then(view=>{
+    if(!valid()){if(this.family?.active===owner)p.request('private_pin',{op:'close',token:view.token}).catch(()=>{});return;}
+    token=view.token;expire();show(view);
+   }).catch(()=>{if(valid())form('open')});
+  }
   else if(f.private_pin_set)form('open');
   else if(f.start_pin_ready)form('start');
   else add(`<p>${text('Vraag de beheerder om een startcode')}</p>`);
@@ -959,9 +965,16 @@ export class ProfileUI {
   p.shadowRoot.append(dialog);dialog.showModal();
   form.elements.pin?.focus();
  }
- unlock(target=null){
+ unlock(target=null,forceCode=false){
   const p=this.panel,family=this.family;
   if(p.demo)return p.change('profile_unlock',null);
+  if(target===null&&family.pin_set&&family.device_trust?.admin&&!forceCode){
+   if(p.busy)return;
+   return p.change('profile_unlock',{device:true}).then(ok=>{
+    if(!ok&&this.family?.active===family.active)this.unlock(null,true);
+    return ok;
+   });
+  }
   const assign=target!==null,required=!!family.initial_pin_required,create=assign||!family.pin_set;
   if(assign&&(target==='self'||!this.admin||!['pending','missing'].includes(family.pin_states?.[target])))return;
   if(required&&this.dialog?.hasAttribute('data-initial-pin'))return;

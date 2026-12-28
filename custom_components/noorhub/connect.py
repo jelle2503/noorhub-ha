@@ -44,6 +44,7 @@ class Connect:
         self.closed = False
         self.failures = []
         self.activation_failures = []
+        self.invitations = {}
         self.unlisten = None
 
     async def start(self):
@@ -353,11 +354,91 @@ class Connect:
                 {"id":k,"profile":v["profile"],"away":v["away"],"until":None,"valid":self.valid(k),**({"factory":True} if v.get("factory") and not v.get("byod") else {})}
                 for k,v in self.devices.items() if v["account"]==account]}
 
+    def discard_invite(self, key):
+        invite=self.invitations.pop(key,None)
+        if invite:
+            invite["timer"].cancel()
+            if "pending" in invite:
+                invite["pending"].cancel()
+            self.refresh()
+
+    async def invitation(self, connection, request, permitted):
+        """One invitation per account. The link can only request a code, never open a session."""
+        from . import profile_access as access
+        if not isinstance(request,dict) or not permitted() or not self.installation or self.closed:
+            raise PermissionError
+        account=connection.user.id
+        action=request.get("action")
+        member=request.get("member")
+        if not isinstance(member,str) or not member or len(member)>128:
+            raise PermissionError
+        async with self.rt.lock:
+            async with self.lock:
+                family=self.rt.families.get(account,{})
+                if (not permitted() or not family.get("pin") or self.closed or not self.installation
+                        or member!="self" and member not in family.get("members",{})):
+                    raise PermissionError
+                if action=="invite" and set(request)=={"action","member"}:
+                    for key,row in list(self.invitations.items()):
+                        if row["account"]==account:
+                            self.discard_invite(key)
+                    if len(self.devices)>=64 or len(self.invitations)>=4:
+                        raise PermissionError
+                    key,secret=secrets.token_hex(16),secrets.token_bytes(32)
+                    seconds=300
+                    row={"account":account,"member":member,"secret":secret,"owner":connection,
+                         "expires":time.monotonic()+seconds,"pin":family["pin"],
+                         "timer":asyncio.get_running_loop().call_later(seconds,self.discard_invite,key)}
+                    self.invitations[key]=row
+                    self.refresh()
+                    fragment="/".join((self.installation,self.room,key,secret.hex()))
+                    return {"id":key,"link":"https://connect.noorhubhome.com/noorhub-static/app.html#join/"+fragment,
+                            "ttl":seconds}
+                key=request.get("device")
+                if not isinstance(key,str):
+                    raise PermissionError
+                row=self.invitations.get(key)
+                if (not row or row["owner"] is not connection or row["member"]!=member
+                        or row["account"]!=account or row["pin"]!=family["pin"] or time.monotonic()>=row["expires"]):
+                    raise PermissionError
+                if action=="cancel_invite":
+                    self.discard_invite(key)
+                    return {}
+                if (action!="confirm_invite" or set(request)!={"action","member","device","code","pin"}
+                        or "pending" not in row or not isinstance(request["code"],str)
+                        or not re.fullmatch("[0-9]{8}",request["code"]) or len(self.devices)>=64):
+                    raise PermissionError
+                if not hmac.compare_digest(request["code"],row["code"]):
+                    row["tries"]+=1
+                    if row["tries"]>=5:
+                        self.discard_invite(key)
+                    raise PermissionError
+                # Creating another permanent login always requires a fresh owner PIN.
+                await access.verify_pin(self.rt,family["pin"],request["pin"])
+                def valid():
+                    return (permitted() and not self.closed and self.invitations.get(key) is row
+                            and not row["pending"].done() and not row["channel"].closed
+                            and time.monotonic()<row["expires"] and self.installation)
+                if not valid():
+                    raise PermissionError
+                new=secrets.token_hex(16)
+                device={"account":account,"profile":member,"secret":encode(secrets.token_bytes(32)),
+                        "away":True,"web":True,**PERSISTENT}
+                updated={**self.devices,new:device}
+                await self.save_devices(updated)
+                if not valid():
+                    await self.save_devices(self.devices)
+                    raise PermissionError
+                self.devices=updated
+                row["pending"].set_result({"device":new,"profile":member,"secret":device["secret"]})
+                self.discard_invite(key)
+                return {"paired":True,"id":new[-6:]}
+
     def refresh(self):
         for sid, client in list(self.sessions.items()):
             if not self.valid(client.key, client.remote):
                 client.close()
-        if not any(self.valid(k, True) for k in self.devices):
+        if not self.invitations and not any(self.valid(k, True) for k in self.devices):
             self.online = False
             if self.task:
                 # Give active sessions a turn to send revocation before shutting down the home socket.
@@ -374,6 +455,8 @@ class Connect:
         for _, future in self.pending.values():
             future.cancel()
         self.pending.clear()
+        for key in list(self.invitations):
+            self.discard_invite(key)
         self.refresh()
 
     async def relay(self):
@@ -479,6 +562,29 @@ class Channel:
             return
         self.queue.put_nowait(data)
 
+    async def join(self,key,frame):
+        row=self.manager.invitations[key]
+        if "pending" in row or self.manager.closed or time.monotonic()>=row["expires"]:
+            raise PermissionError
+        cipher=AESGCM(row["secret"])
+        binary=base64.b64decode(frame,validate=True)
+        if cipher.decrypt(binary[:12],binary[12:],f"{self.challenge}:join:0".encode())!=b"pair":
+            raise PermissionError
+        self.timeout.cancel()
+        future=asyncio.get_running_loop().create_future()
+        code=f"{secrets.randbelow(100_000_000):08}"
+        row.update(channel=self,pending=future,code=code,tries=0)
+        async def send(value,index):
+            iv=secrets.token_bytes(12)
+            aad=f"{self.challenge}:invite:{index}".encode()
+            await self.send(encode(iv+cipher.encrypt(iv,json.dumps(value).encode(),aad)))
+        try:
+            await send({"code":code,"ttl":int(row["expires"]-time.monotonic())},0)
+            await send(await future,1)
+        finally:
+            self.manager.discard_invite(key)
+            self.close()
+
     async def consume(self):
         try:
             while not self.closed:
@@ -486,10 +592,15 @@ class Channel:
                 key, frame = raw.split(":",1)
                 if not HEX.fullmatch(key) or self.key and self.key!=key:
                     raise PermissionError
+                if self.remote and not self.api and key in self.manager.invitations:
+                    await self.join(key,frame)
+                    return
                 if not self.manager.valid(key, self.remote):
                     self.key=key
                     raise PermissionError
                 device = self.manager.devices[key]
+                if getattr(self,"web_only",False) and not device.get("web"):
+                    raise PermissionError
                 cipher = self.cipher or AESGCM(base64.b64decode(device["secret"]))
                 binary = base64.b64decode(frame, validate=True)
                 aad = f"{self.challenge}:phone:{self.input_seq}".encode()

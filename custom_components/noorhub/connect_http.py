@@ -51,7 +51,10 @@ class LocalApp(HomeAssistantView):
     requires_auth=False
 
     async def get(self, request):
-        if not local(request) or request.headers.get("Origin") != f"{request.scheme}://{request.host}":
+        origin=request.headers.get("Origin")
+        laptop=(origin=="https://connect.noorhubhome.com" and request.app.get(HOME_LISTENER)
+                and request.secure and request.host.endswith(".lan.noorhubhome.com:18443"))
+        if not local(request) or (not laptop and origin != f"{request.scheme}://{request.host}"):
             raise web.HTTPForbidden
         rt=request.app[KEY_HASS].data[DOMAIN].get("runtime")
         if not rt or rt.closed or not rt.running:
@@ -61,6 +64,8 @@ class LocalApp(HomeAssistantView):
         channel=None
         try:
             opening=await socket.receive_str(timeout=10)
+            if laptop and opening!="open":
+                raise PermissionError
             if opening=="activate_home":
                 if not request.app.get(HOME_LISTENER) or not request.secure:
                     raise PermissionError
@@ -113,6 +118,7 @@ class LocalApp(HomeAssistantView):
                     else:
                         await socket.send_str(frame)
                 channel=Channel(rt.connect,send,False)
+                channel.web_only=bool(laptop)
                 await channel.start()
                 async for message in socket:
                     channel.receive(message.data)

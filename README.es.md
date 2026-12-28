@@ -1,10 +1,23 @@
 # NoorHub · Español
 
-## Novedades de 1.0.8
+## Novedades de 1.0.9
 
+- **Vincular fuera** — En Administración, Dispositivos y Connect, el titular crea un enlace de cinco minutos. Confirma el código del equipo y el PIN.
+- **Tiempo** — Elige un círculo o una barra con el tiempo de Home Assistant en Widgets.
+- **Aleyas** — Elige sura y aleya en Quran Studio para seguir la lectura.
+- **Prayer Journey** — Arrastra el sol o la luna con más fluidez en tabletas.
+- **Quiz familiar** — Lee la fuente antes de responder, también en grupo.
+- **Hadices** — 161 preguntas con explicación y enlace, 2339 con texto.
+- **Idiomas** — Si falta la traducción, verás el hadiz en árabe y, si es posible, en inglés.
+- **Detalles** — Toca para ver sensación térmica, humedad y viento si están disponibles.
+- **Recitador** — Elige la voz para aleyas o suras completas en el widget.
+- **Reproducción** — Pausa, reanuda o salta. La siguiente aleya empieza sola.
+- **Dispositivo personal** — En Ajustes confirma una vez el PIN para Privado o Administración.
+- **Tiempo de TV** — Usa tu saldo sin PIN. La noche de cine requiere aprobación.
+- **Revocar confianza** — Vuelve a pedir el PIN en Ajustes o cámbialo.
 - **Wall Display** — Toca un widget. La cruz aparece arriba a la derecha durante 5 s.
 - **Directo en reposo** — Inicia Makkah o Madinah. El directo sigue al salir.
-- **Galería** — Busca por tema hasta 64 widgets según módulos y plan.
+- **Galería** — Busca por tema hasta 67 widgets según módulos y plan.
 - **Editor** — Cada perfil tiene diseño, widgets, tema y privacidad.
 - **Audio** — Studio o la radio detienen el directo al empezar a sonar.
 - **Controles** — El salvapantallas sigue abierto sin alargar la sesión de administración.
@@ -126,7 +139,7 @@ NoorHub activa tu licencia automáticamente al confirmarse el pago, también en 
 - **Dua Library** — Busca entre 245 súplicas, consulta las fuentes y guarda tus favoritas.
 - **Jumu'ah Experience** — Consulta la hora de la oración del viernes y abre Al-Kahf. Con Plus o Family puedes programar la recitación automática.
 - **Zakat Center** — Revisa tu año de zakat rápido o paso a paso. Compara el nisab de oro y plata o introdúcelo. Oculta importes. Se borran al salir.
-- **Wall Display** — Elige 11 diseños y hasta 64 widgets por perfil. Controla el directo en el salvapantallas. Toca para ver el cierre.
+- **Wall Display** — Elige 11 diseños y hasta 67 widgets por perfil. Controla el directo en el salvapantallas. Toca para ver el cierre.
 - **Ayah of the Day** — Tarjeta de versículo del Corán con traducción y recitación.
 - **Biblioteca de hadices** — Busca por tema, consulta las fuentes y guarda tus favoritos.
 - **Sadaqah** — Elige una buena obra en el jardín a solas o en familia. Flor diaria sin importe.

@@ -1,10 +1,23 @@
 # NoorHub · Français
 
-## Nouveautés de 1.0.8
+## Nouveautés de 1.0.9
 
+- **Associer à distance** — Le propriétaire crée un lien de cinq minutes dans Gestion, Appareils et Connect. Confirmer le code du PC et le code admin.
+- **Météo murale** — Dans les widgets, choisir un cercle ou une barre météo Home Assistant.
+- **Versets** — Choisir sourate et verset dans Quran Studio pour suivre la lecture.
+- **Prayer Journey** — Glisser le soleil ou la lune plus facilement sur tablette.
+- **Quiz familial** — Lire la source avant de répondre, même en groupe.
+- **Hadiths** — 161 questions avec explication et lien, 2 339 avec texte.
+- **Traduction** — Si elle manque, lire le hadith en arabe et si possible en anglais.
+- **Météo détaillée** — Toucher pour voir le ressenti, l’humidité et le vent si disponibles.
+- **Récitateur** — Choisir une voix par verset ou par sourate dans le widget.
+- **Lecture** — Pause, reprise ou saut. Le verset suivant démarre automatiquement.
+- **Appareil personnel** — Valider une fois le code dans Réglages pour Privé ou Gestion.
+- **Temps TV** — Utiliser son crédit sans code. La soirée cinéma reste soumise à accord.
+- **Retirer la confiance** — Réactiver le code dans Réglages ou changer de code.
 - **Wall Display** — Touchez un widget. La croix apparaît en haut à droite pendant 5 s.
 - **Direct en veille** — Lancez Makkah ou Madinah. Le direct continue à la fermeture.
-- **Galerie** — Recherchez jusqu’à 64 widgets selon vos modules et votre formule.
+- **Galerie** — Recherchez jusqu’à 67 widgets selon vos modules et votre formule.
 - **Éditeur** — Par profil, choisissez disposition, widgets, thème et confidentialité.
 - **Audio** — Studio ou la radio coupe le direct dès la lecture.
 - **Commandes** — La veille reste ouverte sans prolonger les droits admin.
@@ -126,7 +139,7 @@ NoorHub active automatiquement votre licence après confirmation du paiement, y 
 - **Bibliothèque de duas** — Recherchez parmi 245 invocations, consultez les sources et enregistrez vos favoris.
 - **Expérience du vendredi** — Consultez l’heure de la prière du vendredi et ouvrez Al-Kahf. Avec Plus ou Family, vous pouvez programmer la récitation automatique.
 - **Centre de zakat** — Vérifiez votre année de zakat en bref ou par étapes. Comparez les seuils or et argent ou fixez le vôtre. Masquez les montants. Ils s’effacent en quittant.
-- **Écran mural** — Choisissez parmi 11 modèles et jusqu’à 64 widgets par profil. Pilotez le direct en veille. Touchez pour afficher la croix.
+- **Écran mural** — Choisissez parmi 11 modèles et jusqu’à 67 widgets par profil. Pilotez le direct en veille. Touchez pour afficher la croix.
 - **Verset du jour** — Fiche de verset du Coran avec traduction et récitation.
 - **Bibliothèque de hadiths** — Recherchez par thème, consultez les sources et enregistrez vos favoris.
 - **Sadaqah** — Choisissez une bonne action au jardin, seul ou en famille. Fleur du jour sans montant.

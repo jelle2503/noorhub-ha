@@ -1,6 +1,16 @@
 // Standalone shell for the existing versioned dashboard. The LAN is always tried first.
 import {releaseMedia} from './mobile-media.js';
 const $=id=>document.getElementById(id);
+// A laptop invitation is a one-use request. Remove its fragment before loading the dashboard.
+const laptop=location.origin==='https://connect.noorhubhome.com';
+let invitation=laptop&&/^#join\/([a-f0-9]{32})\/([a-f0-9]{64})\/([a-f0-9]{32})\/([a-f0-9]{64})$/.exec(location.hash);
+if(laptop&&location.hash)history.replaceState(null,'',location.pathname);
+// Opening a replacement invitation in the same tab only changes the fragment.
+if(laptop)addEventListener('hashchange',()=>{
+  if(!location.hash.startsWith('#join/'))return;
+  if(!device)location.reload();
+  else history.replaceState(null,'',location.pathname);
+});
 // A public launch hint only. The permission stays with the USB operator.
 const workshop=location.hash==='#werkplaats' && /^nh-[0-9a-f]{32}\.lan\.noorhubhome\.com$/.test(location.hostname);
 if(workshop)history.replaceState(null,'',location.pathname);
@@ -58,9 +68,10 @@ const installed=()=>matchMedia('(display-mode: standalone)').matches||!!navigato
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const homeOnly=t('Dit apparaat werkt alleen thuis. Verbind met je thuiswifi of laat de beheerder ‘Ook buitenshuis’ aanzetten.','Home access only. Connect to your home Wi-Fi or ask the administrator to enable access away from home.');
 async function setRelay(relay){
-  if(!device||device.relay===relay)return;
+  if(!device||device.relay===relay||laptop&&relay&&device.relay===relay+'/web/'+device.home)return;
   // Only accept the two deployment URLs from an authenticated LAN message.
   if(relay!==null&&!/^wss:\/\/(?:connect\.noorhubhome\.com\/v1|noorhubhome\.com\/api\/connect)\/[a-f0-9]{64}$/.test(relay))return;
+  if(laptop&&relay)relay+='/web/'+device.home;
   const record={...device,relay};
   if(await store(record,record.id)&&device?.id===record.id)device=record;
 }
@@ -117,6 +128,7 @@ function applyUpdate(){
   location.reload();
 }
 function checkHome(retried=false){
+  if(laptop)return;
   if(!active||active.remote||updating)return;
   // No background network poll. HA restarts, local reconnection and returning
   // to the foreground are the opportunities to pick up a new installation.
@@ -260,7 +272,7 @@ async function enroll(){
 }
 function dial(remote){
   return new Promise((resolve,reject)=>{
-    const ws=new WebSocket(remote?device.relay:local);
+    const ws=new WebSocket(remote?device.relay:laptop?'wss://nh-'+device.home+'.lan.noorhubhome.com:18443/api/noorhub/app/socket':local);
     let challenge,seq=0,rx=0,serial=Promise.resolve(),receive=Promise.resolve(),counter=0,started=false;
     const pending=new Map(),events=new Map(),listeners=new Set();
     const timer=setTimeout(()=>ws.close(),remote?15000:4500);
@@ -432,7 +444,57 @@ window.addEventListener('online',connect);
 window.addEventListener('pageshow',e=>{if(e.persisted)connect();});
 navigator.connection?.addEventListener?.('change',connect);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect();});
+async function startLaptop(){
+  device=await store();
+  $('install').hidden=true;
+  if(device){invitation=null;return connect();}
+  if(!invitation)return show(t('Maak op je gekoppelde apparaat in Beheer een nieuwe uitnodiging voor buitenshuis.',
+   'Create an invitation in management on your paired device.'));
+  const [,home,room,id,secret]=invitation;
+  invitation=null;
+  const relay='wss://connect.noorhubhome.com/v1/'+room+'/web/'+home;
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(secret.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['encrypt','decrypt']);
+  let done=false,challenge,rx=0,serial=Promise.resolve();
+  const ws=new WebSocket(relay);
+  const timer=setTimeout(()=>ws.close(),310000);
+  show(t('Wachten op de verbinding met thuis…','Connecting to your home…'));
+  ws.onmessage=e=>{
+   serial=serial.then(async()=>{
+    if(!challenge){
+     if(!/^[a-f0-9]{48}$/.test(e.data))throw Error();
+     challenge=e.data;
+     const iv=crypto.getRandomValues(new Uint8Array(12));
+     const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(challenge+':join:0')},key,encoder.encode('pair'));
+     ws.send(id+':'+encode(new Uint8Array([...iv,...new Uint8Array(data)])));
+     return;
+    }
+    const raw=decode(e.data);
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:encoder.encode(challenge+':invite:'+rx)},key,raw.slice(12));
+    const msg=JSON.parse(decoder.decode(plain));
+    if(rx++===0){
+     if(!/^\d{8}$/.test(msg.code)||!(msg.ttl>0&&msg.ttl<=300))throw Error();
+     show(t('Voer deze code op je eigen apparaat in bij de uitnodiging.','Enter this code on your own device in the invitation.'));
+     $('code').textContent=msg.code.slice(0,4)+' '+msg.code.slice(4);
+     const until=Date.now()+msg.ttl*1000;
+     countdown=setInterval(()=>{const n=Math.max(0,Math.ceil((until-Date.now())/1000));
+      $('remaining').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');if(!n)ws.close();},1000);
+     return;
+    }
+    if(rx!==2||!/^[a-f0-9]{32}$/.test(msg.device)||typeof msg.profile!=='string'||decode(msg.secret).length!==32)throw Error();
+    const record={id:msg.device,member:msg.profile,relay,home,
+     key:await crypto.subtle.importKey('raw',decode(msg.secret),'AES-GCM',false,['encrypt','decrypt'])};
+    if(!await store(record)){done=true;pairingChanged();return;}
+    device=record;done=true;
+    show(t('Apparaat gekoppeld','Device paired'),t('Open NoorHub','Open NoorHub'),connect);
+   }).catch(()=>ws.close());
+  };
+  ws.onclose=()=>{clearTimeout(timer);serial.finally(()=>{
+   if(!done)show(t('Uitnodiging verlopen of thuis niet bereikbaar. Maak een nieuwe uitnodiging in Beheer.',
+    'Invitation expired or your home could not be reached. Create a new invitation.'));
+  });};
+}
 async function main(){
+  if(laptop)return startLaptop();
   if(!isSecureContext||!navigator.serviceWorker||!crypto.subtle)throw Error('HTTPS');
   // A saved copy can start on mobile data even when the LAN update check stalls.
   // Only the very first setup needs to wait for the worker registration.

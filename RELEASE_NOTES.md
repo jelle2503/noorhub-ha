@@ -1,12 +1,25 @@
-# NoorHub 1.0.8b1
+# NoorHub 1.0.9b1
 
 **Pre-release** · Back up Home Assistant before updating. Restart after installation.
 
 **Bèta** · Maak voor de update een back-up van Home Assistant. Herstart na installatie.
 
+- **Pair away from home** — Owners can create a five-minute link in Admin under Devices and Connect. Confirm the laptop code and admin PIN.
+- **Wall Display weather** — In Widgets choose a circle or bar for current Home Assistant weather.
+- **Wall Display verses** — Choose a surah and verse in Quran Studio to read along.
+- **Prayer Journey** — Drag the sun or moon more smoothly on tablets.
+- **Family Quiz sources** — Open the source before answering, even in a group.
+- **Hadith notes** — 161 questions show context and a link. The other 2,339 show the text.
+- **Translations** — Missing hadith translations show Arabic and English when available.
+- **Weather details** — Tap for feels-like temperature, humidity and wind where available.
+- **Reciters** — Select a voice for verses or full surahs in the widget.
+- **Studio controls** — Pause, resume or skip verses. The next verse starts automatically.
+- **Personal device** — Trust your own device in Settings with one PIN for Private or Admin.
+- **TV time** — Use your allowance without a PIN. Movie night still needs approval.
+- **Remove trust** — Require your PIN again in Settings. A new PIN also clears trust.
 - **Wall Display** — Tap a widget. The top-right close button appears for five seconds.
 - **Live screensaver** — Start Makkah or Madinah. Live keeps playing when you leave.
-- **Gallery** — Search up to 64 widgets by topic, depending on modules and plan.
+- **Gallery** — Search up to 67 widgets by topic, depending on modules and plan.
 - **Editor** — Each profile has Layout, Widgets, Theme and Privacy.
 - **Audio** — Starting Studio or radio stops Live once the new audio plays.
 - **Touch controls** — Player choices keep the display open without extending admin access.
@@ -72,9 +85,22 @@
 
 ## Nederlands
 
+- **Buitenshuis koppelen** — Maak in Beheer bij Apparaten en Connect een link voor vijf minuten. Bevestig als eigenaar de laptopcode en je beheercode.
+- **Weer op Wall Display** — Kies in Widgets een cirkel of balk met het actuele weer uit Home Assistant.
+- **Vers kiezen op Wall Display** — Kies in Quran Studio een soerah en vers om mee te lezen.
+- **Prayer Journey op een tablet** — Sleep de zon of maan soepeler over de gebedsboog.
+- **Bron lezen in de Gezinsquiz** — Tik vóór je antwoord op Lees de bron, ook bij samen spelen.
+- **Toelichting bij een overlevering** — 161 vragen tonen uitleg en een bronlink. De overige 2.339 tonen de tekst.
+- **Bronnen in andere talen** — Ontbreekt een vertaling, dan zie je de Arabische hadith en waar mogelijk Engels.
+- **Uitgebreid weer** — Tik voor gevoelstemperatuur, vocht en wind als je weerbron die levert.
+- **Reciteur kiezen** — Kies in de widget een stem voor losse verzen of een hele soerah.
+- **Quran Studio bedienen** — Pauzeer, hervat of ga een vers terug of verder. Het volgende vers start vanzelf.
+- **Persoonlijk apparaat** — Vertrouw je eigen toestel in Instellingen na één code voor Privé of Beheer.
+- **TV-schermtijd op je eigen toestel** — Gebruik je eigen tegoed zonder code. Filmavond vereist goedkeuring.
+- **Vertrouwen intrekken** — Laat in Instellingen opnieuw om je code vragen. Een nieuwe pincode heft vertrouwen ook op.
 - **Wall Display bedienen** — Tik op widgets. Het kruisje rechtsboven blijft vijf seconden zichtbaar.
 - **Live tijdens de schermbeveiliging** — Start Makkah of Madinah. Na sluiten speelt Live door.
-- **Widgetgalerij** — Zoek tot 64 widgets per onderwerp, afhankelijk van je modules en pakket.
+- **Widgetgalerij** — Zoek tot 67 widgets per onderwerp, afhankelijk van je modules en pakket.
 - **Wall Display bewerken** — Elk profiel kiest Indeling, Widgets, Thema en Privacy.
 - **Audio wisselen** — Quran Studio of radio stopt Live zodra je de nieuwe audio hoort.
 - **Bediening op tablet en telefoon** — Spelerkeuzes houden het scherm open. Beheer verloopt gewoon.
@@ -142,9 +168,22 @@
 
 ## العربية
 
+#### **الاقتران عن بعد** — ينشئ المالك رابطًا لخمس دقائق من الإدارة ثم الأجهزة وConnect. أكّد رمز الحاسوب ورمز المشرف.
+#### **الطقس** — اختر دائرة أو شريطًا لطقس Home Assistant من الأدوات.
+#### **الآيات** — اختر سورة وآية في Quran Studio لمتابعة القراءة.
+#### **مسار الصلاة** — حرّك الشمس أو القمر بسلاسة أكبر على الجهاز اللوحي.
+#### **مسابقة الأسرة** — اقرأ المصدر قبل الإجابة حتى في اللعب الجماعي.
+#### **الأحاديث** — ١٦١ سؤالًا مع شرح ورابط و٢٣٣٩ مع النص.
+#### **الترجمة** — عند غياب الترجمة يظهر الحديث بالعربية والإنجليزية إن توفرت.
+#### **تفاصيل الطقس** — المس لعرض الحرارة المحسوسة والرطوبة والرياح إن توفرت.
+#### **القارئ** — اختر قارئًا للآيات أو السور من الأداة.
+#### **التلاوة** — أوقف مؤقتًا أو تابع أو تخطّ. تبدأ الآية التالية تلقائيًا.
+#### **الجهاز الشخصي** — أكّد الرمز مرة في الإعدادات للخصوصية أو الإدارة.
+#### **وقت التلفاز** — استخدم رصيدك بلا رمز. سهرة الفيلم تتطلب موافقة.
+#### **إلغاء الثقة** — أعد طلب الرمز من الإعدادات أو غيّره.
 #### **شاشة الحائط** — المس الأداة. يظهر زر الإغلاق أعلى اليمين لخمس ثوانٍ.
 #### **البث في شاشة التوقف** — شغّل مكة أو المدينة. يستمر البث بعد الخروج.
-#### **المعرض** — ابحث بحسب الموضوع في ما يصل إلى 64 أداة حسب الوحدات والباقة.
+#### **المعرض** — ابحث بحسب الموضوع في ما يصل إلى 67 أداة حسب الوحدات والباقة.
 #### **المحرر** — لكل ملف تخطيط وأدوات ومظهر وخصوصية.
 #### **الصوت** — يتوقف البث عند بدء صوت الاستوديو أو الراديو.
 #### **التحكم** — تبقى الشاشة مفتوحة دون تمديد جلسة المشرف.
@@ -210,9 +249,22 @@
 
 ## Deutsch
 
+#### **Unterwegs koppeln** — Als Inhaber unter Verwaltung, Geräte und Connect einen Link für fünf Minuten erstellen. Laptopcode und Admin-PIN bestätigen.
+#### **Wetteranzeige** — In den Widgets Wetter aus Home Assistant als Kreis oder Leiste wählen.
+#### **Verse** — In Quran Studio Sure und Vers zum Mitlesen wählen.
+#### **Prayer Journey** — Sonne und Mond auf Tablets flüssiger verschieben.
+#### **Familienquiz** — Quelle vor der Antwort öffnen, auch im Gruppenspiel.
+#### **Hadith** — 161 Fragen mit Erklärung und Link, 2.339 mit Text.
+#### **Übersetzung** — Fehlt sie, erscheint der Hadith auf Arabisch und möglichst auch Englisch.
+#### **Wetterdetails** — Für gefühlte Temperatur, Luftfeuchte und Wind antippen, sofern verfügbar.
+#### **Rezitator** — Stimme für Verse oder ganze Suren im Widget wählen.
+#### **Wiedergabe** — Pause, weiter oder springen. Der nächste Vers startet automatisch.
+#### **Eigenes Gerät** — In den Einstellungen Privat oder Verwaltung einmal per PIN freigeben.
+#### **Fernsehzeit** — Eigenes Guthaben ohne PIN nutzen. Filmabend erfordert Zustimmung.
+#### **Vertrauen entziehen** — PIN-Abfrage in den Einstellungen oder durch neue PIN aktivieren.
 #### **Wall Display** — Widget antippen. Oben rechts erscheint fünf Sekunden lang ein Kreuz.
 #### **Live im Schoner** — Makkah oder Madinah starten. Beim Schließen läuft Live weiter.
-#### **Galerie** — Je nach Paket und Modulen bis zu 64 Widgets nach Thema suchen.
+#### **Galerie** — Je nach Paket und Modulen bis zu 67 Widgets nach Thema suchen.
 #### **Editor** — Jedes Profil hat Layout, Widgets, Design und Datenschutz.
 #### **Ton** — Sobald Studio oder Radio spielt, endet Live.
 #### **Bedienung** — Der Schoner bleibt offen. Der Adminzugang läuft normal ab.
@@ -278,9 +330,22 @@
 
 ## Español
 
+#### **Vincular fuera** — En Administración, Dispositivos y Connect, el titular crea un enlace de cinco minutos. Confirma el código del equipo y el PIN.
+#### **Tiempo** — Elige un círculo o una barra con el tiempo de Home Assistant en Widgets.
+#### **Aleyas** — Elige sura y aleya en Quran Studio para seguir la lectura.
+#### **Prayer Journey** — Arrastra el sol o la luna con más fluidez en tabletas.
+#### **Quiz familiar** — Lee la fuente antes de responder, también en grupo.
+#### **Hadices** — 161 preguntas con explicación y enlace, 2339 con texto.
+#### **Idiomas** — Si falta la traducción, verás el hadiz en árabe y, si es posible, en inglés.
+#### **Detalles** — Toca para ver sensación térmica, humedad y viento si están disponibles.
+#### **Recitador** — Elige la voz para aleyas o suras completas en el widget.
+#### **Reproducción** — Pausa, reanuda o salta. La siguiente aleya empieza sola.
+#### **Dispositivo personal** — En Ajustes confirma una vez el PIN para Privado o Administración.
+#### **Tiempo de TV** — Usa tu saldo sin PIN. La noche de cine requiere aprobación.
+#### **Revocar confianza** — Vuelve a pedir el PIN en Ajustes o cámbialo.
 #### **Wall Display** — Toca un widget. La cruz aparece arriba a la derecha durante 5 s.
 #### **Directo en reposo** — Inicia Makkah o Madinah. El directo sigue al salir.
-#### **Galería** — Busca por tema hasta 64 widgets según módulos y plan.
+#### **Galería** — Busca por tema hasta 67 widgets según módulos y plan.
 #### **Editor** — Cada perfil tiene diseño, widgets, tema y privacidad.
 #### **Audio** — Studio o la radio detienen el directo al empezar a sonar.
 #### **Controles** — El salvapantallas sigue abierto sin alargar la sesión de administración.
@@ -346,9 +411,22 @@
 
 ## Français
 
+#### **Associer à distance** — Le propriétaire crée un lien de cinq minutes dans Gestion, Appareils et Connect. Confirmer le code du PC et le code admin.
+#### **Météo murale** — Dans les widgets, choisir un cercle ou une barre météo Home Assistant.
+#### **Versets** — Choisir sourate et verset dans Quran Studio pour suivre la lecture.
+#### **Prayer Journey** — Glisser le soleil ou la lune plus facilement sur tablette.
+#### **Quiz familial** — Lire la source avant de répondre, même en groupe.
+#### **Hadiths** — 161 questions avec explication et lien, 2 339 avec texte.
+#### **Traduction** — Si elle manque, lire le hadith en arabe et si possible en anglais.
+#### **Météo détaillée** — Toucher pour voir le ressenti, l’humidité et le vent si disponibles.
+#### **Récitateur** — Choisir une voix par verset ou par sourate dans le widget.
+#### **Lecture** — Pause, reprise ou saut. Le verset suivant démarre automatiquement.
+#### **Appareil personnel** — Valider une fois le code dans Réglages pour Privé ou Gestion.
+#### **Temps TV** — Utiliser son crédit sans code. La soirée cinéma reste soumise à accord.
+#### **Retirer la confiance** — Réactiver le code dans Réglages ou changer de code.
 #### **Wall Display** — Touchez un widget. La croix apparaît en haut à droite pendant 5 s.
 #### **Direct en veille** — Lancez Makkah ou Madinah. Le direct continue à la fermeture.
-#### **Galerie** — Recherchez jusqu’à 64 widgets selon vos modules et votre formule.
+#### **Galerie** — Recherchez jusqu’à 67 widgets selon vos modules et votre formule.
 #### **Éditeur** — Par profil, choisissez disposition, widgets, thème et confidentialité.
 #### **Audio** — Studio ou la radio coupe le direct dès la lecture.
 #### **Commandes** — La veille reste ouverte sans prolonger les droits admin.
@@ -414,9 +492,22 @@
 
 ## Bahasa Indonesia
 
+#### **Tautkan dari luar** — Pemilik membuat tautan lima menit di Kelola, Perangkat dan Connect. Konfirmasi kode laptop dan PIN pengelola.
+#### **Cuaca** — Pilih lingkaran atau bilah cuaca Home Assistant di Widget.
+#### **Ayat** — Pilih surah dan ayat di Quran Studio untuk mengikuti bacaan.
+#### **Prayer Journey** — Geser matahari atau bulan lebih lancar di tablet.
+#### **Kuis keluarga** — Buka sumber sebelum menjawab, juga saat bermain bersama.
+#### **Hadis** — 161 soal dengan penjelasan dan tautan, 2.339 dengan teks.
+#### **Terjemahan** — Jika belum tersedia, baca hadis dalam bahasa Arab dan bila ada bahasa Inggris.
+#### **Rincian cuaca** — Ketuk untuk suhu terasa, kelembapan, dan angin bila tersedia.
+#### **Qari** — Pilih suara untuk ayat atau surah lengkap di widget.
+#### **Pemutar** — Jeda, lanjutkan atau lewati. Ayat berikutnya diputar otomatis.
+#### **Perangkat pribadi** — Konfirmasi PIN sekali di Pengaturan untuk Pribadi atau Kelola.
+#### **Waktu TV** — Gunakan jatah sendiri tanpa PIN. Malam film perlu persetujuan.
+#### **Cabut kepercayaan** — Aktifkan lagi PIN di Pengaturan atau ubah PIN.
 #### **Wall Display** — Ketuk widget. Tombol tutup di kanan atas muncul 5 detik.
 #### **Siaran langsung** — Putar Makkah atau Madinah. Siaran berlanjut saat keluar.
-#### **Galeri** — Cari hingga 64 widget menurut topik, modul dan paket.
+#### **Galeri** — Cari hingga 67 widget menurut topik, modul dan paket.
 #### **Editor** — Tiap profil punya tata letak, widget, tema dan privasi.
 #### **Audio** — Studio atau radio menghentikan Live saat mulai berbunyi.
 #### **Kontrol** — Pengaman layar tetap terbuka tanpa memperpanjang sesi admin.
@@ -482,9 +573,22 @@
 
 ## Türkçe
 
+#### **Dışarıda eşleştirme** — Sahip, Yönetim altında Cihazlar ve Connect’te beş dakikalık bağlantı oluşturur. Bilgisayar kodunu ve yönetici PIN’ini onaylayın.
+#### **Hava durumu** — Bileşenlerde Home Assistant hava durumunu daire veya şerit olarak seçin.
+#### **Ayetler** — Quran Studio’da sure ve ayet seçip takip edin.
+#### **Prayer Journey** — Tablette güneşi veya ayı daha akıcı sürükleyin.
+#### **Aile testi** — Grup oyununda da yanıtlamadan önce kaynağı okuyun.
+#### **Hadis** — 161 soruda açıklama ve bağlantı, 2339 soruda metin var.
+#### **Çeviri** — Çeviri yoksa hadis Arapça ve varsa İngilizce gösterilir.
+#### **Hava ayrıntıları** — Varsa hissedilen sıcaklık, nem ve rüzgâr için dokunun.
+#### **Kâri** — Bileşende ayet veya sure için ses seçin.
+#### **Oynatma** — Duraklatın, sürdürün veya atlayın. Sonraki ayet otomatik başlar.
+#### **Kişisel cihaz** — Ayarlar’da Özel veya Yönetim için PIN’i bir kez onaylayın.
+#### **TV süresi** — Kendi sürenizi PIN’siz kullanın. Film gecesi onay gerektirir.
+#### **Güveni kaldırma** — Ayarlar’da PIN sorusunu açın veya PIN’i değiştirin.
 #### **Wall Display** — Bir bileşene dokunun. Sağ üstteki çarpı 5 saniye görünür.
 #### **Canlı yayın** — Mekke veya Medine’yi açın. Ekran koruyucu kapanınca yayın sürer.
-#### **Galeri** — Paket ve modüllere göre 64’e kadar bileşeni konuyla arayın.
+#### **Galeri** — Paket ve modüllere göre 67’e kadar bileşeni konuyla arayın.
 #### **Düzenleyici** — Her profilde düzen, bileşenler, tema ve gizlilik var.
 #### **Ses** — Stüdyo veya radyo çalmaya başlayınca yayın durur.
 #### **Denetimler** — Ekran açık kalır, yönetici oturumu uzamaz.
@@ -550,9 +654,22 @@
 
 ## اردو
 
+#### **گھر سے باہر ربط** — مالک انتظام میں آلات اور Connect سے پانچ منٹ کا لنک بنائے۔ لیپ ٹاپ کوڈ اور منتظم کے پن کی تصدیق کریں۔
+#### **موسم** — ویجٹس میں Home Assistant کا موسم دائرے یا پٹی میں دکھائیں۔
+#### **آیات** — ساتھ پڑھنے کے لیے Quran Studio میں سورت اور آیت چنیں۔
+#### **نماز کا سفر** — ٹیبلٹ پر سورج یا چاند آسانی سے کھسکائیں۔
+#### **خاندانی کوئز** — گروپ میں بھی جواب سے پہلے ماخذ پڑھیں۔
+#### **حدیث** — ۱۶۱ سوالات کے ساتھ وضاحت اور لنک، ۲۳۳۹ کے ساتھ متن۔
+#### **ترجمہ** — ترجمہ نہ ہو تو عربی حدیث اور دستیاب انگریزی متن پڑھیں۔
+#### **موسم کی تفصیل** — محسوس درجہ حرارت، نمی اور ہوا دستیاب ہوں تو ٹیپ کریں۔
+#### **قاری** — ویجٹ میں آیات یا پوری سورت کے لیے قاری چنیں۔
+#### **تلاوت** — روکیں، جاری رکھیں یا آگے جائیں۔ اگلی آیت خود چلتی ہے۔
+#### **ذاتی آلہ** — ترتیبات میں نجی یا انتظامی حصے کے لیے ایک بار پن دیں۔
+#### **ٹی وی وقت** — اپنا وقت بغیر پن کے استعمال کریں۔ فلم کے لیے اجازت ضروری ہے۔
+#### **اعتماد ختم کریں** — ترتیبات میں دوبارہ پن طلب کریں یا پن بدلیں۔
 #### **وال ڈسپلے** — ویجٹ چھوئیں۔ اوپر دائیں جانب بند کرنے کا نشان پانچ سیکنڈ دکھے گا۔
 #### **لائیو نشریات** — مکہ یا مدینہ چلائیں۔ اسکرین سیور بند کرنے پر نشریات جاری رہیں گی۔
-#### **گیلری** — پیکیج اور ماڈیول کے مطابق موضوع سے 64 تک ویجٹ تلاش کریں۔
+#### **گیلری** — پیکیج اور ماڈیول کے مطابق موضوع سے 67 تک ویجٹ تلاش کریں۔
 #### **ایڈیٹر** — ہر پروفائل کی ترتیب، ویجٹ، تھیم اور رازداری الگ ہیں۔
 #### **آواز** — اسٹوڈیو یا ریڈیو کی آواز شروع ہوتے ہی لائیو رک جاتا ہے۔
 #### **کنٹرول** — اسکرین کھلی رہتی ہے۔ منتظم کا وقت نہیں بڑھتا۔

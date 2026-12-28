@@ -12,7 +12,7 @@ const icons={
 };
 const mark=k=>'<svg class="we-icon '+k+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
 const audioKinds=['live_makkah','live_madinah','radio','studio'];
-const featured=['live_makkah','analog','goal_progress','week_strip','studio','dua','daylight','live_madinah','makkah_time','moon_phase','name_today','prayer_queue','family_goal','day_ring'];
+const featured=['live_makkah','analog','weather_strip','goal_progress','week_strip','studio','dua','daylight','live_madinah','makkah_time','moon_phase','name_today','prayer_queue','family_goal','day_ring'];
 const tabs=['layout','widgets','style','privacy'];
 const on=(a,b)=>'aria-pressed="'+(a===b)+'"';
 const mobile=()=>window.matchMedia('(max-width:760px)').matches;
@@ -424,6 +424,8 @@ export class WallEditor{
  // Examples never enter the board state or its timers, even in the placement view.
  example(k){
   const s=this.s,v=s.v;
+  if(k.startsWith('weather_')&&!v.weather)
+   return s.weatherCard(k,{temp:18,unit:'°C',condition:'partlycloudy',feels:17,humidity:64,wind:12,windUnit:'km/h'});
   if(['goal_progress','family_goal'].includes(k)&&!v[k]?.target)
    return s.metricCard(k,{[k]:{title:s.label(k),total:7,target:10,unit:''}});
   let value='';

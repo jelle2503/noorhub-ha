@@ -78,7 +78,7 @@ const speaker=icon('M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14');
 const play=icon('M7 4v16l13-8Z'), pause=icon('M8 5v14m8-14v14');
 const channels=['makkah','madinah'].map((city,i)=>({name:i?'Madinah Live':'Makkah Live',stream:i?'sunna':'quran',mosque:i?'Masjid an-Nabawi':'Masjid al-Haram',image:asset('live/'+city+'.webp')}));
 const stations={all:'The great voices',warsh:'Warsh',mujawwad:'Mujawwad'};
-const sizes={day_ring:[207,337],moon_phase:[275,216],prayer_queue:[305,303],prayer_pair:[289,256],goal_progress:[310,226],family_goal:[310,226],name_today:[318,296],dual_clock:[347,184],analog:[195,330],week_strip:[396,190],letters_three:[300,226],dhikr_three:[290,320],mode:[63,100],profiles:[146,97],clock:[414,206],date:[475,75],next:[485,148],status:[906,90],prayers:[905,142],arch:[480,340],brand:[190,69],calendar:[292,355],leaderboard:[300,340],hadith:[356,344],studio:[312,275],radio:[312,275],live_makkah:[302,279],live_madinah:[302,279]};
+const sizes={weather_badge:[216,340],weather_strip:[512,160],weather_detail:[360,350],day_ring:[207,337],moon_phase:[275,216],prayer_queue:[305,303],prayer_pair:[289,256],goal_progress:[310,226],family_goal:[310,226],name_today:[318,296],dual_clock:[347,184],analog:[195,330],week_strip:[396,190],letters_three:[300,226],dhikr_three:[290,320],mode:[63,100],profiles:[146,97],clock:[414,206],date:[475,75],next:[485,148],status:[906,90],prayers:[905,142],arch:[480,340],brand:[190,69],calendar:[292,355],leaderboard:[300,340],hadith:[356,344],studio:[375,375],radio:[312,275],live_makkah:[302,279],live_madinah:[302,279]};
 const style=`
 :host([studio]){padding:0;isolation:isolate}
 
@@ -136,7 +136,26 @@ const style=`
 .ws .face.wide{display:flex;flex-flow:row;align-items:center;gap:4cqw;padding:2cqw}
 .ws .face.wide>*{min-width:0;flex:1}
 .ws .face.wide strong{max-width:38%}
-.ws .face.compact .secondary,.ws .face.compact .passage,.ws .face.compact .studio-voice{display:none}
+.ws .face.compact .secondary,.ws .face.compact .passage{display:none}
+.ws .weather{display:grid;place-items:center;gap:min(2cqw,3cqh);text-align:center;align-content:center;font:550 min(5.4cqw,9cqh)/1.2 NHManrope,sans-serif}
+.ws .weather svg{height:min(19cqw,25cqh);width:auto;color:var(--w-ac)}
+.ws .weather bdi{font:500 min(16cqw,25cqh)/1 NHFraunces,Georgia,serif;letter-spacing:-.03em}
+.ws .weather.badge{width:min(88cqw,88cqh);aspect-ratio:1;border:1px solid var(--w-ac);border-radius:50%;margin:auto;background:radial-gradient(circle at 50% 25%,color-mix(in srgb,var(--w-ac) 16%,transparent),transparent 80%)}
+.ws .weather.badge span{max-width:70%;font-size:min(6cqw,6cqh)}
+.ws .weather.strip{display:flex;justify-content:space-evenly;font-size:min(4cqw,19cqh);gap:2cqw}
+.ws .weather.strip svg{height:min(14cqw,58cqh)}
+.ws .weather.strip bdi{font-size:min(10cqw,40cqh)}
+.ws .weather.strip span{max-width:34%}
+.ws .weather.detail{grid-template-columns:1fr 1.5fr;gap:min(2cqw,2cqh)}
+.ws .weather.detail span,.ws .weather.detail div{grid-column:1/-1}
+.ws .weather.detail div{display:flex;justify-content:space-between;width:100%;border-top:1px solid color-mix(in srgb,var(--w-fg) 20%,transparent);padding-top:2cqh;font-size:min(5.4cqw,8cqh)}
+.ws .weather.detail div bdi{font:inherit;letter-spacing:normal}
+.ws .sheet .weather{width:min(100%,330px);margin-inline:auto;font-size:1rem;gap:.65rem}
+.ws .sheet .weather.detail>svg{height:3rem}
+.ws .sheet .weather.detail>bdi{font-size:clamp(1.75rem,8vw,3rem)}
+.ws .sheet .weather.detail div{font-size:1rem;gap:1em;padding-top:.6em}
+.ws .sheet .weather svg{height:48px}
+.ws .sheet .weather bdi{font-size:2rem}
 .ws .face strong{font:600 min(6.7cqw,15cqh)/1.2 NHManrope,sans-serif;color:var(--w-ac);display:block;margin-bottom:.35em}
 .ws .face .readout{font:400 min(12cqw,34cqh)/1.15 NHFraunces,Georgia,serif}
 .ws .face .sub,.ws .face small{font-size:min(6cqw,13cqh);color:var(--w-muted);margin:.3em 0}
@@ -176,8 +195,17 @@ const style=`
 .ws .media-controls{justify-content:center;margin-top:.2em}
 .ws [data-kind=studio] .face,.ws [data-kind=radio] .face{font-size:min(6cqw,10cqh)}
 .ws [data-kind=studio] .face strong,.ws [data-kind=radio] .face strong{font-size:min(7cqw,12cqh)}
-.ws [data-kind=studio] .inner{display:grid;grid-template-columns:1fr 1fr;align-items:center}
-.ws [data-kind=studio] .inner select,.ws [data-kind=studio] .inner .media-controls{grid-column:1/-1}
+.ws .widget[data-kind=studio] .face:not(.clear){padding:min(4cqw,3cqh)}
+.ws [data-kind=studio] .face strong{font-size:min(6cqw,8cqh);margin-bottom:.2em}
+.ws [data-kind=studio] .inner{display:grid;grid-auto-rows:max-content;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:min(1.3cqw,1.2cqh);font-size:min(5.4cqw,8cqh)}
+.ws [data-kind=studio] .inner>:not([data-change=track],[data-change=verse]){grid-column:1/-1}
+.ws [data-kind=studio] .face .inner select{min-width:0;min-height:min(38px,14cqh);text-overflow:ellipsis}
+.ws [data-kind=studio] .media-controls{margin:0;gap:1em}
+.ws [data-kind=studio] .media-controls button{min-width:min(44px,20cqw);min-height:min(44px,17cqh)}
+.ws [data-kind=studio] .media-note{text-align:center;font-variant-numeric:tabular-nums;font-size:.85em}
+.ws [data-kind=studio] .ws-verse{max-height:min(5em,19.5cqh);overflow:auto;line-height:1.4;text-align:start;white-space:pre-line}
+.ws [data-kind=studio] .ws-verse:empty{display:none}
+.ws [data-kind=studio] .face.wide strong{display:none}
 .ws [data-kind=studio] .media-note:empty{display:none}
 .ws .face .media-note{min-height:1em}
 .ws .face.wide .media-controls{margin-top:0}
@@ -255,7 +283,7 @@ export class WallStudio {
  static loadFonts=loadFonts;
  constructor(board,escape,panorama){
   this.layouts=templates(panorama);
-  this.b=board;this.esc=escape;this.station='all';this.voice=0;this.track=0;this.period='week';
+  this.b=board;this.esc=escape;this.station='all';this.voice=0;this.track=0;this.verse=0;this.period='week';
   this.root=document.createElement('section');
   this.root.className='ws';this.root.hidden=true;
   this.editor=new WallEditor(this,{themes,scene,looks,modes,sizes,logo:asset('noorhub-mark.png')});
@@ -422,6 +450,7 @@ export class WallStudio {
   persistent?.restoreInline();
   if(this.live?.viewer&&viewer)this.live.tile(playing)?.append(viewer);
   if(this.kinds.includes('studio')&&!this.reciters)this.catalog();
+  else if(this.verse)this.readVerse();
   for(const kind of ['hadith','ayah'])if(this.kinds.includes(kind))b.loadReading(kind);
   this.paint();this.tick();
  }
@@ -530,7 +559,25 @@ export class WallStudio {
    default:return null;
   }
  }
+ weatherCard(k,data=this.v.weather){
+  const word=id=>this.esc(this.b.word(id));
+  if(!data)return '<div class="weather">'+word('weather_none')+'</div>';
+  const type=({sunny:'sun','clear-night':'night',partlycloudy:'mix',cloudy:'cloud',fog:'fog',rainy:'rain',
+   pouring:'rain',lightning:'storm','lightning-rainy':'storm',snowy:'snow','snowy-rainy':'sleet',
+   hail:'hail',windy:'wind','windy-variant':'wind'})[data.condition]||'other';
+  const cloud='M6 17a4 4 0 0 1 0-8 6 6 0 0 1 11.6 1A3.5 3.5 0 1 1 18 17Z';
+  const path={mix:'M2 5l1 1M9 1v2m6 0-1 1M4 9a5 5 0 0 1 9-3',rain:'M8 20l-1 2m6-2-1 2m6-2-1 2',
+   fog:'M6 20h12M9 23h7',storm:'M13 14l-3 5h4l-2 4',snow:'M9 20l2 2m0-2-2 2m6-2 2 2m0-2-2 2',
+   hail:'M8 21h.1m4 0h.1m4 0h.1',sleet:'M8 20l-1 2m6-2 2 2m0-2-2 2'};
+  const glyph=type==='sun'?sun:type==='night'?moon:type==='wind'?icon('M2 8h11a3 3 0 1 0-3-3M4 12h15a2 2 0 1 0-2-2M3 16h10a3 3 0 1 1-3 3'):icon(cloud+(path[type]||''));
+  const fmt=new Intl.NumberFormat(this.b.lang,{maximumFractionDigits:1});
+  const unit=this.esc(data.unit||'°');
+  const line=(id,value,suffix)=>Number.isFinite(value)?'<div>'+word(id)+'<bdi>'+fmt.format(value)+suffix+'</bdi></div>':'';
+  const detail=k==='weather_detail'?line('feels',data.feels,unit)+line('humidity',data.humidity,'%')+line('wind',data.wind,' '+this.esc(data.windUnit||'')):'';
+  return '<div class="weather '+k.slice(8)+'">'+glyph+'<bdi>'+fmt.format(data.temp)+unit+'</bdi><span>'+word('wx_'+type)+'</span>'+detail+'</div>';
+ }
  content(k){
+  if(k.startsWith('weather_'))return this.weatherCard(k);
   const card=this.metricCard(k);
   if(card!==null)return card;
   if(k==='analog')return this.b.content(k);
@@ -596,21 +643,67 @@ export class WallStudio {
     else await import('./cards/assabile-koran-card-v6.js');
    }
    this.reciters=customElements.get('assabile-koran-card').wallReciters();
+   // Full-surah recordings may be incomplete. Individual verses cover all chapters.
+   this.chapters=this.reciters.find(r=>r.tracks.length===114)?.tracks||this.reciters[0]?.tracks;
   }catch{this.failed=true;}finally{this.loading=false;}
   this.fillStudio();
  }
  fillStudio(){
   const target=this.q('[data-kind=studio] .face');
-  if(target)target.innerHTML=this.studio();
+  if(target){target.innerHTML=this.studio();if(this.verse)this.readVerse();}
  }
  studio(){
   const reciter=this.reciters?.[this.voice];
   const list=a=>Object.fromEntries(a.map((x,i)=>[i,x.name]));
+  const voices=this.verseVoices(),word=k=>this.esc(this.b.word(k));
+  const options={0:this.b.word('whole')};
+  for(let n=1;n<=this.verseCount();n++)options[n]=this.b.word('verse_pick')+' '+n;
+  const label='aria-label="'+word('voice_pick')+'" class="studio-voice"';
   return '<strong>Quran Studio</strong><div class="inner">'+(!reciter?(this.failed?this.t(49):'…'):
-   this.select('voice',list(this.reciters),this.voice,'aria-label="Qari" class="studio-voice"')+
-   this.select('track',list(reciter.tracks),this.track,'aria-label="Surah"')+
+   (this.verse?this.select('reader',voices,this.reader,label):this.select('voice',list(this.reciters),this.voice,label))+
+   this.select('track',list(this.studioTracks()),this.track,'aria-label="Surah"')+
+   this.select('verse',options,this.verse,'aria-label="'+word('verse_pick')+'"')+
+   '<div class="ws-verse" dir="auto" tabindex="0"></div>'+
    '<div class="media-controls">'+this.btn('skip','◀','-1','aria-label="'+this.t(64)+'"')+
    this.btn('play',this.audio&&!this.audio.paused?pause:play,'','class="listen" aria-label="'+this.t(66)+'"')+this.btn('skip','▶','1','aria-label="'+this.t(63)+'"')+'</div><div class="media-note" data-elapsed></div>')+'</div>';
+ }
+ verseVoices(){
+  const data=this.b.panel?.data,voices=data?.verse_reciters||{};
+  if(!Object.hasOwn(voices,this.reader)){
+   const preferred=data?.personal?.ayah_reciter||'Alafasy_128kbps';
+   this.reader=Object.hasOwn(voices,preferred)?preferred:Object.keys(voices)[0];
+  }
+  return voices;
+ }
+ studioTracks(){
+  return (this.verse?this.chapters:this.reciters?.[this.voice]?.tracks)||[];
+ }
+ verseCount(){
+  const chapter=this.studioTracks()[this.track]?.number;
+  return this.b.panel?.data?.verse_counts?.[chapter-1]||0;
+ }
+ async readVerse(){
+  const target=this.q('[data-kind=studio] .ws-verse'),verse=this.verse,chapter=this.studioTracks()[this.track]?.number;
+  if(!target||!chapter||!verse)return;
+  try{
+   if(!customElements.get('koran-vers-dag-card')){
+    if(window.NOORHUB_DEMO_LOAD)await window.NOORHUB_DEMO_LOAD('koran-vers-dag-card-v4.js');
+    else await import('./cards/koran-vers-dag-card-v4.js');
+   }
+   const [row]=await customElements.get('koran-vers-dag-card').studyVerses(chapter,verse,verse,this.b.lang);
+   target.textContent=row.text+' · '+row.credit;
+  }catch{target.textContent=this.b.word('unavailable');}
+ }
+ stepTrack(step,loop){
+  const len=this.studioTracks().length;
+  if(!len)return false;
+  if(this.verse&&this.verse+step>=1&&this.verse+step<=this.verseCount())this.verse+=step;
+  else{
+   if(!loop&&this.track+step>=len)return false;
+   this.track=(this.track+step+len)%len;
+   if(this.verse)this.verse=step>0?1:this.verseCount();
+  }
+  this.fillStudio();return true;
  }
  playerHost(){
   const b=this.b,p=b.panel;
@@ -643,12 +736,19 @@ export class WallStudio {
  async listen(){
   if(this.audio&&!this.audio.paused){this.audio.pause();this.tick();return;}
   if(this.b.panel?.adhanPause?.active)return;
-  const row=this.reciters?.[this.voice]?.tracks?.[this.track];if(!row)return;
+  const row=this.studioTracks()[this.track];if(!row)return;
   this.live?.close(false);this.radio?.cancel();this.b.panel?.radio?.cancel();
-  const audio=this.audio??=new Audio(row.url);
+  let url=row.url;
+  if(this.verse){
+   if(!Object.hasOwn(this.verseVoices(),this.reader)||!/^[-a-zA-Z0-9_]+$/.test(this.reader)||
+      !Number.isInteger(this.verse)||this.verse<1||this.verse>this.verseCount())return;
+   const digits=n=>String(n).padStart(3,'0');
+   url='https://everyayah.com/data/'+this.reader+'/'+digits(row.number)+digits(this.verse)+'.mp3';
+  }
+  const audio=this.audio??=new Audio(url);
   const fail=()=>{if(this.audio===audio){this.stopAudio();this.note(this.t(49));}};
   audio.onerror=fail;
-  audio.onended=()=>{this.stopAudio();if(this.track+1<this.reciters[this.voice].tracks.length){this.track++;this.fillStudio();this.listen();}};
+  audio.onended=()=>{if(audio!==this.audio)return;this.stopAudio();if(this.stepTrack(1,false))this.listen();else this.tick();};
   this.b.panel?.trackListening?.(audio,'listen');
   try{await audio.play();if(this.audio===audio)this.claimLocalAudio(audio);this.tick();}catch{fail();}
  }
@@ -739,6 +839,7 @@ export class WallStudio {
   else if(k==='calendar')body=this.btn('month','‹',-1)+this.btn('month',this.t(68),0)+this.btn('month','›',1)+this.calendar(this.month);
   else if(k==='prayers'||k==='arch'||k==='next')body='<div class="rows">'+this.times().map(p=>'<div>'+this.esc(p.label)+'<time>'+this.b.fmt(p.start)+'</time></div>').join('')+'</div>';
   else if(k==='studio'||k==='radio'||k.startsWith('live_'))return;
+  else if(k.startsWith('weather_'))body=this.weatherCard('weather_detail');
   else if(k==='brand'||k==='clock')return;
   else body=this.content(k);
   sheet.innerHTML='<h2>'+this.esc(this.label(k))+'</h2>'+body+this.btn('close',this.t(67));
@@ -768,7 +869,7 @@ export class WallStudio {
   if(cmd==='radio'){this.tune();return;}
   if(cmd==='skip'){
    const playing=this.audio&&!this.audio.paused;this.stopAudio();
-   const len=this.reciters[this.voice].tracks.length;this.track=(this.track+Number(id)+len)%len;this.fillStudio();
+   this.stepTrack(Number(id),true);
    if(playing)this.listen();return;
   }
   if(!d)return;
@@ -813,7 +914,19 @@ export class WallStudio {
  change(el){
   const k=el.dataset.change,v=el.value;
   if(k==='station'){this.radio?.cancel();this.station=v;this.tick();return;}
-  if(k==='voice'||k==='track'){this.stopAudio();this[k]=+v;if(k==='voice')this.track=0;this.fillStudio();return;}
+  if(['voice','track','verse','reader'].includes(k)){
+   const chapter=this.studioTracks()[this.track].number;
+   this.stopAudio();
+   if(k==='reader')this.reader=v;
+   else this[k]=+v;
+   if(k==='verse'&&!this.verse&&!this.studioTracks().some(row=>row.number===chapter)){
+    const available=this.reciters.findIndex(r=>r.tracks.some(row=>row.number===chapter));
+    if(available>=0)this.voice=available;
+   }
+   if(k==='voice'||k==='verse')this.track=Math.max(0,this.studioTracks().findIndex(row=>row.number===chapter));
+   if(k==='track'&&this.verse)this.verse=1;
+   this.fillStudio();return;
+  }
   if(!k||!this.editing||this.saving)return;
   const w=this.draft.widgets.find(w=>w.kind===this.selected);
   this.editor.remember();

@@ -329,7 +329,7 @@ class ScreenTime:
                 found = key
         return found
 
-    async def command(self, action, code=None, *, linked=None):
+    async def command(self, action, code=None, *, linked=None, connection=None):
         async with self.rt.lock:
             if not self.enabled or self.rt.closed:
                 raise ValueError("Schermtijd is niet ingeschakeld")
@@ -340,14 +340,22 @@ class ScreenTime:
             if action == "lock":
                 await self.tick(now, force=True)
                 return self.view(now)
-            if action != "unlock" or not isinstance(code, str) or not re.fullmatch(r"[0-9]{4,12}",code):
+            # Trust never allows choosing another person's viewing allowance.
+            viewer = None
+            if code == {"device": True} and connection is not None:
+                key = getattr(connection, "member", None)
+                if (key in self.data["people"] and (not linked or linked[1] == key)
+                        and profile_access.trusted_device(self.rt, connection, key, "personal")
+                        and connection.account == self.data["account"]):
+                    viewer = key
+            if action != "unlock" or (not viewer and (not isinstance(code, str) or not re.fullmatch(r"[0-9]{4,12}",code))):
                 raise ValueError(INVALID)
             if self.retry > monotonic():
                 raise ValueError("Wacht even voor je opnieuw probeert")
             if self.member or self.movie_until:
                 raise ValueError("Er loopt al een kijksessie")
             self.require_tv()
-            member = await self.viewer(code, linked)
+            member = viewer or await self.viewer(code, linked)
             if not member:
                 self.failures = min(9,self.failures+1)
                 self.retry = monotonic()+min(300,2**self.failures)

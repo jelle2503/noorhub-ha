@@ -697,6 +697,14 @@ def private_token(rt, connection, member, token, *, setup=False, settings=False)
     return grant
 
 
+def trusted_device(rt, connection, member, scope):
+    if not getattr(connection,"channel",None):
+        return False
+    from .connect_api import AppConnection
+    return (isinstance(connection,AppConnection) and connection.rt is rt and connection.member==member
+            and connection.channel.manager is rt.connect and connection.trusted(scope))
+
+
 async def private_pin(rt, connection, member, value):
     """Do not put private details in the dashboard, even for an administrator."""
     from homeassistant.util import dt as dt_util
@@ -731,7 +739,9 @@ async def private_pin(rt, connection, member, value):
                 rt.families = families
             return {}
         code = value.get("code")
-        if member == "self" and op == "open":
+        if op == "open" and not settings and code == {"device":True} and trusted_device(rt,connection,member,"personal"):
+            pass  # The resulting token is invalid for PIN changes and deletion.
+        elif member == "self" and op == "open":
             # Use the same attempt limit as management, without unlocking management.
             await verify_pin(rt, family.get("pin"), code)
         elif (op == "start" and not record and start) or (op == "open" and record):
@@ -747,7 +757,9 @@ async def private_pin(rt, connection, member, value):
                 raise ValueError("Onjuiste startcode" if op == "start" else "Onjuiste persoonlijke pincode")
             retries.pop(key, None)
         elif (op == "setup" and not record) or (op == "change" and record):
-            private_token(rt, connection, member, token, setup=op == "setup", settings=settings)
+            grant = private_token(rt, connection, member, token, setup=op == "setup", settings=settings)
+            if grant.get("via_device"):
+                raise ValueError(PRIVATE_LOCKED)
             check_pin_format(code)
             key = (account, member)
             failures, retry = rt.private_retries.get(key, (0, 0))
@@ -784,7 +796,8 @@ async def private_pin(rt, connection, member, value):
         if op != "view":
             token = secrets.token_urlsafe(24)
             state["private"] = {"scope": (account, member, (record or start)["salt"], op == "start", settings),
-                                "token": token, "until": monotonic() + PRIVATE_SECONDS}
+                                "token": token, "until": monotonic() + PRIVATE_SECONDS,
+                                "via_device": op == "open" and code == {"device": True}}
         if op == "start" or settings:
             return {"token": token}
         details = household.status_view(family, member, dt_util.now().date())
@@ -800,19 +813,21 @@ async def unlock(rt, connection, member, code):
             stored = rt.families[account].get("family_managers", {}).get(member)
             if not stored:
                 raise ValueError(LOCKED)
-            await verify_pin(rt, stored, code)
+            if code != {"device":True} or not trusted_device(rt,connection,member,"admin"):
+                await verify_pin(rt, stored, code)
             if linked_profile(rt, connection.user) != (account, member):
                 raise ValueError(LOCKED)
             select(rt, connection, member)
             session(rt, connection)["delegated"] = (account, member, stored["salt"], monotonic() + ADMIN_IDLE_SECONDS)
-            rt.pin_failures = rt.pin_retry = 0
+            # verify_pin handles its own attempt limit. Trust cannot reset another PIN's cooldown.
             return
         family = rt.families.get(account, {})
         if not connection.user.is_admin or member != current(rt, connection) or not role(family, member):
             raise ValueError(LOCKED)
         stored = admin_pin(family, member)
         if member != "self" or stored:
-            await verify_pin(rt, stored, code)
+            if code != {"device":True} or not trusted_device(rt,connection,member,"admin"):
+                await verify_pin(rt, stored, code)
         else:
             if not first_manager(rt, connection):
                 raise ValueError(LOCKED)
@@ -832,7 +847,8 @@ async def unlock(rt, connection, member, code):
             rt.families = families
             rt.primary_account = account
             rt.hass.bus.async_fire("noorhub_family_changed")
-        rt.pin_failures = rt.pin_retry = 0
+        if not stored:
+            rt.pin_failures = rt.pin_retry = 0
         session(rt, connection).update(grant=(member, monotonic() + ADMIN_IDLE_SECONDS), bound=True)
 
 

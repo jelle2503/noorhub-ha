@@ -193,10 +193,10 @@ function painter(canvas,host){
   ctx.restore();
  }
 
- return function paint(phase,primary,accent,seconds,calm=false){
-  const w=canvas.clientWidth,h=canvas.clientHeight;
+ return function paint(phase,primary,accent,seconds,calm=false,drag=null){
+  const w=drag?.width||canvas.clientWidth,h=drag?.height||canvas.clientHeight;
   if(!w||!h||!ctx)return;
-  const ratio=Math.min(window.devicePixelRatio||1,2);
+  const ratio=drag?1:Math.min(window.devicePixelRatio||1,2);
   if(w!==width||h!==height||scale!==ratio){
    width=w;height=h;scale=ratio;
    canvas.width=Math.round(w*ratio);
@@ -543,7 +543,8 @@ export class PrayerSky {
    const rect=this.handle.getBoundingClientRect();
    this.handle.setPointerCapture(e.pointerId);
    this.previewDay=this.day;
-   this.drag={id:e.pointerId,start:e.clientX,offset:e.clientX-rect.left-rect.width/2};
+   this.drag={id:e.pointerId,start:e.clientX,left:this.view.getBoundingClientRect().left,
+    width:this.view.clientWidth,height:this.view.clientHeight,offset:e.clientX-rect.left-rect.width/2};
    clearTimeout(this.timer);
    this.handle.focus({preventScroll:true});
   };
@@ -563,14 +564,21 @@ export class PrayerSky {
      return Math.hypot(rect.left+rect.width/2-e.clientX,rect.top+rect.height/2-e.clientY)<=22;
     });
     if(point){this.select(point.dataset.skyPoint);return}
-   }else this.move();
+   }else{
+    this.drag.x=e.clientX;
+    this.move();
+   }
    this.endDrag();
+   this.update();
    if(this.previewAt!=null||this.selected)this.resumeLater();
   };
   this.handle.onpointercancel=this.handle.onlostpointercapture=e=>{
    if(e.pointerId===this.drag?.id)this.select(null);
   };
-  this.resize=new ResizeObserver(()=>this.update());
+  this.resize=new ResizeObserver(()=>{
+   if(this.drag)Object.assign(this.drag,{left:this.view.getBoundingClientRect().left,width:this.view.clientWidth,height:this.view.clientHeight});
+   this.update();
+  });
   this.resize.observe(this.view);
   // Only animate the decorative details while the card is visible. The panel's
   // shared clock still owns the time, the countdown and the position on the arc.
@@ -593,7 +601,43 @@ export class PrayerSky {
   cancelAnimationFrame(this.moveFrame);
   this.moveFrame=null;
   if(!this.drag||!this.path)return;
-  this.preview(this.path.instant(this.drag.x-this.view.getBoundingClientRect().left-this.drag.offset));
+  const {start,end}=this.path;
+  const at=this.path.instant(this.drag.x-this.drag.left-this.drag.offset);
+  const stamp=Math.max(start,Math.min(end-minute,Math.round(at/minute)*minute));
+  if(stamp===this.previewAt)return;
+  // The one-second clock and resize observer still handle changes to the schedule.
+  // Between ticks only the moving handle, light, next prayer and preview time change.
+  if(!this.drag.ready){this.preview(stamp);if(this.drag)this.drag.ready=true;return;}
+  this.previewAt=stamp;
+  const phase=skyPhase(this.times,stamp,this.day);
+  if(!phase||!this.phase){this.update();return;}
+  phase.position=this.path.position(stamp);
+  this.phase=phase;
+  const {handle,view,points,path,prayers,panel}=this;
+  const time=panel.time(stamp);
+  const x=arcX(phase.position,path.width);
+  handle.style.setProperty('--x',100*x/path.width+'%');
+  handle.style.setProperty('--y',100*arcY(phase.position)+'%');
+  handle.setAttribute('aria-valuenow',String(Math.floor((stamp-start)/minute)));
+  handle.setAttribute('aria-valuetext',time);
+  view.querySelector('.pj-main time').textContent=time;
+  const marker=path.stops.find(s=>s.at===stamp);
+  const next=this.times.find(e=>e.at>stamp&&prayers.includes(e.name)&&(e.day===this.day||e.day===this.tomorrow));
+  if(next!==this.drag.next||marker!==this.drag.marker||!this.drag.painted){
+   this.drag.next=next;this.drag.marker=marker;this.drag.painted=true;
+   view.querySelector('strong').textContent=marker?this.translate(this.labels[marker.name]):'';
+   view.querySelector('.pj-wait').textContent=next?this.translate('Daarna '+this.labels[next.name]+' om '+panel.time(next.start)):'';
+   for(const button of this.buttons){
+    const name=button.dataset.skyPrayer;
+    const active=(marker||next)?.name===name&&(marker||next).at===path.stops.find(s=>s.name===name)?.at;
+    button.setAttribute('aria-current',String(active));
+    points.get(name)?.toggleAttribute('data-next',active);
+   }
+  }
+  for(const stop of path.stops)points.get(stop.name)?.toggleAttribute('data-near',Math.abs(x-arcX(stop.f,path.width))<17);
+  view.dataset.orb=phase.day?'sun':'moon';
+  view.dataset.progress=phase.progress.toFixed(6);
+  this.paint();
  }
 
  endDrag(){
@@ -724,7 +768,7 @@ export class PrayerSky {
   const preview=today.find(e=>e.name===this.selected);
   const exploring=this.previewAt!=null;
   const at=this.previewAt??preview?.at??now;
-  const tomorrow=shiftDay(day,1);
+  const tomorrow=this.tomorrow=shiftDay(day,1);
   const next=times.find(e=>this.prayers.includes(e.name)&&e.at>at&&(e.day===day||e.day===tomorrow));
   const marker=exploring&&this.path.stops.find(s=>s.at===at);
   const event=preview||marker||next;
@@ -776,8 +820,8 @@ export class PrayerSky {
   this.frame=null;
   if(!this.phase||document.hidden)return;
   const mode=this.panel.dataset.nhMotion;
-  const animate=this.visible&&mode!=='off'&&!this.selected;
-  this.draw(this.phase,this.primary,this.accent,animate?performance.now()/1000:0,mode==='calm');
+  const animate=this.visible&&mode!=='off'&&!this.selected&&!this.drag;
+  this.draw(this.phase,this.primary,this.accent,(animate||this.drag&&mode!=='off')?performance.now()/1000:0,mode==='calm',this.drag);
   if(!animate)return;
   // Slow drifting clouds, wingbeats and starlight need only a few frames per second.
   let last=performance.now();

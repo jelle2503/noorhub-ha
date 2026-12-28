@@ -101,6 +101,10 @@ class HadeethDagCard extends HTMLElement {
   static get dailyVersion(){return version;}
   static dailyEntry(day){return collection[this.dailyIndex(day)];}
   static dailyIndex(day){return ((day%collection.length)+collection.length)%collection.length;}
+  static async quizReading(id,language){
+    const index=collection.findIndex(row=>row.id===String(id));
+    return index<0?null:this.wallReading(index,language,false);
+  }
   static async wallReading(day,language,phonetic){
     const entry=this.dailyEntry(day);
     let text=entry.hadith_text, actual='nl', mark=version;

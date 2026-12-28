@@ -79,8 +79,10 @@ async def ws_feedback(hass,connection,msg):
     vol.Optional("member"): str,
     vol.Optional("device"): str,
     vol.Optional("away"): bool,
+    vol.Optional("pin"): vol.All(str,vol.Length(min=4,max=12)),
     vol.Optional("verification"): vol.All(str,vol.Length(min=1,max=2048)),
     vol.Required("action"): vol.In(("status", "approve", "remove", "set_away", "lan_pause", "lan_resume", "lan_check", "lan_begin", "lan_activate",
+                                    "invite", "confirm_invite", "cancel_invite",
                                     "support_start", "support_stop", "support_decline",
                                     "support_allow_both", "support_revoke", "support_sync")),
     vol.Optional("offer"): str,
@@ -574,7 +576,7 @@ async def _profile_change(hass,connection,msg,runtime):
         elif action=="screen_config":
             await runtime.screen_time.configure(connection,value)
         elif action in ("screen_unlock","screen_lock"):
-            await runtime.screen_time.command(action.removeprefix("screen_"),value,
+            await runtime.screen_time.command(action.removeprefix("screen_"),value,connection=connection,
                 linked=None if connection.user.is_admin else (account,member))
         elif action=="verse_alarm":
             from .verse_alarm import save
