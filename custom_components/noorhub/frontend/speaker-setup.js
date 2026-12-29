@@ -117,7 +117,7 @@ export class SpeakerSetup{
  }
  allowed(){
   const p=this.panel,f=p.data?.household;
-  return !!(p.isConnected&&f?.active&&p.profilesUI.admin&&Array.isArray(f.speaker_setup)&&
+  return !!(p.isConnected&&f?.active&&p.profilesUI.admin&&f.system_notices!==false&&Array.isArray(f.speaker_setup)&&
    !p._hass?.noorhubRemote&&p._hass?.connected!==false&&!f.initial_pin_required);
  }
  pending(){
@@ -128,14 +128,18 @@ export class SpeakerSetup{
  }
  get key(){return this.panel.deviceKey()+'-speaker-later-'+this.panel.data.household.active;}
  later(){
+  const ids=this.entries.filter(e=>!e.input.disabled).map(e=>e.id);
+  const server=Array.isArray(this.panel.data.household.speaker_deferred);
   const until=Date.now()+86400000;
   for(const entry of this.entries){
    this.snoozed.set(this.key+entry.id,until);
    try{localStorage.setItem(this.key+entry.id,String(until));}catch{}
   }
   this.close();
+  if(server&&ids.length)this.panel.change('speaker_review',{defer:ids},false);
  }
  deferred(id){
+  if(this.panel.data.household.speaker_deferred?.includes(id))return true;
   const key=this.key+id;
   if(!this.snoozed.has(key)){
    let value=0;

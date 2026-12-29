@@ -1,85 +1,49 @@
 # NoorHub · Nederlands
 
-## Nieuw in 1.0.9
+## Nieuw in 1.0.10
 
-- **Buitenshuis koppelen** — Maak in Beheer bij Apparaten en Connect een link voor vijf minuten. Bevestig als eigenaar de laptopcode en je beheercode.
-- **Weer op Wall Display** — Kies in Widgets een cirkel of balk met het actuele weer uit Home Assistant.
-- **Vers kiezen op Wall Display** — Kies in Quran Studio een soerah en vers om mee te lezen.
-- **Prayer Journey op een tablet** — Sleep de zon of maan soepeler over de gebedsboog.
-- **Bron lezen in de Gezinsquiz** — Tik vóór je antwoord op Lees de bron, ook bij samen spelen.
-- **Toelichting bij een overlevering** — 161 vragen tonen uitleg en een bronlink. De overige 2.339 tonen de tekst.
-- **Bronnen in andere talen** — Ontbreekt een vertaling, dan zie je de Arabische hadith en waar mogelijk Engels.
-- **Uitgebreid weer** — Tik voor gevoelstemperatuur, vocht en wind als je weerbron die levert.
-- **Reciteur kiezen** — Kies in de widget een stem voor losse verzen of een hele soerah.
-- **Quran Studio bedienen** — Pauzeer, hervat of ga een vers terug of verder. Het volgende vers start vanzelf.
-- **Persoonlijk apparaat** — Vertrouw je eigen toestel in Instellingen na één code voor Privé of Beheer.
-- **TV-schermtijd op je eigen toestel** — Gebruik je eigen tegoed zonder code. Filmavond vereist goedkeuring.
-- **Vertrouwen intrekken** — Laat in Instellingen opnieuw om je code vragen. Een nieuwe pincode heft vertrouwen ook op.
-- **Wall Display bedienen** — Tik op widgets. Het kruisje rechtsboven blijft vijf seconden zichtbaar.
-- **Live tijdens de schermbeveiliging** — Start Makkah of Madinah. Na sluiten speelt Live door.
-- **Widgetgalerij** — Zoek tot 67 widgets per onderwerp, afhankelijk van je modules en pakket.
-- **Wall Display bewerken** — Elk profiel kiest Indeling, Widgets, Thema en Privacy.
-- **Audio wisselen** — Quran Studio of radio stopt Live zodra je de nieuwe audio hoort.
-- **Bediening op tablet en telefoon** — Spelerkeuzes houden het scherm open. Beheer verloopt gewoon.
-- **Voorbeeldgegevens** — Voorbeelden zonder eigen gegevens zijn gemarkeerd en worden niet opgeslagen.
-- **Op mijn scherm** — Probeer de widget op je eigen achtergrond in licht of donker, zonder geluid.
-- **Liggend en staand** — Kies eerst de richting en daarna de indeling voor passende posities.
-- **Widgets plaatsen** — Gebruik het raster, Precies plaatsen en Ongedaan maken.
-- **Bekijk als bezoeker** — Test onder Privacy hoe het scherm eruitziet zonder doelen en leesplan.
-- **Indeling Gebed** — Combineer de gebedsboog, adhan en iqama.
-- **Indeling Koran** — Zet je vers, leesplan en Quran Studio bij elkaar.
-- **Indeling Nacht** — Bekijk de maan, Tahajjud en het volgende gebed.
-- **Indeling Kalender** — Zie maand, week en jaarvoortgang samen.
-- **Indeling Leren** — Combineer namen van Allah, je doel, letters en dhikr.
-- **Indeling Wereldklok** — Bekijk beide klokken en Live-kanalen.
-- **Dagklok** — Volg de dag rond de digitale klok.
-- **Hier en in Makkah** — Vergelijk beide tijden op je scherm.
-- **Maanfase** — Zie welk deel van de maan verlicht is.
-- **Islamitische maand** — Volg de voortgang van de hidjri-maand.
-- **Volgende drie gebeden** — Bekijk de komende tijden in één lijst.
-- **Adhan en iqama** — Vergelijk beide tijden als de iqama bekend is.
-- **Tot zonsondergang** — Tel af naar zonsondergang.
-- **Van Maghrib tot Fajr** — Volg het verloop van de nacht.
-- **Tot Jumu’ah** — Tel af naar het vrijdaggebed.
-- **Naam van vandaag** — Lees een naam van Allah met betekenis.
-- **Mijn leerdoel** — Volg je voortgang met Plus of Family.
-- **Gezinsuitdaging** — Bekijk met Family het gezamenlijke resultaat.
-- **Beheer** — Instellingen groepeert beheer in zes rubrieken met eigen toegangsrechten.
-- **Zoeken in Beheer** — Zoek op trefwoord. Terug bewaart de resultaten.
-- **Snelknoppen** — Open profielen, updates of koppelen direct.
-- **Gezin en toegang** — Beheer profielen, startcodes en rechten apart.
-- **Gebed en adhan** — Kies moskee, tijden, vrijdaggebed of wekspeakers.
-- **Adhan en speakers** — Klap speakers, catalogus en afspeellijsten apart open.
-- **Jumu’ah Experience** — Bekijk de tijden en open reciteur of speakers apart.
-- **Apparaten en Connect** — Vind apparaten, lokale webapp en speakers bij elkaar.
-- **TV en schermen** — Beheer tv, schermtijd, startscherm en schermbeveiliging.
-- **Gezinsactiviteiten** — Kies wekkers, uitdagingen, Sadaqah of de afgeschermde reset.
-- **Systeem en hulp** — Vind updates, hulp, wizard en abonnement. Elk profiel kan zich abonneren.
-- **Tahajjud Planner** — Open wektijd, geluid, speaker en kaartstijl apart.
-- **Ramadan Command Center** — Scheid suhoor, geluid en speaker. Open Mijn Ramadan op de kaart.
-- **Sunnah Fasting Planner** — Bekijk de volgende wekdatum en kies dagen en geluid apart.
-- **Koranwekker** — Bekijk versbereik, reciteur, voorbeeld en volume per speaker.
-- **Overzicht** — Zoek via het tandwiel naar kaarten zonder je volgorde te wijzigen.
-- **Kaartvoorbeelden** — Vergelijk stijlen in het klein en open een groot voorbeeld.
-- **99 Namen van Allah** — Bekijk vijf compacte indelingen en vergroot je keuze.
-- **Islamitische kalender** — Zie actieve herinneringen en open onderwerpen en weergave apart.
-- **Quran Studio** — Plan eerst de recitatie, daarna tijd en speaker.
-- **Quran Journey** — Bekijk je voortgang bij het tandwiel of start een plan.
-- **Dagelijks vers** — Kies reciteur en tafsir naast de uitleg over gegevensdeling.
-- **Dhikr** — Doel en teller blijven zichtbaar. Geschiedenis klapt in.
-- **Dua** — Toon alle dua’s of alleen wat je nog wilt leren.
-- **Masjid Connect** — Je moskee staat bovenaan. Klap automatisch afspelen open.
-- **Tahajjud Planner** — Kies meer dan 120 minuten. De wekker slaat tijden vanaf Fajr over.
-- **Mini Computer met je eigen tablet of telefoon** — Scan thuis de QR, activeer met twaalf tekens en kies je pincode.
-- **Extra telefoons en tablets** — Bevestig de acht cijfers binnen twee minuten via Beheer → Koppelen.
-- **NoorHub Connect op je bestaande Home Assistant** — Activeer via Beheer → Apparaten en Connect. Je lokale IP komt in openbare DNS.
-- **Statusbalk van de webapp** — Op ondersteunde apparaten volgt de balk je thema.
-- **Mobiele navigatie** — Meer ruimte door een compactere kop met ruime knoppen.
-- **NoorHub Connect** — Geldige koppelingen blijven werken tot intrekking. Kies eventueel Alleen thuis.
-- **Vergrendelscherm** — Deel logo, afbeelding en titel met de speler van je telefoon.
-- **NoorHub Live bij ontgrendelen** — Live blijft open en respecteert een handmatige pauze.
-- **NoorHub Connect na opnieuw koppelen** — Oude vensters wissen je nieuwe koppeling niet meer.
-- **NoorHub-icoon openen** — Opnieuw proberen controleert ook andere vensters.
+- **Gebedsrichting** — Tik op je telefoon naast je profiel op het kompas voor de richting en afstand tot de Kaäba. Je locatie blijft op het toestel.
+- **Meldingen per apparaat** — Kies in de gekoppelde webapp via Instellingen → Persoonlijk → Algemeen → Meldingen je onderwerpen. Geef toestemming en test de bezorging. Open op iPhone eerst het beginschermicoon.
+- **Live luisteren** — Masjid Connect zet je moskee vooraan, volgt je illustratiekleuren en toont de gebedstijden thuis apart. De uitzending speelt door terwijl je informatie bekijkt.
+- **Vijf kompasontwerpen** — Bekijk bij Ontwerp vijf stijlen zonder locatietoegang en bewaar je keuze per profiel.
+- **Zonder sensor** — Vul zelf coördinaten in of lees de hoek vanaf het ware noorden als je telefoon geen betrouwbare richting geeft.
+- **Koppelen vanuit de webapp** — Open als hoofdbeheerder op de thuiswifi Beheer → Koppelen. Scan de QR-code met het nieuwe toestel, kies het profiel en bevestig de acht cijfers.
+- **Vertrouwd koppelen** — Thuis volstaat bestaand beheervertrouwen op je eigen toestel. Op een gedeeld toestel of buitenshuis bevestig je met de beheerderscode.
+- **QR-code buitenshuis** — Maak als hoofdbeheerder in Apparaten en Connect een QR-code of link voor één apparaat. Bevestig binnen vijf minuten met de koppelcode en beheerderscode.
+- **Koppelcode kopiëren** — Kies Code kopiëren op het nieuwe apparaat voor acht cijfers zonder spatie.
+- **Koppelcode plakken** — Beheer accepteert spaties en streepjes en bewaart de eerste nul.
+- **Persoonlijk apparaat** — Nieuwe persoonlijke koppelingen vertrouwen direct Privé en het eigen tv-tegoed. Vervang eerst je startcode. Bestaande keuzes blijven staan.
+- **Gedeeld apparaat** — Vink dit bij koppelen aan voor codes bij Privé, tv-tijd en Beheer. Voorgekoppelde gezinstablets zijn gedeeld.
+- **Beheer vergrendelen** — Op een gedeeld toestel sluit Beheer bij het verlaten van Beheer of de wizard, bij achtergrondgebruik en bij de schermbeveiliging.
+- **Apparaatgebruik wijzigen** — Wissel als beheerder tussen gedeeld en persoonlijk. Vertrouwen en meldingskeuzes vervallen, de koppeling blijft.
+- **Beheer apart bevestigen** — Stel op je eigen toestel bij Persoonlijk apparaat Privé en Beheer apart in. Een koppeling opent Beheer nooit automatisch.
+- **Toestelontgrendeling** — Kies op ondersteunde persoonlijke toestellen je schermvergrendeling of gebruik je NoorHub-code.
+- **Schermtijd** — Vraag op je eigen kaart eenmaal per kijkdag 15 minuten extra, ook bij nul minuten. Op een gedeeld scherm gebruik je je pincode.
+- **Verzoeken beoordelen** — Beheerders kiezen bij Meldingen → Gezin het verzoek om extra tv-tijd. Beslis met je beheerderscode. De kaart toont de uitslag. Om 06.00 uur begint een nieuwe kijkdag.
+- **Privacy** — Meldingen staan uit tot je ze activeert. Verberg inhoud, pauzeer of kies stille uren met een uitzondering voor Fajr. De tijd thuis geldt.
+- **Gedeelde meldingen** — Activeer op een gedeeld toestel met de beheerderscode alleen algemene gebeds- en moskeemeldingen. De inhoud blijft verborgen.
+- **Gebedsmeldingen** — Kies per gebed 5, 10, 15 of 30 minuten vooraf. Stel ook start, iqama, Jumu’ah, Tahajjud, vasten en iftar in.
+- **Leren en lezen** — Bundel herinneringen voor je leesdoel, Quran Journey, Kennispaden, de 99 Namen, Adhkar en Hifz op één tijdstip.
+- **Gezin** — Ontvang een seintje over quizzen, uitdagingen, gezinsdoelen en resterende tv-tijd. Vraag extra tijd vanuit de melding.
+- **Mijn moskee** — Kies live, lessen, gebedswijzigingen, activiteiten, hulpvragen en nieuws. Een tik opent de kaart zonder geluid. Vereist de bijgewerkte moskeedienst.
+- **Berichtenbox** — Open nieuwe aankondigingen en supportreacties vanuit de melding. Op geschikte apparaten kan het appicoon een stip tonen.
+- **Beheermeldingen** — Ontvang op je eigen toestel berichten over updates, koppelingen, externe toegang, speakers, verouderde gebedstijden en het einde van een abonnement of proefperiode.
+- **Technische berichten** — Alleen beheerders zien updates, geïnstalleerde wijzigingen en nieuwe speakers. Elk profiel behoudt zijn eigen berichten.
+- **Nieuwe speaker** — Zet de melding aan op je beheerdersapparaat. Bestaande speakers en kort verbroken verbindingen tellen niet mee.
+- **Speakers later instellen** — Kies Later voor de hele installatie. Je vindt de speakers terug in Beheer → Speakers.
+- **Speaker onbereikbaar** — De optionele melding komt na twee minuten uitval, hoogstens eenmaal per speaker per dag.
+- **Startvolume** — Kies bij Mijn moskee via het tandwiel een volume voor automatisch afspelen en Op speaker. Laat leeg om het volume te behouden.
+- **Volume per speaker** — Stel vóór de uitzending ieder bereikbaar groepslid apart in. Een leeg veld volgt de groep.
+- **Verbindingsherstel** — Na uitval probeert Masjid Connect tot drie keer opnieuw live aan te sluiten. Je kunt dit stoppen.
+- **Bezoek** — Bekijk ingang, parkeren en toegankelijkheid. Navigeer opent het moskeeadres in Apple Kaarten of Google Maps.
+- **Eerste bezoek** — Lees waar je je kunt melden en mail de moskee als die een contactadres heeft opgegeven.
+- **Help mee** — Bekijk een hulpvraag en open een e-mail aan de moskee. Je verstuurt de mail zelf.
+- **Moskee ontdekken** — Zoek op adres, toegankelijkheid of hulpvraag. Bekijk talen en het eerstvolgende programma.
+- **Mushaf per pagina** — Kies in de boekenkast uit negen Assabile-uitgaven met het volledige blad en het originele sierkader.
+- **Wisselen van uitgave** — Wissel in Ḥafṣ Madinah of Tajwīd naar dezelfde pagina in Oman of Dār al-Maʿrifah. Je verskeuze en lopende recitatie blijven behouden.
+- **Inzoomen in Mushaf** — Vergroot drukwerk met plus. De middelste knop herstelt het hele blad. De tekstgrootte per vers blijft gelijk.
+- **Aanklikbare verzen** — De vier tekstuitgaven tonen ook korte pagina’s als een boekblad. Elk vers van Al-Fātiḥah begint op een eigen regel.
+- **Wall Display** — Volgend gebed toont in de widget en galerij uren en minuten. Onder een uur zie je alleen minuten.
 
 ## Installatie
 
@@ -127,10 +91,10 @@ Na de betaalbevestiging activeert NoorHub je licentie automatisch, ook bij verle
 ### Basic – inbegrepen
 
 - **Prayer Journey** — Gebedstijden, iqama, aftelling en adhan. Kies aparte favorieten voor Fajr en de overige gebeden.
-- **Masjid Connect** — Ontdek moskeeën, bekijk het dagprogramma en luister live. Kies per profiel een favoriete moskee en stel via het tandwiel meldingen en automatisch luisteren in.
+- **Masjid Connect** — Ontdek moskeeën, bekijk het dagprogramma en luister live. Kies per profiel een favoriete moskee en stel via het tandwiel meldingen en automatisch luisteren in. Kies bij Mijn moskee via het tandwiel een volume voor automatisch afspelen en Op speaker. Laat leeg om het volume te behouden.
 - **Live Quran Radio** — Luister naar drie livezenders en zie welke recitatie nu en hierna speelt.
-- **Mushaf** — Onder Koran kies je in de boekenkast uit dertien uitgaven. Je bladert per pagina of springt naar een soera. Alle abonnementen hebben toegang.
 - **Quran Studio** — Quran Studio speelt de volgende soera van dezelfde reciteur af.
+- **Mushaf** — Onder Koran kies je in de boekenkast uit dertien uitgaven. Je bladert per pagina of springt naar een soera. Alle abonnementen hebben toegang. Kies in de boekenkast uit negen Assabile-uitgaven met het volledige blad en het originele sierkader.
 - **99 Namen van Allah** — Zoek vanaf Basic op naam, uitspraak of betekenis. Open bij elke naam een bijpassend Koranvers. Vijf indelingen via het tandwiel. Favorieten en leerkaarten.
 - **Dagelijkse Hadith** — Lees de hadith van vandaag met uitleg en bronvermelding.
 - **Islamitische kalender** — Hijri-datum uit MAWAQIT en kalenderindicaties; toekomstige datums kunnen verschillen per bron en regio.
@@ -139,7 +103,7 @@ Na de betaalbevestiging activeert NoorHub je licentie automatisch, ook bij verle
 - **Dua Library** — Doorzoek 245 dua’s, bekijk de bronnen en bewaar je favorieten.
 - **Jumu'ah Experience** — Bekijk de tijd voor het vrijdaggebed en open Al-Kahf. Met Plus of Family kun je de recitatie automatisch laten afspelen.
 - **Zakat Center** — Bereken snel of loop je zakatjaar stap voor stap na. Vergelijk de nisab in goud en zilver of vul die in. Verberg bedragen. Bij vertrek worden ze gewist.
-- **Wall Display** — Kies uit 11 indelingen en tot 67 widgets per profiel. Bedien Live in de schermbeveiliging. Tik voor de sluitknop.
+- **Wall Display** — Kies uit 11 indelingen en tot 67 widgets per profiel. Bedien Live in de schermbeveiliging. Tik voor de sluitknop. Volgend gebed toont in de widget en galerij uren en minuten. Onder een uur zie je alleen minuten.
 - **Ayah of the Day** — Koranverskaart met vertaling en recitatie.
 - **Hadith-bibliotheek** — Zoek op onderwerp, bekijk de bronnen en bewaar je favorieten.
 - **Sadaqah** — Kies in de tuin een goede daad, alleen of samen. Een bloem markeert de dag zonder een bedrag op te slaan.

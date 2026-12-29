@@ -305,6 +305,9 @@ async def request(rt, connection, data):
                 room.dispose()
             room = rooms[account] = new_room
             room.watch_idle(rt, account)
+            push = getattr(getattr(rt,"connect",None),"push",None)
+            if push:
+                push.changed.set()
         elif op != "status":
             if (not room or data.get("id") != room.id or type(data.get("index")) is not int
                     or data["index"] != room.index):

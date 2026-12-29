@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 DOMAIN = "noorhub"
-VERSION = "1.0.9b1"
+VERSION = "1.0.10b1"
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 # Public Assabile catalogue snapshot. The upstream player exposes no per-track Fajr labels.
 LOCAL_ADHAN = {
@@ -134,7 +134,7 @@ DEFAULTS = {
  "wall_display": {}, "wall_share": False,
  "wall_layout":[{"kind":"clock","width":1,"height":1},{"kind":"next","width":2,"height":1},{"kind":"prayers","width":3,"height":1}],
  "sadaqah_projects": ["water","food","education","relief"],
- "language": "auto", "currency": "EUR",
+ "language": "auto", "currency": "EUR", "qibla_design": "rug",
  "theme": THEME_DEFAULT.copy(), "header_mode": "inherit", "card_motion": "calm", "card_colors": "theme", **dict.fromkeys(VISUAL_OPTIONS, "classic"), **VISUAL_DEFAULTS,
  "name":"NoorHub", "calendar":"", "hijri_month":"", "hijri_day":"", "hijri_year":"",
  "calendar_method":"islamic-umalqura", "calendar_anchor":None,

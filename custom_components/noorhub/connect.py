@@ -22,6 +22,24 @@ PERSISTENT = {"persistent": True, "until": 0}
 HEX = re.compile("[0-9a-f]{32}")
 
 
+def shared_device(device):
+    # Pre-installed household tablets are shared, including older registrations.
+    return bool(device.get("shared") or (device.get("factory") and not device.get("byod")))
+
+
+def trust_personal_pairing(device, family):
+    """Only newly approved personal devices. Never grandfather an old opt-out."""
+    from .profile_access import profile_pin
+    record = profile_pin(family, device["profile"])
+    if shared_device(device) or device.get("factory"):
+        return
+    if isinstance(record, dict) and record.get("salt"):
+        device["trust_personal"] = record["salt"]
+    elif not record and device["profile"] != "self":
+        # The start code must still be exchanged for a PIN on this same device.
+        device["awaiting_personal_pin"] = True
+
+
 def encode(value):
     return base64.b64encode(value).decode("ascii")
 
@@ -34,6 +52,7 @@ class Connect:
     def __init__(self, rt, store):
         self.rt, self.store = rt, store
         self.pending, self.devices, self.sessions = {}, {}, {}
+        self.push = self.push_secret = None
         self.factory_used = False
         self.factory_requests = {}
         self.lock = asyncio.Lock()
@@ -49,6 +68,7 @@ class Connect:
 
     async def start(self):
         data = await self.store.async_load() or {}
+        self.push_secret = data.get("push_key")
         self.devices = data.get("devices", {})
         self.token = data.get("route") or secrets.token_hex(32)
         self.factory_used = data.get("factory_used",False) is True
@@ -208,6 +228,8 @@ class Connect:
 
     async def save_devices(self, devices, *, factory_used=False):
         data = {"devices":devices}
+        if self.push_secret:
+            data["push_key"] = self.push_secret
         if self.installation or self.registration_lost:
             data["installation"] = self.installation or self.registration_lost
         else:
@@ -233,6 +255,47 @@ class Connect:
             raise PermissionError
         return await self._manage(msg, connection, permitted)
 
+    async def pair_from_app(self, msg, connection):
+        """Pair only. Do not expose factory controls, device records or remote support."""
+        from . import profile_access as access
+        from .connect_api import AppConnection
+        if (not isinstance(connection, AppConnection) or connection.channel.manager is not self
+                or not isinstance(msg, dict) or not connection.can_pair()):
+            raise PermissionError
+
+        def status():
+            home = getattr(self.rt, "home_app", None)
+            return {"lan": home.status() if home else {"state":"off"},
+                    "registered": bool(self.installation), "trusted": connection.trusted("admin")}
+
+        if msg == {"action":"status"}:
+            return status()
+        if (msg.get("action") != "approve" or set(msg)-{"pin","shared","away"} != {"action","member","code"}
+                or not isinstance(msg["member"], str) or not 1 <= len(msg["member"]) <= 128
+                or not isinstance(msg["code"], str) or not re.fullmatch(r"[0-9]{8}", msg["code"])
+                or any(type(msg.get(k,False)) is not bool for k in ("shared","away"))
+                or "pin" in msg and not isinstance(msg["pin"], str)):
+            raise PermissionError
+        away = msg.get("away", False)
+        use_trust = "pin" not in msg
+        async with self.rt.lock:
+            if not connection.can_pair():
+                raise PermissionError
+            record = self.rt.families[connection.account]["pin"]
+
+            def permitted():
+                return (connection.can_pair() and self.rt.families[connection.account].get("pin") == record
+                        and (not away or bool(self.installation))
+                        and (not use_trust or not away and connection.trusted("admin")))
+
+            if not permitted():
+                raise PermissionError
+            if not use_trust:
+                await access.verify_pin(self.rt,record,msg["pin"])
+        # Do not hold the runtime lock during storage. Recheck under the device lock and after saving.
+        await self._manage({k:v for k,v in msg.items() if k!="pin"}, connection, permitted)
+        return {**status(), "paired": True}
+
     async def household_phone(self, msg, connection):
         """Only the local first device can manage other devices, with fresh approval."""
         from . import profile_access as access
@@ -253,10 +316,11 @@ class Connect:
         if not permitted() or not isinstance(msg,dict) or not isinstance(msg.get("action"),str):
             raise PermissionError
         action = msg["action"]
-        if action == "approve" and "away" in msg:
-            fields["approve"].add("away")
+        fields["set_shared"] = {"action","pin","device","shared"}
+        if action == "approve":
+            fields["approve"].update({"away","shared"}.intersection(msg))
         if (set(msg)!=fields.get(action) or
-                any(type(v) is not bool if k=="away" else not isinstance(v,str) or len(v)>128 for k,v in msg.items())
+                any(type(v) is not bool if k in ("away","shared") else not isinstance(v,str) or len(v)>128 for k,v in msg.items())
                 or msg.get("away") and not self.installation):
             raise PermissionError
         if action!="status":
@@ -265,11 +329,17 @@ class Connect:
                     raise PermissionError
                 verified = self.rt.families[connection.account]["pin"]
                 await access.verify_pin(self.rt,verified,msg["pin"])
-                if action in ("remove","set_away"):
+                if action in ("remove","set_away","set_shared"):
                     target=self.devices.get(msg["device"],{})
-                    if target.get("factory") and not (target.get("byod") and msg["device"]==ch.key and action=="set_away"):
+                    if target.get("factory") and not (target.get("byod") and msg["device"]==ch.key
+                                                      and action in ("set_away","set_shared")):
                         raise PermissionError
         result = await self._manage({k:v for k,v in msg.items() if k!="pin"},connection,permitted)
+        if action=="set_shared" and msg["device"]==ch.key:
+            # The first BYOD tablet may change its own mode with a fresh owner PIN.
+            # Lock it in place so the reply can still reach the administrator.
+            connection.unlock_request = None
+            access.select(self.rt, connection, connection.member)
         return {"online": result["online"], "registered": bool(self.installation),
                 "devices":[{**d,"current":d["id"]==ch.key} for d in result["devices"]
                            if d["id"]!=ch.key or self.devices.get(ch.key,{}).get("byod")]}
@@ -281,6 +351,8 @@ class Connect:
             account = connection.user.id
             action = msg["action"]
             updated = self.devices.copy()
+            if "shared" in msg and (type(msg["shared"]) is not bool or action not in ("approve","set_shared")):
+                raise PermissionError
             if action == "approve":
                 now = time.monotonic()
                 self.failures = [t for t in self.failures if now-t < 60]
@@ -290,15 +362,16 @@ class Connect:
                 if not re.fullmatch(r"[0-9]{8}", code) or code not in self.pending or code in self.factory_requests:
                     self.failures.append(now)
                     raise PermissionError
-                until, future = self.pending.pop(code)
-                if future.done() or until <= now or len(updated) >= 64:
-                    raise PermissionError
                 family = self.rt.families[account]
                 if profile != "self" and profile not in family.get("members", {}):
                     raise PermissionError
+                until, future = self.pending.pop(code)
+                if future.done() or until <= now or len(updated) >= 64:
+                    raise PermissionError
                 key = secrets.token_hex(16)
                 device = {"account": account, "profile": profile, "secret": encode(secrets.token_bytes(32)),
-                          "away": msg.get("away") is True, **PERSISTENT}
+                          "away": msg.get("away") is True, "shared": msg.get("shared", False), **PERSISTENT}
+                trust_personal_pairing(device, family)
                 updated[key] = device
                 await self.save_devices(updated)
                 if future.done() or time.monotonic() >= until or not permitted() or self.closed:
@@ -308,6 +381,25 @@ class Connect:
                 future.set_result({"device": key, "secret": device["secret"], "profile": profile,
                                    "relay": self.remote_url(key)})
                 self.refresh()
+            elif action == "set_shared":
+                key = msg.get("device")
+                item = updated.get(key, {})
+                if (item.get("account") != account or (item.get("factory") and not item.get("byod")) or not self.valid(key)
+                        or type(msg.get("shared")) is not bool):
+                    raise PermissionError
+                if shared_device(item) != msg["shared"]:
+                    # Changing mode invalidates every grant, including sessions in other tabs.
+                    updated[key] = {k:v for k,v in item.items() if not k.startswith(("trust_", "passkey_"))
+                                    and k not in ("awaiting_personal_pin", "push")}
+                    updated[key]["shared"] = msg["shared"]
+                    await self.save_devices(updated)
+                    if not permitted() or self.closed:
+                        await self.save_devices(self.devices)
+                        raise PermissionError
+                    self.devices = updated
+                    for client in list(self.sessions.values()):
+                        if client.key == key and client is not getattr(connection,"channel",None):
+                            client.close()
             elif action == "set_away":
                 key = msg["device"]
                 item = updated.get(key, {})
@@ -351,7 +443,7 @@ class Connect:
             home = getattr(self.rt, "home_app", None)
             return {"lan":home.status() if home else {"state":"off"},
                     "online": self.online, "room": self.room, "registered":bool(self.installation), "devices": [
-                {"id":k,"profile":v["profile"],"away":v["away"],"until":None,"valid":self.valid(k),**({"factory":True} if v.get("factory") and not v.get("byod") else {})}
+                {"id":k,"profile":v["profile"],"away":v["away"],"until":None,"valid":self.valid(k),"shared":shared_device(v),**({"factory":True} if v.get("factory") and not v.get("byod") else {})}
                 for k,v in self.devices.items() if v["account"]==account]}
 
     def discard_invite(self, key):
@@ -404,7 +496,8 @@ class Connect:
                 if action=="cancel_invite":
                     self.discard_invite(key)
                     return {}
-                if (action!="confirm_invite" or set(request)!={"action","member","device","code","pin"}
+                if (action!="confirm_invite" or set(request)-{"shared"}!={"action","member","device","code","pin"}
+                        or type(request.get("shared",False)) is not bool
                         or "pending" not in row or not isinstance(request["code"],str)
                         or not re.fullmatch("[0-9]{8}",request["code"]) or len(self.devices)>=64):
                     raise PermissionError
@@ -423,7 +516,8 @@ class Connect:
                     raise PermissionError
                 new=secrets.token_hex(16)
                 device={"account":account,"profile":member,"secret":encode(secrets.token_bytes(32)),
-                        "away":True,"web":True,**PERSISTENT}
+                        "away":True,"web":True,"shared":request.get("shared",False),**PERSISTENT}
+                trust_personal_pairing(device, family)
                 updated={**self.devices,new:device}
                 await self.save_devices(updated)
                 if not valid():
@@ -449,6 +543,8 @@ class Connect:
 
     def close(self):
         self.closed = True
+        if self.push:
+            self.push.close()
         if self.unlisten:
             self.unlisten()
             self.unlisten = None

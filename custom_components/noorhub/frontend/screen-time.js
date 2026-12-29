@@ -40,7 +40,10 @@ export function screenCard(panel, edit, esc, t){
  const budgets=admin?info.limits:info.balances;
  const people=Object.keys(budgets||{}).filter(id=>budgets[id].minutes>0&&
    (Object.hasOwn(family.members,id)||budgets[id].name!=null));
- const ownDevice=family?.device_trust?.personal&&people.includes(family.active);
+ const ownProfile=!family?.device_shared&&people.includes(family?.active);
+ const ownDevice=ownProfile&&family?.device_trust?.personal;
+ const canKey=ownProfile&&panel.profilesUI.canUseKey?.('personal');
+ const useKey=canKey&&family.device_passkey.personal;
  const activeId=info.watching&&!movie?people.find(id=>budgets[id].counting):null;
  const overview=people.length?`<section class="tv-budgets" aria-label="${t('Vandaag over')}">
    <div class="tv-title"><strong>${t('Vandaag over')}</strong></div>
@@ -58,15 +61,34 @@ export function screenCard(panel, edit, esc, t){
     </div>`;
    }).join('')}</div>
   </section>`:'';
+ const needsPin=!panel._hass?.standalone||family?.device_shared;
+ const clock=`<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20.8 10A9 9 0 1 0 10 20.8M12 7v5l2 1m4 2v7m-3.5-3.5h7"/></svg>`;
+ const requestLabel=clock+'<span>'+t('15 minuten extra aanvragen')+'</span>';
+ const urgent=info.mine<=300;
+ const hint=`<small role="status" data-tv-warning ${urgent?'':'hidden'}>${t(info.mine?'Nog maximaal 5 minuten':'Je schermtijd is op')}</small>`;
+ const requestForm=`<form data-tv-ask class="row">
+   ${needsPin?`<label class="field">${t('Pincode')} · ${esc(panel.profilesUI.name(family.active))}
+     <input name="pin" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>`:''}
+   <button type="submit" class="btn ${urgent||needsPin?'primary':''}">${requestLabel}</button></form>`;
+ const state={waiting:'Verzoek ingediend · wacht op de beheerder',granted:'15 minuten extra toegekend',denied:'Verzoek om extra schermtijd afgewezen'}[info.extra_status];
+ const ask=!info.extra_status||movie||panel.demo?'':state?`<div class="tv-response" role="status">${clock}<span>${t(state)}</span></div>`:
+  `<section class="vstack" data-tv-request ${activeId===family.active?'data-tv-own':''}>
+    ${hint}${needsPin?`<details data-editor="tv-request"><summary class="btn ${urgent?'primary':''}">${requestLabel}</summary>${requestForm}</details>`:requestForm}</section>`;
+ const review=info.extra_pending?panel.button(t('Schermtijdverzoeken bekijken')+' ('+info.extra_pending+')','push_settings','','primary'):
+  info.extra_alerts===false?panel.button(t('Meldingen voor schermtijdverzoeken instellen'),'push_settings','request','small'):'';
  return `<div data-tv-watch class="vstack">${activeId?'':`<div class="screen-state">
    <div><small>${t('TV-schermtijd')}</small><strong role="status">${t(status)}</strong></div>
    ${remaining!=null&&(movie||!people.length)?`<div><small>${t(movie?'Filmavond':'Vandaag over')}</small><b data-tv-left dir="ltr">${duration(remaining)}</b></div>`:''}</div>`}
    ${overview}
    <small class="muted">${t('Nieuw dagtegoed om 06:00')}</small>
-   ${family?.linked&&!info.own_control?'':info.unlocked?panel.button(movie?'Filmavond beëindigen':'Kijken beëindigen','screen_lock','','primary'):
+   ${ask}${review}
+   ${family?.linked&&!info.own_control?'':info.unlocked?panel.button(movie?'Filmavond beëindigen':'Kijken beëindigen','screen_lock','',ask?'':'primary'):
     info.available&&!info.blocked?`<form data-screen-code class="row">
-     ${ownDevice?'<bdi>'+esc(panel.profilesUI.name(family.active))+'</bdi>':`<label class="field">${t('Pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••"></label>`}
-     <button type="submit" class="btn primary">${t('Tv vrijgeven')}</button></form>`:''}
+     ${ownDevice||useKey?'<bdi>'+esc(panel.profilesUI.name(family.active))+'</bdi>':''}
+     ${ownDevice?'':`<label class="field" ${useKey?'hidden':''}>${t('Pincode')}<input name="code" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" required pattern="[0-9]{4,12}" placeholder="••••" ${useKey?'disabled':''}></label>`}
+     <button type="submit" class="btn primary">${t('Tv vrijgeven')}</button>
+     ${useKey?`<button type="button" class="btn small" data-tv-pin data-i18n-skip>${esc(panel.menus.t('keyPin'))}</button>`:canKey?panel.button(panel.menus.t('keySetup'),'enrol_device','personal','small'):''}
+    </form>`:''}
    ${!movie?`<details class="tv-movie" data-editor="tv-movie"><summary>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 4v16M17 4v16M2 9h5m-5 6h5M17 9h5m-5 6h5M10 9l4 3-4 3z"/></svg>
     ${t('Filmavond')}<span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>${t('Beheercode')}</span></summary>
@@ -89,6 +111,11 @@ export function tickScreen(panel){
    const seconds=Math.max(0,Math.ceil(tv.seconds-(Date.now()-panel.tvTimeReceived)/1000));
    left.textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
    if(!tv.movie){
+    const ask=panel.shadowRoot.querySelector('[data-tv-own]');
+    if(ask){
+     ask.querySelector('[data-tv-warning]').hidden=seconds>300;
+     ask.querySelector('.btn').classList.toggle('primary',seconds<=300);
+    }
     const row=panel.shadowRoot.querySelector('[data-tv-counting]');
     if(row){
      const progress=row.querySelector('progress');
@@ -103,6 +130,18 @@ export function tickScreen(panel){
 export function bindScreen(panel, t){
  const root=panel.shadowRoot;
  const watch=root.querySelector('[data-screen-code]'),config=root.querySelector('[data-screen-config]');
+ const ask=root.querySelector('[data-tv-ask]');
+ if(ask){
+  const pin=ask.elements.pin,details=ask.closest('details');
+  if(details)details.ontoggle=()=>{if(!details.open)pin.value='';};
+  ask.onsubmit=async event=>{
+   event.preventDefault();
+   if(panel.busy)return;
+   const code=pin?.value??'';
+   if(pin)pin.value='';
+   await panel.change('screen_request',code);
+  };
+ }
  const movie=root.querySelector('[data-screen-movie]');
  if(movie)movie.onsubmit=async event=>{
   event.preventDefault();
@@ -112,12 +151,28 @@ export function bindScreen(panel, t){
   await panel.change('screen_movie',{minutes:Number(movie.elements.minutes.value),pin});
  };
  if(movie)movie.closest('details').ontoggle=event=>{if(!event.target.open)movie.elements.pin.value='';};
+ const alternate=watch?.querySelector('[data-tv-pin]');
+ const usePin=()=>{
+  if(!alternate)return;
+  alternate.hidden=true;
+  const input=watch.elements.code;
+  input.disabled=false;input.closest('label').hidden=false;input.focus();
+ };
+ if(alternate)alternate.onclick=usePin;
  if(watch)watch.onsubmit=async event=>{
   event.preventDefault();
   if(panel.busy)return;
-  const code=watch.elements.code?.value??{device:true};
+  const input=watch.elements.code;
+  let code=input?.value??{device:true};
+  if(input?.disabled){
+   if(panel.profilesUI.keyPending)return;
+   try{code=await panel.profilesUI.deviceKey('screen');}
+   catch{usePin();return;}
+   if(!watch.isConnected||!input.disabled||panel.busy)return;
+  }
   watch.reset();
-  await panel.change('screen_unlock',code);
+  const ok=await panel.change('screen_unlock',code);
+  if(!ok&&alternate&&watch.isConnected)usePin();
  };
  if(config)config.onsubmit=async event=>{
   event.preventDefault();

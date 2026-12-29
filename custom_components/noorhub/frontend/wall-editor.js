@@ -467,10 +467,6 @@ export class WallEditor{
    <small>${placed?this.word('on_board'):s.t(46)}</small>`;
   area.scrollTop=0;
   for(const arc of d.querySelectorAll('.arc'))s.arc(arc,true);
-  for(const minutes of d.querySelectorAll('[data-minutes]')){
-   const mins=Math.ceil((Date.parse(s.v.next?.start)-s.now)/60000);
-   minutes.textContent=mins>=0?s.t(33)+' '+mins+' min':'—';
-  }
   s.b.clocks();
  }
 }

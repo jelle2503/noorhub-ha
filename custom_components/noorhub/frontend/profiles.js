@@ -575,6 +575,70 @@ export class ProfileUI {
    if(this.family.active===owner){this.family.pin_offer=false;p.render()}
   }catch(e){p.toast(e?.message||String(e),true)}
  }
+ canUseKey(scope){
+  const p=this.panel,f=p.data?.household;
+  return !!(!p.demo&&p._hass?.standalone&&!f?.device_shared&&Object.hasOwn(f?.device_passkey||{},scope)&&
+   window.isSecureContext&&window.top===window&&window.PublicKeyCredential&&navigator.credentials?.get&&
+   window.AuthenticatorAttestationResponse?.prototype.getPublicKey&&window.AuthenticatorAttestationResponse?.prototype.getAuthenticatorData);
+ }
+ async deviceKey(purpose,pin){
+  const p=this.panel,owner=this.family.active,link=p._hass,create=pin!==undefined;
+  const scope=purpose==='admin'?'admin':'personal';
+  if(!this.canUseKey(scope)||this.keyPending)throw Error();
+  const controller=this.keyPending=new AbortController();
+  const valid=()=>p.isConnected&&p._hass===link&&this.family.active===owner&&this.canUseKey(scope)&&!controller.signal.aborted;
+  const call=body=>link.callWS({type:'noorhub/device_unlock',scope,...body});
+  const unpack=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+  const pack=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  try{
+   const opts=await call(create?{op:'enrol',pin}:{op:'challenge',purpose});
+   if(!valid()||opts.origin!==location.origin||opts.rp!==location.hostname)throw Error();
+   const base={challenge:unpack(opts.challenge),timeout:75000},signal=controller.signal;
+   const name=String(this.name(owner)||'NoorHub')+' · '+p.menus.t(scope==='admin'?'trustManage':'trustPersonal');
+   const key=create?await navigator.credentials.create({signal,publicKey:{...base,rp:{id:opts.rp,name:'NoorHub'},
+    user:{id:unpack(opts.handle),name,displayName:name},pubKeyCredParams:[{type:'public-key',alg:-7}],
+    authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',userVerification:'required'},
+    attestation:'none'}}):await navigator.credentials.get({signal,publicKey:{...base,rpId:opts.rp,userVerification:'required',
+    allowCredentials:[{type:'public-key',id:unpack(opts.id),transports:['internal']}]}});
+   if(!valid()||!key||key.type!=='public-key'||document.hidden)throw Error();
+   const res=key.response,common={id:pack(key.rawId),client:pack(res.clientDataJSON)};
+   if(!create)return {passkey:{...common,auth:pack(res.authenticatorData),signature:pack(res.signature),
+    handle:res.userHandle?pack(res.userHandle):null}};
+   const publicKey=res.getPublicKey();
+   if(!publicKey||res.getPublicKeyAlgorithm()!==-7)throw Error();
+   await call({op:'save',response:{...common,auth:pack(res.getAuthenticatorData()),publicKey:pack(publicKey)}});
+   if(!valid())throw Error();
+   this.family.device_passkey[scope]=true;
+   this.family.device_trust[scope]=false;
+   return true;
+  }finally{if(this.keyPending===controller)this.keyPending=null;}
+ }
+ setupKey(scope){
+  if(!this.canUseKey(scope)||this.keyPending)return;
+  this.close();
+  const p=this.panel,t=k=>this.esc(p.menus.t(k)),owner=this.family.active;
+  const dialog=this.dialog=document.createElement('dialog');
+  dialog.className='profile-dialog';dialog.setAttribute('aria-labelledby','key-title');
+  dialog.innerHTML=`<form data-enrol-key data-i18n-skip><h2 id="key-title">${t('keySetup')}</h2>
+   <strong>${t(scope==='admin'?'trustManage':'trustPersonal')}</strong><p>${t('keyHint')}</p>
+   <label class="field">${t(scope==='admin'?'trustAdmin':'trustPin')}<input type="password" inputmode="numeric" name="pin" autocomplete="off" required pattern="[0-9]{4,12}" maxlength="12"></label>
+   <p role="alert"></p><footer><button type="button" class="btn">${this.esc(this.t('Annuleren'))}</button>
+   <button type="submit" class="btn primary">${t('keySetup')}</button></footer></form>`;
+  const form=dialog.querySelector('form');
+  form.querySelector('button').onclick=()=>this.close();
+  dialog.oncancel=e=>{e.preventDefault();this.close();};
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   if(this.keyPending||this.family.active!==owner)return;
+   const pin=form.elements.pin.value;form.reset();
+   try{
+    await this.deviceKey(scope,pin);
+    if(this.dialog!==dialog)return;
+    this.close();await p.load(true);p.render();p.toast(p.menus.t('keySaved'));
+   }catch{if(this.dialog===dialog)form.querySelector('[role=alert]').textContent=p.menus.t('keyError');}
+  };
+  p.shadowRoot.append(dialog);dialog.showModal();
+ }
  privateDialog(dialog,add,text,settings=false,erase=false){
   const p=this.panel,f=this.family,owner=f.active,day=p.localDay(p.now()),round=f.competition_round||0;
   if(!settings&&(!f.woman||!f.competition))return this.close();
@@ -584,7 +648,7 @@ export class ProfileUI {
    p.page==='settings'&&this.family.pin_set:
    this.family.woman&&this.family.competition&&(this.family.competition_round||0)===round&&p.localDay(p.now())===day);
   const lock=()=>{if(dialog===this.dialog)this.close()};
-  const hidden=()=>{if(document.hidden)lock()};
+  const hidden=()=>{if(document.hidden&&!this.keyPending)lock()};
   const expire=()=>{clearTimeout(timer);timer=setTimeout(lock,120000)};
   this.privateCheck=()=>{if(!valid()||p._hass?.connected===false)lock()};
   document.addEventListener('visibilitychange',hidden);
@@ -672,7 +736,25 @@ export class ProfileUI {
   };
   expire();
   if(demo)show(f);
-  else if(f.private_pin_set&&f.device_trust?.personal&&!settings&&!erase){
+  else if(f.private_pin_set&&f.device_passkey?.personal&&this.canUseKey('personal')&&!settings&&!erase){
+   form('open');
+   const btn=document.createElement('button');
+   btn.className='btn primary';btn.type='button';btn.textContent=p.menus.t('keyOpen');
+   dialog.querySelector('form').prepend(btn);
+   btn.onclick=async()=>{
+    if(pending||!valid())return;
+    pending=true;
+    try{
+     const code=await this.deviceKey('private');
+     if(!valid())return;
+     const view=await p.request('private_pin',{op:'open',code});
+     if(!valid()){p.request('private_pin',{op:'close',token:view.token}).catch(()=>{});return;}
+     token=view.token;expire();show(view);
+    }catch{if(valid())dialog.querySelector('[role=alert]').textContent=p.menus.t('keyError');}
+    finally{pending=false;}
+   };
+  }
+  else if(f.private_pin_set&&f.device_trust?.personal&&!f.device_shared&&!settings&&!erase){
    p.request('private_pin',{op:'open',code:{device:true}}).then(view=>{
     if(!valid()){if(this.family?.active===owner)p.request('private_pin',{op:'close',token:view.token}).catch(()=>{});return;}
     token=view.token;expire();show(view);
@@ -968,7 +1050,16 @@ export class ProfileUI {
  unlock(target=null,forceCode=false){
   const p=this.panel,family=this.family;
   if(p.demo)return p.change('profile_unlock',null);
-  if(target===null&&family.pin_set&&family.device_trust?.admin&&!forceCode){
+  if(target===null&&family.pin_set&&family.device_passkey?.admin&&this.canUseKey('admin')&&!forceCode){
+   if(p.busy||this.keyPending)return;
+   const page=p.page;
+   const retry=()=>{if(this.family?.active===family.active&&p.page===page&&!document.hidden)this.unlock(null,true);};
+   return this.deviceKey('admin').then(code=>{
+    if(p.page!==page)return;
+    return p.change('profile_unlock',code).then(ok=>{if(!ok)retry();return ok;});
+   }).catch(retry);
+  }
+  if(target===null&&family.pin_set&&family.device_trust?.admin&&!family.device_shared&&!forceCode){
    if(p.busy)return;
    return p.change('profile_unlock',{device:true}).then(ok=>{
     if(!ok&&this.family?.active===family.active)this.unlock(null,true);
@@ -990,6 +1081,7 @@ export class ProfileUI {
    ${assign?`<p><bdi>${this.esc(this.name(target))}</bdi> · ${h('Geef de startcode alleen aan dit gezinslid. Na het kiezen van een eigen pincode vervalt de startcode.')}</p>`:''}
    <p>${h('Gebruik 4 tot 12 cijfers')}${assign?'':' · '+h('Beheer vergrendelt na 10 minuten zonder activiteit of bij een profielwissel.')}</p>
    ${field('pin',assign?'Startcode':'Beheercode')}
+   ${!create&&this.canUseKey('admin')&&!family.device_passkey.admin?`<label class="row" data-i18n-skip><input type="checkbox" name="key">${this.esc(p.menus.t('keySetup'))}</label>`:''}
    ${create?field('repeat',assign?'Herhaal startcode':'Herhaal beheercode'):''}
    <p role="alert"></p><footer>${required?'':`<button type="button" class="btn">${h('Annuleren')}</button>`}<button type="submit" class="btn primary">${h(create?'Opslaan':'Beheer ontgrendelen')}</button></footer></form>
    ${create?'':this.recoveryButton()}`;
@@ -999,7 +1091,13 @@ export class ProfileUI {
    e.preventDefault();if(p.busy)return;
    const f=e.target.elements,code=f.pin.value;
    if(create&&code!==f.repeat.value){dialog.querySelector('[role=alert]').textContent=this.t('De codes verschillen');return;}
+   const enrol=f.key?.checked;
    e.target.reset();
+   if(enrol){
+    try{await this.deviceKey('admin',code);}
+    catch{if(this.dialog===dialog)dialog.querySelector('[role=alert]').textContent=p.menus.t('keyError');return;}
+    if(this.dialog!==dialog)return;
+   }
    const ok=assign?await p.change('profile_manage',{member:target,start_pin:code}):await p.change('profile_unlock',code);
    if(this.dialog!==dialog)return;
    if(ok){
@@ -1424,6 +1522,7 @@ export class ProfileUI {
   return `<button type="button" class="module-gear overview-gear" data-action="profile_overview" aria-label="${label}" title="${label}" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 2.6 2 .9 2.4-1.1 2.6 3.8-2 2v3.6l2 2-2.6 3.8-2.4-1.1-2 .9L14 22h-4l-.7-2.6-2-.9-2.4 1.1-2.6-3.8 2-2v-3.6l-2-2 2.6-3.8 2.4 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>`;
  }
  close(){
+  this.keyPending?.abort();
   this.endPrivate?.();this.endPrivate=null;
   this.cancelSort?.();this.cancelSort=null;
   this.dialog?.close();this.dialog?.remove();this.dialog=null;

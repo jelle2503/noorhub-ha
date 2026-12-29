@@ -98,6 +98,7 @@ class Runtime:
         self.updates=None
         self.news_seen={}
         self.speaker_reviewed = []
+        self.speaker_deferred = []
         self._speaker_timer = None
         self.cancel=[]
         self.tv_cancel=None
@@ -267,6 +268,9 @@ class Runtime:
         from .system import MarketplaceUpdates
         self.updates = MarketplaceUpdates(self.hass, data)
         self.news_seen = data.get("news_seen", {})
+        deferred = data.get("speaker_deferred")
+        if isinstance(deferred,list):
+            self.speaker_deferred = [s for s in deferred if isinstance(s,str) and s.startswith("media_player.")]
         reviewed = data.get("speaker_reviewed")
         if isinstance(reviewed, list):
             self.speaker_reviewed = [s for s in reviewed if isinstance(s, str) and s.startswith("media_player.")]
@@ -375,7 +379,14 @@ class Runtime:
         if supported(after) and not supported(before):
             self.notify_speakers()
 
+    def discovery_inventory(self):
+        # Shared by all opted-in administrators. Only a discovery event needs a new catalog.
+        if getattr(self,"_discovered_speakers",None) is None:
+            self._discovered_speakers = self.catalog()["speakers"]
+        return self._discovered_speakers
+
     def notify_speakers(self):
+        self._discovered_speakers = None
         if self.closed or getattr(self, "_speaker_timer", None):
             return
 
@@ -383,6 +394,9 @@ class Runtime:
             self._speaker_timer = None
             if not self.closed:
                 self.hass.bus.async_fire("noorhub_speakers_changed")
+                push = getattr(getattr(self,"connect",None),"push",None)
+                if push:
+                    push.changed.set()
 
         self._speaker_timer = asyncio.get_running_loop().call_later(1.0, send)
 
@@ -390,11 +404,26 @@ class Runtime:
         """Save the complete dialog atomically without replacing other admins' room names."""
         async with self.lock:
             access.check(self, connection, member, "speaker_review", value)
+            if not access.system_notices(self,connection.user.id,member):
+                raise ValueError(access.LOCKED)
+            defer = isinstance(value,dict) and set(value) == {"defer"}
+            if defer:
+                value = value["defer"]
             if self.closed or not isinstance(value, list) or not 1 <= len(value) <= 200:
                 raise ValueError("Ongeldige speakerkeuze")
             catalog = self.catalog()
             previous = getattr(self, "speaker_reviewed", [])
             available = set(reviewable_speakers(self.settings, catalog["speakers"], previous))
+            deferred = list(getattr(self,"speaker_deferred",[]))
+            if defer:
+                if any(not isinstance(key,str) or key not in available for key in value):
+                    raise ValueError("Controleer de beschikbare speakers opnieuw.")
+                updated = list(dict.fromkeys(deferred + value))
+                if updated != deferred:
+                    await self.save(speaker_deferred=updated)
+                    self.speaker_deferred = updated
+                    self.notify_speakers()
+                return
             aliases = dict(self.settings.get("speaker_aliases", {}))
             selected = self.settings.get("speaker_menu")
             menu = list(selected) if selected is not None else None
@@ -415,11 +444,14 @@ class Runtime:
             if menu != selected:
                 patch["speaker_menu"] = menu
             updated = validate_settings(self.settings, patch, catalog)
-            await self.save(settings=updated, speaker_reviewed=reviewed)
+            deferred = [key for key in deferred if key not in reviewed]
+            await self.save(settings=updated, speaker_reviewed=reviewed, speaker_deferred=deferred)
+            self.speaker_deferred = deferred
             self.settings, self.speaker_reviewed = updated, reviewed
             self.notify_speakers()
 
     async def speaker_registry_changed(self, event):
+        self._discovered_speakers = None
         change = event.data
         removed = change.get("action") == "remove"
         replacement = change.get("entity_id", "")
@@ -438,13 +470,17 @@ class Runtime:
                 await self.screen_time.rename(old,None if removed else replacement)
             remap_speaker(settings, families, old, None if removed else replacement)
             current = getattr(self, "masjid_profiles", {})
-            changed = {uid: {**prefs, "speaker": "" if removed else replacement,
-                             "auto": False if removed else prefs["auto"]}
-                       for uid, prefs in current.items() if prefs["speaker"] == old}
+            from .masjid import remap_speaker as remap_masjid
+            changed = {uid: updated for uid, prefs in current.items()
+                       if (updated := remap_masjid(prefs,old,None if removed else replacement)) != prefs}
             reviewed = getattr(self, "speaker_reviewed", [])
-            if settings == self.settings and families == self.families and not changed and old not in reviewed:
+            deferred = getattr(self,"speaker_deferred",[])
+            if settings == self.settings and families == self.families and not changed and old not in reviewed and old not in deferred:
                 return
             updates = {"masjid_profiles": {**current, **changed}} if changed else {}
+            if old in deferred:
+                updates["speaker_deferred"] = list(dict.fromkeys(
+                    replacement if key == old else key for key in deferred if key != old or not removed))
             if old in reviewed:
                 updates["speaker_reviewed"] = list(dict.fromkeys(
                     replacement if key == old else key for key in reviewed if key != old or not removed))
@@ -453,6 +489,8 @@ class Runtime:
                 self.masjid_profiles = updates["masjid_profiles"]
             previous_tvs=self.settings.get("tvs",[])
             self.settings, self.families = settings, families
+            if "speaker_deferred" in updates:
+                self.speaker_deferred = updates["speaker_deferred"]
             if "speaker_reviewed" in updates:
                 self.speaker_reviewed = updates["speaker_reviewed"]
             if previous_tvs!=settings.get("tvs",[]):
@@ -603,7 +641,7 @@ class Runtime:
                 "legacy_available": owner and has_progress(self.personal, today)
                                     and not has_progress(progress, today)}
 
-    async def save(self, *, masjid_profiles=None, settings=None, families=None, wake_recordings=None, guide_positions=None, personal=None, sierah_bookmarks=None, sierah_marks=None, source_marks=None, sessions=None, profiles=None, news_seen=None, speaker_reviewed=None):
+    async def save(self, *, masjid_profiles=None, settings=None, families=None, wake_recordings=None, guide_positions=None, personal=None, sierah_bookmarks=None, sierah_marks=None, source_marks=None, sessions=None, profiles=None, news_seen=None, speaker_reviewed=None, speaker_deferred=None):
         saved_families=self.families if families is None else families
         effective=self.settings if settings is None else settings
         selected=getattr(self,"house_profile",None)
@@ -615,6 +653,7 @@ class Runtime:
             "auto_license":self.license_sync.link,
             "marketplace_release":VERSION, "marketplace_upgraded":self.updates.news["updated"],
             "news_seen":self.news_seen if news_seen is None else news_seen,
+            "speaker_deferred":getattr(self, "speaker_deferred", []) if speaker_deferred is None else speaker_deferred,
             "speaker_reviewed":getattr(self, "speaker_reviewed", []) if speaker_reviewed is None else speaker_reviewed,
             "families":suspended, "house_profile":selected, "separate_quiz":True, "separate_adhkar":True, "separate_sierah":True,
             "previous_access": getattr(self, "previous_access", False),

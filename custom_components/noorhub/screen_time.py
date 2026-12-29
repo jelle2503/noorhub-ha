@@ -126,6 +126,68 @@ class ScreenTime:
             await self.tick(dt_util.now(), force=True)
         self.lock()
 
+    @staticmethod
+    def allowance(person, day):
+        extra = person.get("extra", 0) if person.get("extra_day") == day.isoformat() else 0
+        return (person.get("minutes", 0) + extra) * 60
+
+    def extra_status(self, member, now):
+        """Only for the current household and viewing day."""
+        family = self.rt.families.get(self.data["account"], {})
+        person = self.data["people"].get(member)
+        if (not self.enabled or not person or not person["minutes"]
+                or member != "self" and member not in family.get("members", {})):
+            return None
+        if person.get("extra_day") != quota_day(now).isoformat():
+            return "ask"
+        if person.get("extra_declined"):
+            return "denied"
+        return "granted" if person.get("extra") else "waiting"
+
+    async def request_extra(self, connection, member, code):
+        """A personal pairing identifies its own profile. Shared screens require its PIN."""
+        from .connect import shared_device
+        from .household import identity
+        async with self.rt.lock:
+            account = profile_access.account_for(self.rt, connection, member)
+            if (self.rt.closed or account != self.data["account"]
+                    or not self.rt.active(28, identity(account, member, self.rt.families))):
+                raise ValueError(INVALID)
+            channel = getattr(connection, "channel", None)
+            if channel:
+                device = channel.manager.push.check(connection)
+                if account != device["account"] or member != device["profile"]:
+                    raise ValueError(INVALID)
+            if not channel or shared_device(device):
+                if not isinstance(code, str) or not re.fullmatch(r"[0-9]{4,12}", code):
+                    raise ValueError(INVALID)
+                if self.retry > monotonic():
+                    raise ValueError("Wacht even voor je opnieuw probeert")
+                if not await self.viewer(code, (account, member)):
+                    self.failures = min(9, self.failures + 1)
+                    self.retry = monotonic() + min(300, 2**self.failures)
+                    raise ValueError(INVALID)
+                self.failures = self.retry = 0
+                if channel:
+                    channel.manager.push.check(connection)
+            await self.extra(member, dt_util.now())
+
+    async def extra(self, requester, now, approve=False, *, decline=False):
+        """One request per viewing day. Caller verifies profile and admin PIN under rt.lock."""
+        expected = "waiting" if approve or decline else "ask"
+        if approve and decline or self.extra_status(requester, now) != expected:
+            raise ValueError
+        person = self.data["people"][requester]
+        updated = {**person, "extra_day":quota_day(now).isoformat(),
+                   "extra":15 if approve else 0, "extra_declined":decline}
+        data = {**self.data, "people":{**self.data["people"], requester:updated}}
+        await self.store.async_save(data)
+        self.data = data
+        push = getattr(getattr(self.rt, "connect", None), "push", None)
+        if push:
+            push.changed.set()
+        self.notify()
+
     def charge(self, now):
         if self.since is None or self.member is None:
             return False
@@ -135,7 +197,7 @@ class ScreenTime:
             end = min(end, self.signal_deadline)
         elapsed = max(0, end - self.since)
         if elapsed:
-            person["used"] = min(person["minutes"] * 60, person["used"] + elapsed)
+            person["used"] = min(self.allowance(person, self.day), person["used"] + elapsed)
             self.since = end
         return bool(elapsed)
 
@@ -144,7 +206,7 @@ class ScreenTime:
         used = person.get("used", 0) if person.get("day") == quota_day(now).isoformat() else 0
         if self.member == member and self.since is not None and self.day == quota_day(now):
             used += max(0, now.timestamp() - self.since)
-        return max(0, person.get("minutes", 0) * 60 - used)
+        return max(0, self.allowance(person, quota_day(now)) - used)
 
     def view(self, now, account=None, member=None, admin=False, devices=None):
         # An unscoped view gets no profile directory, limits, PINs or entity IDs.
@@ -165,6 +227,9 @@ class ScreenTime:
         data["visible"] = bool(candidates) or (self.enabled and admin)
         if account == self.data["account"]:
             data["mine"] = round(self.remaining(member, now))
+            status = self.extra_status(member, now)
+            if status:
+                data["extra_status"] = status
             approver = self.data.get("movie_admin", "self")
             family = self.rt.families.get(account, {})
             data["movie_ready"] = bool(profile_access.admin_pin(family, approver))
@@ -342,10 +407,10 @@ class ScreenTime:
                 return self.view(now)
             # Trust never allows choosing another person's viewing allowance.
             viewer = None
-            if code == {"device": True} and connection is not None:
+            if isinstance(code, dict) and connection is not None:
                 key = getattr(connection, "member", None)
                 if (key in self.data["people"] and (not linked or linked[1] == key)
-                        and profile_access.trusted_device(self.rt, connection, key, "personal")
+                        and profile_access.trusted_device(self.rt, connection, key, "personal", code, "screen")
                         and connection.account == self.data["account"]):
                     viewer = key
             if action != "unlock" or (not viewer and (not isinstance(code, str) or not re.fullmatch(r"[0-9]{4,12}",code))):

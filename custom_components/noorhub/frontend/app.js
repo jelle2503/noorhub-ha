@@ -4,7 +4,16 @@ const $=id=>document.getElementById(id);
 // A laptop invitation is a one-use request. Remove its fragment before loading the dashboard.
 const laptop=location.origin==='https://connect.noorhubhome.com';
 let invitation=laptop&&/^#join\/([a-f0-9]{32})\/([a-f0-9]{64})\/([a-f0-9]{32})\/([a-f0-9]{64})$/.exec(location.hash);
-if(laptop&&location.hash)history.replaceState(null,'',location.pathname);
+let notification=/^#notify\/(inbox|settings|push|[1-9][0-9]?)$/.exec(location.hash)?.[1];
+if(notification||laptop&&location.hash)history.replaceState(null,'',location.pathname);
+navigator.serviceWorker?.addEventListener('message',e=>{
+  if(e.source!==navigator.serviceWorker.controller||e.data?.type!=='noorhub-notify')return;
+  const panel=hub?.main?.firstElementChild;
+  if(panel?.data&&panel.openNotification)panel.openNotification(e.data.target);
+  else if(panel?.openNotification)panel.pendingNotice=e.data.target;
+  else if(hub){hub.pendingNotice=e.data.target;if(hub.current&&hub.current!=='home'){history.replaceState(null,'',location.pathname);hub.open();}}
+  else notification=e.data.target;
+});
 // Opening a replacement invitation in the same tab only changes the fragment.
 if(laptop)addEventListener('hashchange',()=>{
   if(!location.hash.startsWith('#join/'))return;
@@ -91,6 +100,28 @@ function show(text,action,handler){
   $('go').hidden=!handler;
   $('go').textContent=action||'';
   $('go').onclick=handler||null;
+}
+function showPairingCode(message,digits){
+  if(!/^[0-9]{8}$/.test(digits))throw Error('Invalid pairing code');
+  const output=$('code'),button=$('go');
+  show(message,t('Code kopiëren','Copy code'),async()=>{
+    if(output.textContent!==digits)return;
+    try{
+      await navigator.clipboard.writeText(digits);
+      if(output.textContent===digits)button.textContent=t('Code gekopieerd','Code copied');
+    }catch{
+      if(output.textContent!==digits)return;
+      const range=document.createRange(),selection=getSelection();
+      range.selectNodeContents(output);
+      selection.removeAllRanges();selection.addRange(range);
+      button.textContent=t('Kopieer de geselecteerde code','Copy the selected code');
+    }
+  });
+  // Only the layout separates the groups. Copying always gives eight digits.
+  const last=document.createElement('span');
+  last.style.marginInlineStart='.45em';
+  last.textContent=digits.slice(4);
+  output.replaceChildren(digits.slice(0,4),last);
 }
 window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();
@@ -210,8 +241,7 @@ function pair(factory=false,activation=''){
       }
     }
     if(result.code){
-      show(t('Laat de beheerder deze code binnen twee minuten bij jouw profiel invoeren.','Ask your administrator to enter this code for your profile within two minutes.'));
-      $('code').textContent=result.code.slice(0,4)+' '+result.code.slice(4);
+      showPairingCode(t('Laat de beheerder deze code binnen twee minuten bij jouw profiel invoeren.','Ask your administrator to enter this code for your profile within two minutes.'),result.code);
       const expires=Date.now()+1000*Math.min(120,result.ttl||120);
       function tick(){
         const n=Math.max(0,Math.ceil((expires-Date.now())/1000));
@@ -421,6 +451,7 @@ async function connect(){
       const version='connect';
       await import('./hub.js?v='+version);
       hub=document.createElement('noorhub-hub-'+version);
+      hub.pendingNotice=notification;notification=null;
       hub.hass=next.hass;$('mount').append(hub);
     }else{
       const panel=hub.main?.firstElementChild;
@@ -473,8 +504,7 @@ async function startLaptop(){
     const msg=JSON.parse(decoder.decode(plain));
     if(rx++===0){
      if(!/^\d{8}$/.test(msg.code)||!(msg.ttl>0&&msg.ttl<=300))throw Error();
-     show(t('Voer deze code op je eigen apparaat in bij de uitnodiging.','Enter this code on your own device in the invitation.'));
-     $('code').textContent=msg.code.slice(0,4)+' '+msg.code.slice(4);
+     showPairingCode(t('Voer deze code op je eigen apparaat in bij de uitnodiging.','Enter this code on your own device in the invitation.'),msg.code);
      const until=Date.now()+msg.ttl*1000;
      countdown=setInterval(()=>{const n=Math.max(0,Math.ceil((until-Date.now())/1000));
       $('remaining').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');if(!n)ws.close();},1000);

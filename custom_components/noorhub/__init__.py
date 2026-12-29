@@ -36,7 +36,8 @@ def ws_release_watch(hass, connection, msg):
     @callback
     def changed(_event):
         runtime = hass.data.get(DOMAIN, {}).get("runtime")
-        if runtime and runtime.running and _personal_inbox_allowed(runtime, connection.user):
+        if (runtime and runtime.running and _personal_inbox_allowed(runtime, connection.user)
+                and access.may_read_system_notices(runtime, connection)):
             connection.send_message(websocket_api.event_message(msg["id"], {}))
 
     connection.subscriptions[msg["id"]] = hass.bus.async_listen("noorhub_release_changed", changed)
@@ -46,10 +47,13 @@ def ws_release_watch(hass, connection, msg):
 @websocket_api.websocket_command({"type": "noorhub/release_info"})
 @callback
 def ws_release_info(hass, connection, msg):
-    """Read-only release information for the personal reader without a dashboard."""
+    """Only administrators get release and installation notices in the inbox."""
     rt = hass.data.get(DOMAIN, {}).get("runtime")
     if not rt or not rt.running or not _personal_inbox_allowed(rt, connection.user):
         connection.send_error(msg["id"], "unauthorized", "Geen toegang tot berichten.")
+        return
+    if not access.may_read_system_notices(rt, connection):
+        connection.send_result(msg["id"], {"version":VERSION})
         return
     connection.send_result(msg["id"], {
         "version": VERSION, "release_notice": access.release_notice(rt.release_system()),
@@ -79,9 +83,10 @@ async def ws_feedback(hass,connection,msg):
     vol.Optional("member"): str,
     vol.Optional("device"): str,
     vol.Optional("away"): bool,
+    vol.Optional("shared"): bool,
     vol.Optional("pin"): vol.All(str,vol.Length(min=4,max=12)),
     vol.Optional("verification"): vol.All(str,vol.Length(min=1,max=2048)),
-    vol.Required("action"): vol.In(("status", "approve", "remove", "set_away", "lan_pause", "lan_resume", "lan_check", "lan_begin", "lan_activate",
+    vol.Required("action"): vol.In(("status", "approve", "remove", "set_away", "set_shared", "lan_pause", "lan_resume", "lan_check", "lan_begin", "lan_activate",
                                     "invite", "confirm_invite", "cancel_invite",
                                     "support_start", "support_stop", "support_decline",
                                     "support_allow_both", "support_revoke", "support_sync")),
@@ -513,6 +518,8 @@ async def _profile_change(hass,connection,msg,runtime):
             connection.send_result(msg["id"], {"url": url, "snapshot": access.snapshot(runtime, connection, member, saver_device=msg.get("saver_device"))})
             return
         if action=="claim_news":
+            if not access.system_notices(runtime,account,member):
+                raise ValueError(access.LOCKED)
             connection.send_result(msg["id"], await runtime.claim_news(user, value))
             return
         if action=="profile_unlock":
@@ -571,6 +578,8 @@ async def _profile_change(hass,connection,msg,runtime):
             elif route=="fast_alarm":
                 await runtime.family_change(account,member,"family_alarm_speaker",change)
             else: await runtime.configure({},actor=user,module_speaker=(route,change))
+        elif action=="screen_request":
+            await runtime.screen_time.request_extra(connection,member,value)
         elif action=="screen_movie":
             await runtime.screen_time.movie(connection,value,member=member)
         elif action=="screen_config":
@@ -907,6 +916,9 @@ async def async_setup_entry(hass,entry):
         await runtime.start()
         await runtime.home_app.start()
         await runtime.connect.start()
+        from .push import Push
+        runtime.connect.push = Push(runtime.connect)
+        runtime.connect.push.start()
         assets = f"/noorhub-ui-{VERSION}"
         await panel_custom.async_register_panel(
             hass, frontend_url_path="noorhub", webcomponent_name=f"noorhub-hub-{VERSION.replace('.', '-')}",

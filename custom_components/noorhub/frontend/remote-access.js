@@ -1,4 +1,17 @@
 import {makeView,captureTab,canCapture} from './remote-view.js';
+// Remove separators after insertion so a spaced code cannot lose its last digit.
+// Leave invalid or overlong codes intact for validation. Never change a PIN.
+export function bindPairingCode(input){
+ input.dir='ltr';input.inputMode='numeric';input.autocomplete='one-time-code';
+ input.pattern='[0-9]{8}';
+ input.oninput=()=>{
+  const digits=input.value.replace(/[\s-]/g,'');
+  if(digits!==input.value&&/^[0-9]*$/.test(digits)){
+   const caret=input.value.slice(0,input.selectionStart).replace(/[\s-]/g,'').length;
+   input.value=digits;input.setSelectionRange(caret,caret);
+  }
+ };
+}
 const remoteLabels={
  enroll_error:["Activeren is niet gelukt. Controleer je internetverbinding en probeer opnieuw.","Activation failed. Check your internet connection and try again.","Aktivierung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.","Échec de l’activation. Vérifiez votre connexion Internet et réessayez.","No se pudo activar. Comprueba tu conexión a Internet e inténtalo de nuevo.","Etkinleştirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.","Aktivasi gagal. Periksa koneksi internet Anda dan coba lagi.","تعذّر التفعيل. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.","فعال نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔"],
  activate:["NoorHub Connect activeren","Activate NoorHub Connect","NoorHub Connect aktivieren","Activer NoorHub Connect","Activar NoorHub Connect","NoorHub Connect’i etkinleştir","Aktifkan NoorHub Connect","تفعيل NoorHub Connect","NoorHub Connect فعال کریں"],
@@ -76,6 +89,27 @@ const remoteLabels={
  busy:["Hulp actief op een ander apparaat","Help active on another device","Hilfe auf anderem Gerät aktiv","Assistance active sur un autre appareil","Asistencia activa en otro dispositivo","Başka cihazda destek açık","Bantuan aktif di perangkat lain","المساعدة نشطة على جهاز آخر","دوسرے آلے پر مدد فعال ہے"],
 };
 
+// Draw in the webapp. Pairing URLs (including one-use invitation fragments) stay on this device.
+export async function paintPairingQR(canvas,url,current){
+ const {qrcode}=await import('./remote-qr.js');
+ if(!current())return false;
+ const code=qrcode(0,'M');code.addData(url);code.make();
+ const n=code.getModuleCount();canvas.width=canvas.height=(n+8)*6;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))ctx.fillRect((x+4)*6,(y+4)*6,6,6);
+ return true;
+}
+
+function localPairingURL(lan){
+ if(/^https:\/\/nh-[a-f0-9]{32}\.lan\.noorhubhome\.com:18443\/noorhub-static\/app\.html$/.test(lan?.url||''))return lan.url;
+ // A laptop can be on the LAN while its own origin is the external invitation site.
+ if(lan?.state==='off'&&location.hostname!=='connect.noorhubhome.com'&&
+    (location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
+  return new URL('/noorhub-static/app.html',location.origin).href;
+ }
+ return '';
+}
+
 let live=null;
 const controllers=new WeakMap();
 function mount(panel){
@@ -85,13 +119,35 @@ function mount(panel){
  let verification;
  const frames=new Map();
  const actor=panel._hass?.user?.id;
- const allowed=()=>panel.isConnected&&panel._hass?.user?.id===actor&&panel._hass.connection===connection&&panel.profilesUI.admin&&panel.data?.household?.active==='self';
+ const allowed=()=>panel.isConnected&&panel._hass?.user?.id===actor&&panel._hass.connection===connection&&panel.profilesUI.admin&&panel.data?.household?.active==='self'&&
+  (!webPair||panel.data.household.can_pair===true&&!panel._hass.noorhubRemote);
  const tablet=panel._hass?.noorhubFactory&&!panel._hass.noorhubRemote;
- const call=(action,extra={})=>tablet?panel._hass.callWS({type:'noorhub/household_phone',request:{action,...extra}}):(app?.hass||panel._hass).callWS({type:'noorhub/remote',action,...extra});
+ const webPair=panel._hass?.standalone&&!tablet;
+ const call=(action,extra={})=>tablet||webPair
+  ?panel._hass.callWS({type:tablet?'noorhub/household_phone':'noorhub/pair_device',request:{action,...extra}})
+  :(app?.hass||panel._hass).callWS({type:'noorhub/remote',action,...extra});
  const label=k=>remoteLabels[k]?.[['nl','en','de','fr','es','tr','id','ar','ur'].indexOf(panel.locale)]||remoteLabels[k]?.[1]||k;
  const el=(parent,tag,text='',cls='')=>{
   const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
  };
+ const modeLabel=key=>panel.menus?.t(key)||key;
+ function sharedChoice(parent){
+  const field=el(parent,'label','','row'),box=el(field,'input');
+  box.type='checkbox';box.dataset.sharedPair='';
+  el(field,'span',modeLabel('deviceShared'));
+  const note=el(parent,'small','','muted');
+  box.onchange=()=>{note.textContent=modeLabel(box.checked?'sharedHint':'personalHint');};
+  box.onchange();
+  return box;
+ }
+ function modeButton(parent,device,send){
+  el(parent,'small',modeLabel(device.shared?'deviceShared':'devicePersonal'),'muted');
+  if(device.factory||!device.valid)return;
+  const btn=button(parent,'set_shared',()=>{
+   if(confirm(modeLabel('modeReset')))send('set_shared',{device:device.id,shared:!device.shared});
+  });
+  btn.textContent=modeLabel(device.shared?'makePersonal':'makeShared');
+ }
  const button=(parent,key,handler,strong=false)=>{
   const b=el(parent,'button',label(key),'btn'+(strong?' primary':' small'));
   b.type='button';b.dataset.remoteAction=key;
@@ -118,13 +174,20 @@ function mount(panel){
   holder.replaceChildren();
   const view=holder.dataset.remoteView;
   const top=el(holder,'div','','row split');
-  el(top,'h3',label(tablet?'family_devices':'title'));
+  if(webPair)el(top,'strong','NoorHub Connect');
+  else el(top,'h3',label(tablet?'family_devices':'title'));
   const box=el(holder,'div','','remote-steps');
-  if(tablet){
-   const start=button(top,opened?'retry':'open',()=>{opened=true;request('status');},true);
+  if(tablet||webPair){
+   const start=button(top,opened?'retry':'open',()=>{opened=true;request('status');},!webPair);
    if(!opened)start.textContent=label('approve');
-   if(error)el(box,'p',label('failed')+' '+label('phone_pin')).role='alert';
-   if(!opened||busy)return;
+   if(busy){start.disabled=true;el(box,'p',label('verify'),'muted').role='status';return;}
+   if(error)el(box,'p',label('failed')+(net.trusted?'':' '+label('phone_pin'))).role='alert';
+   if(!opened)return;
+   const url=webPair?localPairingURL(net.lan):new URL('/noorhub-static/app.html',location.origin).href;
+   if(!url){
+    if(!error)el(box,'p',label('lan_unavailable'),'muted').role='status';
+    return;
+   }
    if(feedback&&!error)el(box,'p',label(feedback),'muted').setAttribute('role','status');
    if(net.devices?.some(d=>d.away&&d.valid)){
     const starting=!net.online&&feedback&&!error;
@@ -142,43 +205,60 @@ function mount(panel){
     },2500);
    }
    const layout=el(box,'div','','phone-pair');
-   showCode(layout,new URL('/noorhub-static/app.html',location.origin).href,'steps','NoorHub');
+   showCode(layout,url,'steps','NoorHub');
    const members=panel.data.household.members||{};
    const row=el(layout,'div','','phone-fields');
-   const select=el(row,'select');select.setAttribute('aria-label',label('profile_choice'));
-   select.append(new Option(label('profile_choice'),''));
+   const field=(tag,key)=>{
+    const parent=webPair?el(row,'label',label(key),'field'):row;
+    const input=el(parent,tag);
+    input.setAttribute('aria-label',label(key));
+    return input;
+   };
+   const select=field('select','profile_choice');
+   select.append(new Option(webPair?'—':label('profile_choice'),''));
    if(!Object.hasOwn(members,'self'))select.append(new Option(panel._hass.user.name||'NoorHub','self'));
    for(const [id,name] of Object.entries(members))select.append(new Option(name,id));
-   const code=el(row,'input'),pin=el(row,'input');
-   for(const [field,title,length] of [[code,'pin',8],[pin,'admin_code',12]]){
-    field.inputMode='numeric';field.maxLength=length;field.autocomplete='off';
-    field.placeholder=label(title);field.setAttribute('aria-label',label(title));
+   const code=field('input','pin'),pin=field('input','admin_code');
+   for(const input of [code,pin]){
+    input.inputMode='numeric';input.autocomplete='off';
+    if(!webPair)input.placeholder=input.getAttribute('aria-label');
    }
-   code.dir='ltr';code.autocomplete='one-time-code';
-   code.onpaste=e=>{
-    const digits=e.clipboardData?.getData('text')?.replace(/[\\s-]/g,'');
-    if(/^[0-9]{8}$/.test(digits)){e.preventDefault();code.value=digits;}
-   };
+   if(webPair)code.placeholder='0000 0000';
+   bindPairingCode(code);
+   pin.maxLength=12;
    pin.type='password';
-   el(row,'small',label('phone_pin'),'muted');
+   const pinHint=el(row,'small',label('phone_pin'),'muted');
    const choice=el(row,'label','','row'),away=el(choice,'input');away.type='checkbox';
    choice.hidden=!net.registered;away.disabled=!net.registered;
    el(choice,'span',label('away'));
+   const shared=sharedChoice(row);
    const warn=el(row,'small');warn.role='alert';
+   const skipPin=()=>webPair&&net.trusted===true&&!away.checked;
+   away.onchange=()=>{
+    pin.hidden=pin.disabled=skipPin();
+    if(webPair)pin.parentElement.hidden=pin.disabled;
+    if(pin.disabled)pin.value='';
+    pinHint.textContent=pin.disabled?modeLabel('trustManage')+' · '+modeLabel('trustOn'):label('phone_pin');
+    warn.textContent='';
+   };
+   away.onchange();
    function perform(action,detail){
-    if(!/^[0-9]{4,12}$/.test(pin.value)){warn.textContent=label('phone_pin');pin.focus();return;}
+    if(!allowed()||!row.isConnected||busy)return;
+    if(!skipPin()&&!/^[0-9]{4,12}$/.test(pin.value)){warn.textContent=label('phone_pin');pin.focus();return;}
     const value=pin.value;pin.value='';
-    request(action,{...detail,pin:value});
+    request(action,skipPin()?detail:{...detail,pin:value});
    }
    button(row,'approve',()=>{
     if(!select.value){warn.textContent=label('profile_choice');select.focus();return;}
     if(!/^[0-9]{8}$/.test(code.value)){warn.textContent=label('pin')+' · 8';code.focus();return;}
-    perform('approve',{member:select.value,code:code.value,away:away.checked});
+    perform('approve',{member:select.value,code:code.value,away:away.checked,...(shared.checked?{shared:true}:{})});
    },true);
+   if(webPair)return;
    for(const device of net.devices||[]){
     const item=el(box,'div','','row split');
     if(device.current)el(item,'strong',label('current'));
     el(item,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here'));
+    modeButton(item,device,perform);
     if(device.valid&&net.registered){
      button(item,device.away?'here':'away',()=>perform('set_away',{device:device.id,away:!device.away}));
     }
@@ -208,7 +288,7 @@ function mount(panel){
       if(opened&&holder?.isConnected&&!document.hidden&&!active())request('status');
      },5000);
     }
-    let url='';
+    const url=localPairingURL(net.lan||{state:'off'});
     if(state==='off'&&!net.registered){
      const setup=el(box,'div','','card');
      el(setup,'p',label('register_note'));
@@ -223,9 +303,6 @@ function mount(panel){
       if(paused)button(info,'lan_resume',()=>request('lan_resume'));
       else button(info,'lan_pause',()=>{if(confirm(label('lan_confirm')))request('lan_pause');});
      }
-     if(/^https:\/\/nh-[a-f0-9]{32}\.lan\.noorhubhome\.com:18443\/noorhub-static\/app\.html$/.test(net.lan.url||''))url=net.lan.url;
-    }else if(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)){
-     url=new URL('/noorhub-static/app.html',location.origin).href;
     }
     if(url&&view!=='local'&&view!=='devices'){
      const pairing=el(box,'div');
@@ -235,17 +312,22 @@ function mount(panel){
      const select=el(row,'select');select.setAttribute('aria-label',label('approve'));
      for(const [id,name] of Object.entries(members))select.append(new Option(name,id));
      if(!Object.hasOwn(members,'self'))select.prepend(new Option(panel._hass.user.name||'NoorHub','self'));
-     const input=el(row,'input');input.inputMode='numeric';input.autocomplete='one-time-code';
-     input.placeholder=label('pin');input.maxLength=8;input.setAttribute('aria-label',label('pin'));
+     const input=el(row,'input');bindPairingCode(input);
+     input.placeholder=label('pin');input.setAttribute('aria-label',label('pin'));
      const choice=el(pairing,'label','','row'),away=el(choice,'input');away.type='checkbox';
      el(choice,'span',label('away'));
-     button(pairing,'approve',()=>request('approve',{member:select.value,code:input.value,away:away.checked}),true);
+     const shared=sharedChoice(pairing);
+     button(pairing,'approve',()=>{
+      if(!input.value||!input.reportValidity()){input.focus();return;}
+      request('approve',{member:select.value,code:input.value,away:away.checked,...(shared.checked?{shared:true}:{})});
+     },true);
     }else if(!url&&state==='off')el(box,'p',label('secure'));
     if(view==='devices'&&!net.devices?.length)el(box,'p',label('family_devices')+' · 0','muted');
     if(view!=='local')for(const device of net.devices||[]){
      const row=el(box,'div','','row split');
      const expiry=device.until>0?' · '+new Date(device.until*1000).toLocaleDateString():'';
      el(row,'span',(members[device.profile]||'NoorHub')+' · '+device.id.slice(-6)+' · '+label(!device.valid?'expired':device.away?'away':'here')+expiry);
+     modeButton(row,device,request);
      if(device.valid&&net.registered&&!device.factory)button(row,device.away?'here':'away',()=>request('set_away',{device:device.id,away:!device.away}));
      button(row,'revoke',()=>{if(confirm(label('revoke')+'?'))request('remove',{device:device.id});});
     }
@@ -287,13 +369,10 @@ function mount(panel){
   const block=el(box,'div');block.dataset.code='';
   el(block,'p',label(description));
   try{
-   const {qrcode}=await import('./remote-qr.js');
-   if(!block.isConnected||!allowed())return;
-   const code=qrcode(0,'M');code.addData(url);code.make();
-   const n=code.getModuleCount(),canvas=el(block,'canvas');canvas.width=canvas.height=(n+8)*6;
+   const canvas=document.createElement('canvas');
    canvas.setAttribute('aria-label',label(caption));
-   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';
-   for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))ctx.fillRect((x+4)*6,(y+4)*6,6,6);
+   if(!await paintPairingQR(canvas,url,()=>block.isConnected&&allowed()))return;
+   block.append(canvas);
   }catch{el(block,'p',label('failed'));}
   link(block,label(caption),url);
  }
@@ -336,10 +415,17 @@ function mount(panel){
   if(!allowed()||busy)return;
   verification?.abort();verification=null;
   busy=true;error=false;
-  if(action==='lan_activate')draw();
+  if(action==='lan_activate'||webPair)draw();
   try{
    const value=await call(action,extra);
-   if(!allowed()||!holder?.isConnected)return;
+   if(!allowed())return;
+   if(tablet&&action==='set_shared'&&value.devices?.some(d=>d.current&&d.id===extra.device)){
+    panel.managementOpen=false;
+    Object.assign(panel.data.household,{admin:false,family_admin:false,device_shared:extra.shared,
+        device_trust:{},device_passkey:{}});
+    panel.profilesUI.close();panel.render();await panel.load(true);return;
+   }
+   if(!holder?.isConnected)return;
    if(value.limited){feedback='enroll_limit';return;}
    feedback=action==='approve'?'approved':action==='set_away'&&extra.away?'home_sync':null;
    net=value;
@@ -496,18 +582,21 @@ function mount(panel){
   if(holder!==next||!allowed()){verification?.abort();verification=null;}
   holder=next;
   if(!allowed()){holder?.replaceChildren();if(active())change('stop');return;}
-  if(!holder){opened=false;net={};return;}
+  if(!holder){opened=false;net={};feedback=null;return;}
+  if(webPair&&!opened&&!busy){opened=true;request('status');return;}
   if(verification||busy)return;
   if(opened&&holder.querySelector("[data-code]")&&!active())return;
   draw();
 
  }
- const api={attach,render,matches:p=>p._hass?.connection===connection&&p._hass?.user?.id===actor};
+ const api={attach,detach,render,matches:p=>p._hass?.connection===connection&&p._hass?.user?.id===actor};
  attach(panel);
  return api;
 }
 export function bindRemoteAccess(panel){
  if(panel.demo)return;
+ const prior=controllers.get(panel);
+ if(prior&&!prior.matches(panel))prior.detach();
  if(!controllers.has(panel)){
   if(live?.matches(panel)){live.attach(panel);controllers.set(panel,live);}
   else if(panel.shadowRoot.querySelector('section[data-remote]'))controllers.set(panel,mount(panel));

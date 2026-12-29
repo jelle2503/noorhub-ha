@@ -19,7 +19,7 @@ HOME_MODULES = {1, 2, 3, 10, 13, 14, 15, 25, 28}
 # Competition and screen-time policy are household-wide.
 SWITCHABLE = {row[0] for row in MODULES} - household.SHARED_MODULES
 WAKE = {"suhoor", "tahajjud", "fast_alarm"}
-PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "header_mode", "card_motion", "card_colors", "wall_layout", "wall_display", "wall_share", "modules"}
+PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme", "header_mode", "card_motion", "card_colors", "qibla_design", "wall_layout", "wall_display", "wall_share", "modules"}
 ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
           "tahajjud_enabled", "tahajjud_offset", "tahajjud_url", "tahajjud_volume"}
 PERSONAL = set(LEARNING_GATES) | set("""
@@ -43,6 +43,21 @@ def locked_modules(family, member):
 
 def role(family, member):
     return member == "self" or member in family.get("admins", [])
+
+
+def system_notices(rt, account, member):
+    """The installation's administrators only. Never infer this from the HA login alone."""
+    anchor = getattr(rt, "house_profile", None) or getattr(rt, "primary_account", None) or ""
+    family = rt.families.get(account, {})
+    return bool((not anchor or anchor.partition("/")[0] == account)
+                and (member == "self" or member in family.get("members", {}) and role(family, member)))
+
+
+def may_read_system_notices(rt, connection):
+    if connection.user.is_admin:
+        return system_notices(rt, connection.user.id, current(rt, connection))
+    bound = linked_profile(rt, connection.user)
+    return bool(bound and system_notices(rt, *bound))
 
 
 def paired(rt, user_id):
@@ -412,6 +427,10 @@ def snapshot(rt, connection, member, *, saver_device=None):
         if result["household"]["competition"] and rt.active(25):
             result["household"]["quiz_board"] = rt.quiz_board(account)
     info = result["household"]
+    info["system_notices"] = system_notices(rt, account, member)
+    if not info["system_notices"]:
+        result.pop("installed_news", None)
+        result.pop("release_notice", None)
     if not linked and saver_device:
         info["device_saver"] = device_saver(rt, account, member, family, saver_device, result["settings"])
     if 29 in result["settings"]["modules"] and result.get("license",{}).get("plan") == "family":
@@ -447,9 +466,10 @@ def snapshot(rt, connection, member, *, saver_device=None):
         from .const import LOCAL_ADHAN
         from .multiroom import reviewable_speakers
         result["local_adhan"] = LOCAL_ADHAN
-        if not getattr(getattr(connection, "channel", None), "remote", False):
+        if info["system_notices"] and not getattr(getattr(connection, "channel", None), "remote", False):
             info["speaker_setup"] = reviewable_speakers(
                 result["settings"], result["catalog"].get("speakers", []), getattr(rt, "speaker_reviewed", []))
+            info["speaker_deferred"] = [s for s in info["speaker_setup"] if s in getattr(rt,"speaker_deferred",())]
         if getattr(rt, "hardware", None):
             result["hardware_monitor"] = rt.hardware.view()
         info["family_managers"] = list(family.get("family_managers", {}))
@@ -482,7 +502,8 @@ def snapshot(rt, connection, member, *, saver_device=None):
                                   if not paired(rt, uid) and uid not in family.get("ha_excluded", [])]
             info["ha_inactive"] = [key for key, uid in info["ha_users"].items() if uid not in directory]
     else:
-        result["release_notice"] = release_notice(result.get("system", {}))
+        if info["system_notices"]:
+            result["release_notice"] = release_notice(result.get("system", {}))
         result.update(log=[], system={}, tv_results={}, adhan_entities=[], adhan_catalog=[])
         result["catalog"] = {**result["catalog"], "tvs": [], "calendars": []}
         settings = result["settings"] = dict(result["settings"])
@@ -697,12 +718,19 @@ def private_token(rt, connection, member, token, *, setup=False, settings=False)
     return grant
 
 
-def trusted_device(rt, connection, member, scope):
+def trusted_device(rt, connection, member, scope, code, purpose):
     if not getattr(connection,"channel",None):
         return False
     from .connect_api import AppConnection
-    return (isinstance(connection,AppConnection) and connection.rt is rt and connection.member==member
-            and connection.channel.manager is rt.connect and connection.trusted(scope))
+    if (not isinstance(connection, AppConnection) or connection.rt is not rt or connection.member != member
+            or connection.channel.manager is not rt.connect):
+        return False
+    if code == {"device": True}:
+        return connection.trusted(scope)
+    if isinstance(code, dict) and set(code) == {"passkey"}:
+        from .device_unlock import verify
+        return verify(connection, scope, purpose, code["passkey"])
+    return False
 
 
 async def private_pin(rt, connection, member, value):
@@ -739,7 +767,7 @@ async def private_pin(rt, connection, member, value):
                 rt.families = families
             return {}
         code = value.get("code")
-        if op == "open" and not settings and code == {"device":True} and trusted_device(rt,connection,member,"personal"):
+        if op == "open" and not settings and trusted_device(rt,connection,member,"personal",code,"private"):
             pass  # The resulting token is invalid for PIN changes and deletion.
         elif member == "self" and op == "open":
             # Use the same attempt limit as management, without unlocking management.
@@ -788,6 +816,16 @@ async def private_pin(rt, connection, member, value):
             rt.private_retries.pop((account, member), None)
             revoke_private(rt, account, member)
             rt.hass.bus.async_fire("noorhub_family_changed")
+            if op == "setup" and getattr(connection,"channel",None):
+                from .connect_api import AppConnection
+                if (isinstance(connection, AppConnection) and connection.rt is rt
+                        and connection.member == member and connection.channel.manager is rt.connect):
+                    # The PIN has already been saved. A failed preference save must
+                    # leave PIN access intact and must not trigger another setup.
+                    try:
+                        await connection.initial_personal_pin(record)
+                    except (OSError, PermissionError):
+                        pass
         elif op == "view" and not settings:
             private_token(rt, connection, member, token)
         else:
@@ -797,7 +835,7 @@ async def private_pin(rt, connection, member, value):
             token = secrets.token_urlsafe(24)
             state["private"] = {"scope": (account, member, (record or start)["salt"], op == "start", settings),
                                 "token": token, "until": monotonic() + PRIVATE_SECONDS,
-                                "via_device": op == "open" and code == {"device": True}}
+                                "via_device": op == "open" and isinstance(code, dict)}
         if op == "start" or settings:
             return {"token": token}
         details = household.status_view(family, member, dt_util.now().date())
@@ -813,7 +851,7 @@ async def unlock(rt, connection, member, code):
             stored = rt.families[account].get("family_managers", {}).get(member)
             if not stored:
                 raise ValueError(LOCKED)
-            if code != {"device":True} or not trusted_device(rt,connection,member,"admin"):
+            if not trusted_device(rt,connection,member,"admin",code,"admin"):
                 await verify_pin(rt, stored, code)
             if linked_profile(rt, connection.user) != (account, member):
                 raise ValueError(LOCKED)
@@ -826,7 +864,7 @@ async def unlock(rt, connection, member, code):
             raise ValueError(LOCKED)
         stored = admin_pin(family, member)
         if member != "self" or stored:
-            if code != {"device":True} or not trusted_device(rt,connection,member,"admin"):
+            if not trusted_device(rt,connection,member,"admin",code,"admin"):
                 await verify_pin(rt, stored, code)
         else:
             if not first_manager(rt, connection):
@@ -1064,7 +1102,7 @@ def check(rt, connection, member, action, value):
     if action == "screen_movie" and isinstance(value, dict) and set(value) == {"minutes", "pin"}:
         # This command performs a separate, one-use PIN check inside ScreenTime.movie.
         return
-    if action in ("verse_alarm", "verse_alarm_stop", "screen_unlock", "screen_lock"):
+    if action in ("verse_alarm", "verse_alarm_stop", "screen_unlock", "screen_lock", "screen_request"):
         return
     if action in ("alarm_voice", "suhoor_voice_save", "suhoor_voice_delete", "suhoor_voice_read"):
         if admin or target is not None:

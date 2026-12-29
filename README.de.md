@@ -1,85 +1,49 @@
 # NoorHub · Deutsch
 
-## Neu in 1.0.9
+## Neu in 1.0.10
 
-- **Unterwegs koppeln** — Als Inhaber unter Verwaltung, Geräte und Connect einen Link für fünf Minuten erstellen. Laptopcode und Admin-PIN bestätigen.
-- **Wetteranzeige** — In den Widgets Wetter aus Home Assistant als Kreis oder Leiste wählen.
-- **Verse** — In Quran Studio Sure und Vers zum Mitlesen wählen.
-- **Prayer Journey** — Sonne und Mond auf Tablets flüssiger verschieben.
-- **Familienquiz** — Quelle vor der Antwort öffnen, auch im Gruppenspiel.
-- **Hadith** — 161 Fragen mit Erklärung und Link, 2.339 mit Text.
-- **Übersetzung** — Fehlt sie, erscheint der Hadith auf Arabisch und möglichst auch Englisch.
-- **Wetterdetails** — Für gefühlte Temperatur, Luftfeuchte und Wind antippen, sofern verfügbar.
-- **Rezitator** — Stimme für Verse oder ganze Suren im Widget wählen.
-- **Wiedergabe** — Pause, weiter oder springen. Der nächste Vers startet automatisch.
-- **Eigenes Gerät** — In den Einstellungen Privat oder Verwaltung einmal per PIN freigeben.
-- **Fernsehzeit** — Eigenes Guthaben ohne PIN nutzen. Filmabend erfordert Zustimmung.
-- **Vertrauen entziehen** — PIN-Abfrage in den Einstellungen oder durch neue PIN aktivieren.
-- **Wall Display** — Widget antippen. Oben rechts erscheint fünf Sekunden lang ein Kreuz.
-- **Live im Schoner** — Makkah oder Madinah starten. Beim Schließen läuft Live weiter.
-- **Galerie** — Je nach Paket und Modulen bis zu 67 Widgets nach Thema suchen.
-- **Editor** — Jedes Profil hat Layout, Widgets, Design und Datenschutz.
-- **Ton** — Sobald Studio oder Radio spielt, endet Live.
-- **Bedienung** — Der Schoner bleibt offen. Der Adminzugang läuft normal ab.
-- **Beispiele** — Markierte Beispieldaten werden nie gespeichert.
-- **Mein Bildschirm** — Widget lautlos auf eigenem Hintergrund hell oder dunkel testen.
-- **Ausrichtung** — Vor dem Layout Hoch- oder Querformat wählen.
-- **Position** — Raster, genaue Platzierung und Rückgängig nutzen.
-- **Besucher** — Unter Datenschutz die Ansicht ohne Ziele und Leseplan prüfen.
-- **Layout Gebet** — Gebetsbogen, Adhan und Iqama kombinieren.
-- **Layout Koran** — Vers, Leseplan und Studio kombinieren.
-- **Layout Nacht** — Mond, Tahajjud und nächstes Gebet sehen.
-- **Layout Kalender** — Monat, Woche und Jahr verfolgen.
-- **Layout Lernen** — Namen Allahs, Ziel, Buchstaben und Dhikr vereinen.
-- **Layout Weltuhr** — Beide Uhren und Livekanäle anzeigen.
-- **Tagesuhr** — Den Tag rund um die Digitaluhr verfolgen.
-- **Zuhause und Makkah** — Beide Uhrzeiten vergleichen.
-- **Mondphase** — Den beleuchteten Teil sehen.
-- **Hidschra-Monat** — Monatsfortschritt sehen.
-- **Drei Gebete** — Die nächsten Zeiten auf einen Blick sehen.
-- **Adhan und Iqama** — Beide Zeiten vergleichen, falls verfügbar.
-- **Sonnenuntergang** — Restzeit anzeigen.
-- **Maghrib bis Fajr** — Nachtverlauf sehen.
-- **Jumu’ah** — Zeit bis zum Freitagsgebet sehen.
-- **Name des Tages** — Einen Namen Allahs mit Bedeutung lesen.
-- **Lernziel** — Fortschritt mit Plus oder Family sehen.
-- **Familienziel** — Gemeinsamen Stand mit Family sehen.
-- **Verwaltung** — Sechs Bereiche nach Berechtigung unter Einstellungen.
-- **Suche** — In der Verwaltung suchen. Zurück erhält die Treffer.
-- **Direktzugriff** — Profile, Updates oder Kopplung öffnen.
-- **Familie** — Profile, Startcodes und Rechte getrennt verwalten.
-- **Gebet** — Moschee, Zeiten, Freitagsgebet oder Wecklautsprecher wählen.
-- **Adhan** — Lautsprecher, Katalog und Listen separat öffnen.
-- **Jumu’ah Experience** — Zeiten sehen und Rezitator oder Lautsprecher aufklappen.
-- **Geräte und Connect** — Geräte, lokale Web-App und Lautsprecher finden.
-- **TV und Anzeige** — Fernseher, Bildschirmzeit, Startseite und Schoner verwalten.
-- **Aktivitäten** — Wecker, Aufgaben, Sadaqah und geschütztes Zurücksetzen öffnen.
-- **System und Hilfe** — Updates, Hilfe, Einrichtung und Abo finden. Alle dürfen buchen.
-- **Tahajjud** — Zeit, Ton, Lautsprecher und Kartenstil einzeln öffnen.
-- **Ramadan** — Suhoor, Ton und Lautsprecher trennen. Mein Ramadan auf der Karte öffnen.
-- **Sunnah-Fasten** — Nächsten Wecker prüfen. Tage und Ton einzeln ändern.
-- **Koranwecker** — Verse, Rezitator, Hörprobe und Lautstärke prüfen.
-- **Übersicht** — Über das Zahnrad Karten suchen. Reihenfolge bleibt erhalten.
-- **Kartenvorschau** — Miniaturen vergleichen und vergrößern.
-- **99 Namen** — Fünf kompakte Layouts vergrößert ansehen.
-- **Islamischer Kalender** — Erinnerungen prüfen. Themen und Darstellung einzeln öffnen.
-- **Quran Studio** — Erst Rezitation, dann Zeit und Lautsprecher planen.
-- **Quran Journey** — Am Zahnrad Fortschritt sehen oder Plan starten.
-- **Tagesvers** — Rezitator und Tafsir neben den Datenschutzhinweisen wählen.
-- **Dhikr** — Ziel und Zähler bleiben sichtbar. Verlauf einklappen.
-- **Dua** — Alle oder noch zu lernende anzeigen.
-- **Masjid Connect** — Moschee oben. Automatische Wiedergabe aufklappen.
-- **Tahajjud-Zeit** — Über 120 Minuten möglich. Ab Fajr entfällt der Alarm.
-- **Eigenes Gerät** — Daheim QR scannen, zwölf Zeichen eingeben und Admin-PIN wählen.
-- **Weitere Geräte** — In Verwaltung → Koppeln acht Ziffern binnen zwei Minuten bestätigen.
-- **Bestehendes HA** — Connect unter Geräte aktivieren. Lokale IP erscheint im öffentlichen DNS.
-- **Statusleiste** — Folgt dem Design auf unterstützten Geräten.
-- **Mobilmenü** — Kompakter Kopf mit großen Tasten.
-- **Connect** — Gültige Kopplungen bleiben bis zum Widerruf. Nur zuhause wählbar.
-- **Sperrbildschirm** — Logo, Bild und Titel für den Telefonplayer.
-- **Entsperren** — Live bleibt offen. Manuelle Pausen bleiben erhalten.
-- **Neu koppeln** — Alte Tabs löschen die neue Kopplung nicht.
-- **App-Symbol** — Erneut versuchen prüft andere Fenster.
+- **Gebetsrichtung** — Tippe am Handy neben deinem Profil auf den Kompass für Richtung und Entfernung zur Kaaba. Der Standort bleibt auf dem Gerät.
+- **Benachrichtigungen** — Wähle in der gekoppelten App unter Einstellungen → Persönlich → Allgemein → Mitteilungen die Themen. Erlaube und teste sie. Am iPhone über das Home-Bildschirm-Symbol starten.
+- **Live hören** — Masjid Connect zeigt deine Moschee zuerst, übernimmt deine Bildfarben und trennt die Gebetszeiten zu Hause. Der Ton läuft beim Stöbern weiter.
+- **Fünf Designs** — Sieh dir fünf Kompassstile ohne Standortzugriff an. Jedes Profil speichert seine Wahl.
+- **Ohne Sensor** — Gib Koordinaten ein oder lies den Winkel zu geografisch Nord ab, wenn der Kompass schwankt.
+- **App koppeln** — Im Heim-WLAN öffnet der Eigentümer Verwaltung → Koppeln. Am neuen Gerät QR-Code scannen, Profil wählen und acht Ziffern bestätigen.
+- **Vertrauen** — Zu Hause reicht auf deinem Gerät das Vertrauen für die Verwaltung. Geteilt oder unterwegs ist die Admin-PIN nötig.
+- **QR für unterwegs** — Erstelle als Eigentümer unter Geräte und Connect einen QR-Code oder Link für ein Gerät. Bestätige beide Codes innerhalb von fünf Minuten.
+- **Code kopieren** — Kopiere am neuen Gerät acht Ziffern ohne Leerzeichen.
+- **Code einfügen** — Die Verwaltung akzeptiert Leerzeichen und Bindestriche und behält führende Nullen.
+- **Privatgerät** — Neue private Kopplungen erlauben Privat und eigene TV-Zeit nach Ersetzen der Start-PIN. Alte Einstellungen bleiben.
+- **Geteiltes Gerät** — Wähle beim Koppeln Geteilt für PINs bei Privat, TV und Verwaltung. Vorkonfigurierte Familientablets sind geteilt.
+- **Automatische Sperre** — Auf geteilten Geräten sperrt sich die Verwaltung beim Verlassen, nach der Einrichtung, im Hintergrund und beim Bildschirmschoner.
+- **Gerätetyp** — Admins wechseln zwischen geteilt und persönlich. Vertrauen und Mitteilungen werden zurückgesetzt, die Kopplung bleibt.
+- **Verwaltung schützen** — Richte Privat und Verwaltung unter Persönliches Gerät getrennt ein. Koppeln öffnet die Verwaltung nicht.
+- **Entsperren** — Nutze auf unterstützten Privatgeräten die Bildschirmsperre oder die NoorHub-PIN.
+- **TV-Zeit** — Fordere auf deiner Karte einmal pro Tag 15 Minuten zusätzlich an, auch bei null. Geteilte Geräte verlangen deine PIN.
+- **Anfragen** — Admins aktivieren TV-Anfragen unter Mitteilungen → Familie. Per PIN entscheiden. Die Karte zeigt das Ergebnis. Neustart um 06:00 Uhr.
+- **Datenschutz** — Mitteilungen sind anfangs aus. Verberge Inhalte, pausiere oder stelle Ruhezeiten mit Ausnahme für Fajr ein. Es gilt die Zeit zu Hause.
+- **Geteilte Meldungen** — Per Admin-PIN nur allgemeine Gebets- und Moscheemeldungen aktivieren. Inhalte bleiben verborgen.
+- **Gebete** — Wähle je Gebet 5, 10, 15 oder 30 Minuten Vorlauf. Auch Beginn, Iqama, Jumu’ah, Tahajjud, Fasten und Iftar sind wählbar.
+- **Lernen** — Bündele Leseziel, Quran Journey, Lernpfade, 99 Namen, Adhkar und Hifz zu einer Uhrzeit.
+- **Familie** — Erhalte Hinweise auf Quiz, Aufgaben, Ziele und TV-Zeit. Fordere direkt mehr Zeit an.
+- **Meine Moschee** — Wähle Live, Unterricht, Gebetsänderungen, Aktivitäten, Hilferufe und Nachrichten. Tippen öffnet die Karte lautlos. Aktualisierter Dienst nötig.
+- **Postfach** — Öffne Ankündigungen und Supportantworten über die Meldung. Unterstützte Geräte zeigen einen Punkt am Symbol.
+- **Admin-Hinweise** — Auf dem eigenen Gerät über Updates, Kopplung, Fernzugriff, Lautsprecher, alte Gebetszeiten und Abo- oder Testende informieren lassen.
+- **Systemmeldungen** — Nur Admins sehen Updates, installierte Änderungen und neue Lautsprecher. Persönliche Nachrichten bleiben je Profil.
+- **Neuer Lautsprecher** — Am Admin-Gerät aktivieren. Bekannte Geräte und kurze Aussetzer zählen nicht.
+- **Später einrichten** — Später schließt die Frage für alle. Unter Verwaltung → Lautsprecher fortfahren.
+- **Lautsprecher offline** — Optional nach zwei Minuten, höchstens einmal täglich je Lautsprecher.
+- **Startlautstärke** — Unter Meine Moschee für automatisches Abspielen und Lautsprecher einstellen. Leer lassen behält die Lautstärke.
+- **Einzellautstärke** — Vor Beginn jeden erreichbaren Lautsprecher einstellen. Leere Felder folgen der Gruppe.
+- **Verbindung** — Masjid Connect versucht bis zu dreimal, den Ton wiederherzustellen. Du kannst abbrechen.
+- **Besuch** — Eingang, Parkplätze und Barrierefreiheit ansehen. Navigation öffnet Apple Karten oder Google Maps.
+- **Erster Besuch** — Sieh nach, wo du dich meldest, und schreibe der Moschee, wenn eine Adresse vorliegt.
+- **Mithelfen** — Öffne eine Anfrage und einen E-Mail-Entwurf. Du sendest ihn selbst.
+- **Moscheen finden** — Suche nach Adresse, Zugang oder Hilferuf. Sprachen und nächster Termin sind sichtbar.
+- **Gedruckter Mushaf** — Wähle im Regal neun Assabile-Ausgaben mit ganzen Seiten und Originalrahmen.
+- **Ausgabe wechseln** — Wechsle von Ḥafṣ Madinah oder Tajwīd zur gleichen Seite in Oman oder Dār al-Maʿrifah. Vers und Ton bleiben erhalten.
+- **Zoom** — Plus vergrößert, die mittlere Taste zeigt die ganze Seite. Die Versschrift bleibt gleich.
+- **Verse antippen** — Alle vier Textausgaben zeigen auch kurze Buchseiten. Jeder Vers der Al-Fātiḥah beginnt in einer neuen Zeile.
+- **Wall Display** — Nächstes Gebet zeigt in Widget und Galerie Stunden und Minuten, unter einer Stunde nur Minuten.
 
 ## Installation
 
@@ -127,10 +91,10 @@ Nach der Zahlungsbestätigung aktiviert NoorHub deine Lizenz automatisch, auch b
 ### Basic – enthalten
 
 - **Prayer Journey** — Gebetszeiten, Iqama, Countdown und Adhan. Eigene Favoriten für Fajr und die übrigen Gebete.
-- **Masjid Connect** — Entdecke Moscheen, prüfe das Tagesprogramm und höre live zu. Wähle je Profil eine Moschee und aktiviere Hinweise und automatische Wiedergabe über das Zahnrad.
+- **Masjid Connect** — Entdecke Moscheen, prüfe das Tagesprogramm und höre live zu. Wähle je Profil eine Moschee und aktiviere Hinweise und automatische Wiedergabe über das Zahnrad. Unter Meine Moschee für automatisches Abspielen und Lautsprecher einstellen. Leer lassen behält die Lautstärke.
 - **Live-Koranradio** — Höre drei Live-Sender und sieh aktuelle sowie kommende Rezitationen.
-- **Mushaf** — Im Koran-Bereich bieten alle Tarife 13 Ausgaben. Blättern oder direkt zur Sure springen.
 - **Quran Studio** — Quran Studio spielt die nächste Sure desselben Rezitators ab.
+- **Mushaf** — Im Koran-Bereich bieten alle Tarife 13 Ausgaben. Blättern oder direkt zur Sure springen. Wähle im Regal neun Assabile-Ausgaben mit ganzen Seiten und Originalrahmen.
 - **99 Namen Allahs** — Ab Basic nach Name, Klang oder Sinn suchen. Vers je Name. Fünf Ansichten über ⚙. Favoriten und Lernkarten.
 - **Daily Hadith** — Lies den täglichen Hadith mit Erläuterung und Quellenangabe.
 - **Islamischer Kalender** — Hidschra-Datum aus MAWAQIT und Kalenderhinweise; künftige Daten können je nach Quelle und Region abweichen.
@@ -139,7 +103,7 @@ Nach der Zahlungsbestätigung aktiviert NoorHub deine Lizenz automatisch, auch b
 - **Dua Library** — Durchsuche 245 Duas, prüfe die Quellen und speichere deine Favoriten.
 - **Jumu'ah Experience** — Sieh dir die Zeit für das Freitagsgebet an und öffne Al-Kahf. Mit Plus oder Family kannst du die Rezitation automatisch abspielen lassen.
 - **Zakat Center** — Zakatjahr schnell oder schrittweise prüfen. Gold- und Silbernisab vergleichen oder eingeben. Beträge verbergen. Beim Verlassen werden sie gelöscht.
-- **Wall Display** — Wähle aus 11 Layouts und bis zu 67 Widgets je Profil. Steuere Live im Bildschirmschoner. Tippe für die Schließtaste.
+- **Wall Display** — Wähle aus 11 Layouts und bis zu 67 Widgets je Profil. Steuere Live im Bildschirmschoner. Tippe für die Schließtaste. Nächstes Gebet zeigt in Widget und Galerie Stunden und Minuten, unter einer Stunde nur Minuten.
 - **Ayah of the Day** — Koranvers-Karte mit Übersetzung und Rezitation.
 - **Hadith-Bibliothek** — Suche nach Themen, prüfe die Quellen und speichere deine Favoriten.
 - **Sadaqah** — Im Garten allein oder gemeinsam Gutes wählen. Tagesblume ohne Betrag.

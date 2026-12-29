@@ -502,6 +502,9 @@ def validate_settings(current, patch, catalog):
         elif key == "header_mode":
             if value not in ("inherit", "light", "dark", "auto", "sun"):
                 raise ValueError("Ongeldige weergave")
+        elif key == "qibla_design":
+            if value not in ("rose", "strip", "arch", "rug", "arrow"):
+                raise ValueError("Ongeldige weergave")
         elif key == "card_colors":
             if value not in ("theme", "original", "light", "dark", "auto", "sun"):
                 raise ValueError("Ongeldige weergave")

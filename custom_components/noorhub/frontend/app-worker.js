@@ -97,3 +97,5 @@ self.addEventListener('fetch',event=>{
     return fetch(req);
   })());
 });
+
+importScripts('./notify-worker.js');

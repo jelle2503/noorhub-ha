@@ -1,85 +1,49 @@
 # NoorHub · Bahasa Indonesia
 
-## Yang baru di 1.0.9
+## Yang baru di 1.0.10
 
-- **Tautkan dari luar** — Pemilik membuat tautan lima menit di Kelola, Perangkat dan Connect. Konfirmasi kode laptop dan PIN pengelola.
-- **Cuaca** — Pilih lingkaran atau bilah cuaca Home Assistant di Widget.
-- **Ayat** — Pilih surah dan ayat di Quran Studio untuk mengikuti bacaan.
-- **Prayer Journey** — Geser matahari atau bulan lebih lancar di tablet.
-- **Kuis keluarga** — Buka sumber sebelum menjawab, juga saat bermain bersama.
-- **Hadis** — 161 soal dengan penjelasan dan tautan, 2.339 dengan teks.
-- **Terjemahan** — Jika belum tersedia, baca hadis dalam bahasa Arab dan bila ada bahasa Inggris.
-- **Rincian cuaca** — Ketuk untuk suhu terasa, kelembapan, dan angin bila tersedia.
-- **Qari** — Pilih suara untuk ayat atau surah lengkap di widget.
-- **Pemutar** — Jeda, lanjutkan atau lewati. Ayat berikutnya diputar otomatis.
-- **Perangkat pribadi** — Konfirmasi PIN sekali di Pengaturan untuk Pribadi atau Kelola.
-- **Waktu TV** — Gunakan jatah sendiri tanpa PIN. Malam film perlu persetujuan.
-- **Cabut kepercayaan** — Aktifkan lagi PIN di Pengaturan atau ubah PIN.
-- **Wall Display** — Ketuk widget. Tombol tutup di kanan atas muncul 5 detik.
-- **Siaran langsung** — Putar Makkah atau Madinah. Siaran berlanjut saat keluar.
-- **Galeri** — Cari hingga 67 widget menurut topik, modul dan paket.
-- **Editor** — Tiap profil punya tata letak, widget, tema dan privasi.
-- **Audio** — Studio atau radio menghentikan Live saat mulai berbunyi.
-- **Kontrol** — Pengaman layar tetap terbuka tanpa memperpanjang sesi admin.
-- **Contoh** — Data contoh ditandai dan tidak disimpan.
-- **Layar saya** — Coba widget tanpa suara di latar terang atau gelap Anda.
-- **Orientasi** — Pilih tegak atau mendatar sebelum menerapkan tata letak.
-- **Posisi** — Gunakan kisi, penempatan presisi dan Urungkan.
-- **Tamu** — Cek tampilan tanpa target dan rencana baca di Privasi.
-- **Tata letak Salat** — Gabungkan lengkung salat, azan dan ikamah.
-- **Tata letak Al-Qur’an** — Satukan ayat, rencana dan Studio.
-- **Tata letak Malam** — Lihat bulan, tahajud dan salat berikutnya.
-- **Tata letak Kalender** — Ikuti bulan, pekan dan tahun.
-- **Tata letak Belajar** — Gabungkan Asmaulhusna, target, huruf dan zikir.
-- **Jam dunia** — Tampilkan dua jam dan dua siaran.
-- **Jam harian** — Pantau hari di sekeliling jam digital.
-- **Di sini dan Makkah** — Bandingkan kedua waktu.
-- **Fase bulan** — Lihat bagian bulan yang terang.
-- **Bulan Hijriah** — Ikuti perkembangan bulan ini.
-- **Tiga salat** — Lihat tiga waktu berikutnya.
-- **Azan dan ikamah** — Bandingkan waktu bila tersedia.
-- **Matahari terbenam** — Lihat sisa waktu.
-- **Magrib ke Subuh** — Ikuti perjalanan malam.
-- **Jumat** — Hitung mundur ke salat Jumat.
-- **Nama hari ini** — Baca satu nama Allah beserta artinya.
-- **Target saya** — Pantau kemajuan dengan Plus atau Family.
-- **Tantangan keluarga** — Lihat kemajuan bersama dengan Family.
-- **Admin** — Pengaturan memuat enam bagian sesuai hak akses.
-- **Pencarian admin** — Cari kata kunci. Kembali mempertahankan hasil.
-- **Pintasan** — Buka profil, pembaruan atau pemasangan.
-- **Keluarga** — Kelola profil, kode awal dan izin secara terpisah.
-- **Salat** — Pilih masjid, jadwal, Jumat atau pengeras suara alarm.
-- **Azan** — Buka pengeras suara, katalog dan daftar putar terpisah.
-- **Jumat bersama** — Lihat jadwal lalu buka qari atau pengeras suara.
-- **Perangkat dan Connect** — Temukan perangkat, aplikasi lokal dan pengeras suara.
-- **TV dan layar** — Kelola TV, durasi, layar utama dan pengaman layar.
-- **Kegiatan** — Buka alarm, tantangan, sedekah dan reset terbatas.
-- **Sistem** — Pembaruan, bantuan, panduan dan langganan untuk semua.
-- **Tahajud** — Buka waktu, bunyi, pengeras suara dan gaya kartu terpisah.
-- **Ramadan** — Atur sahur, suara dan perangkat terpisah. Ramadan Saya ada di kartu.
-- **Puasa sunah** — Cek alarm berikut. Atur hari dan suara terpisah.
-- **Alarm Al-Qur’an** — Cek ayat, qari, contoh suara dan volume.
-- **Ringkasan** — Cari kartu lewat roda gigi tanpa mengubah urutan.
-- **Pratinjau** — Bandingkan gambar kecil lalu perbesar pilihan.
-- **99 nama** — Perbesar satu dari lima desain ringkas.
-- **Kalender Islam** — Cek pengingat. Buka topik dan gaya terpisah.
-- **Quran Studio** — Jadwalkan bacaan, lalu waktu dan pengeras suara.
-- **Quran Journey** — Cek kemajuan atau mulai rencana lewat roda gigi.
-- **Ayat harian** — Pilih qari dan tafsir di dekat info berbagi data.
-- **Zikir** — Target dan hitungan terlihat. Riwayat bisa dilipat.
-- **Doa** — Tampilkan semua atau yang belum dipelajari.
-- **Masjid Connect** — Masjid di atas. Buka opsi putar otomatis.
-- **Jeda tahajud** — Bisa melebihi 120 menit. Alarm mulai Subuh dilewati.
-- **Perangkat sendiri** — Pindai QR di rumah, masukkan 12 karakter dan pilih PIN admin.
-- **Perangkat lain** — Konfirmasi 8 angka dalam 2 menit di Admin → Pasangkan.
-- **HA yang ada** — Aktifkan Connect di Perangkat. IP lokal masuk DNS publik.
-- **Bilah status** — Mengikuti tema di perangkat yang mendukung.
-- **Navigasi** — Bagian atas ringkas dengan tombol besar di ponsel.
-- **Connect** — Tautan aktif hingga dicabut. Opsi hanya di rumah tersedia.
-- **Layar kunci** — Ponsel dapat menampilkan logo, gambar dan judul.
-- **Buka kunci** — Live tetap terbuka. Jeda manual dipertahankan.
-- **Pasang ulang** — Tab lama tidak menghapus tautan baru.
-- **Ikon** — Coba lagi memeriksa jendela lain.
+- **Kiblat** — Ketuk kompas di samping profil pada ponsel untuk melihat arah dan jarak ke Ka'bah. Lokasi tetap di perangkat.
+- **Notifikasi** — Di aplikasi tertaut buka Pengaturan → Pribadi → Umum → Notifikasi. Pilih topik, izinkan dan uji pengiriman. Di iPhone gunakan ikon layar utama.
+- **Siaran langsung** — Masjid Connect mendahulukan masjidmu, mengikuti warna ilustrasi dan memisahkan jadwal salat rumah. Audio berlanjut saat membaca informasi.
+- **Lima desain** — Pratinjau lima kompas tanpa akses lokasi dan simpan pilihan tiap profil.
+- **Tanpa sensor** — Masukkan koordinat atau baca sudut dari utara sejati bila arah tidak stabil.
+- **Tautkan di aplikasi** — Pada Wi-Fi rumah pemilik membuka Kelola → Tautkan. Pindai QR dengan perangkat baru, pilih profil dan konfirmasi delapan angka.
+- **Kepercayaan** — Di rumah perangkat pribadi yang tepercaya untuk Kelola sudah cukup. Perangkat bersama atau akses luar membutuhkan PIN admin.
+- **QR jarak jauh** — Di Perangkat dan Connect pemilik membuat QR atau tautan untuk satu perangkat. Konfirmasi kedua kode dalam lima menit.
+- **Salin kode** — Salin delapan angka tanpa spasi di perangkat baru.
+- **Tempel kode** — Kelola menerima spasi dan tanda hubung serta mempertahankan nol di awal.
+- **Perangkat pribadi** — Setelah mengganti PIN awal, penautan pribadi baru memberi akses Pribadi dan waktu TV sendiri. Pilihan lama tetap.
+- **Perangkat bersama** — Pilih Bersama untuk meminta PIN saat membuka Pribadi, TV dan Kelola. Tablet keluarga prataut bersifat bersama.
+- **Kunci otomatis** — Di perangkat bersama Kelola terkunci saat keluar dari menu atau panduan, aplikasi di latar belakang atau penghemat layar aktif.
+- **Jenis perangkat** — Admin dapat beralih antara pribadi dan bersama. Kepercayaan dan notifikasi diatur ulang, tautan tetap.
+- **Akses terpisah** — Atur Pribadi dan Kelola secara terpisah di Perangkat pribadi. Penautan saja tidak membuka Kelola.
+- **Buka kunci** — Gunakan kunci layar di perangkat pribadi yang mendukungnya atau PIN NoorHub.
+- **Waktu TV** — Minta tambahan 15 menit sekali sehari dari kartu sendiri meski waktu habis. Layar bersama meminta PIN.
+- **Permintaan** — Admin mengaktifkan permintaan TV di Notifikasi → Keluarga dan memutuskan dengan PIN. Hasil muncul di kartu. Hari baru pukul 06.00.
+- **Privasi** — Notifikasi awalnya mati. Sembunyikan isi, jeda atau atur waktu tenang dengan pengecualian Subuh. Waktu rumah berlaku.
+- **Notifikasi bersama** — Dengan PIN admin, aktifkan hanya pemberitahuan salat dan masjid umum. Isi tetap tersembunyi.
+- **Salat** — Pilih 5, 10, 15 atau 30 menit sebelum setiap salat. Atur juga awal waktu, ikamah, Jumat, tahajud, puasa dan berbuka.
+- **Belajar** — Gabungkan target bacaan, Quran Journey, jalur belajar, 99 Nama, Adhkar dan Hifz pada satu waktu.
+- **Keluarga** — Dapatkan kabar kuis, tantangan, target keluarga dan waktu TV. Minta tambahan dari notifikasi.
+- **Masjid saya** — Pilih siaran, kelas, perubahan jadwal, kegiatan, bantuan dan berita. Ketuk untuk membuka tanpa suara. Perlu layanan masjid terbaru.
+- **Kotak masuk** — Buka pengumuman dan balasan dukungan dari notifikasi. Perangkat yang mendukungnya menampilkan tanda di ikon.
+- **Notifikasi admin** — Pantau pembaruan, penautan, akses luar, speaker, jadwal lama serta akhir langganan atau uji coba di perangkatmu.
+- **Pesan sistem** — Hanya admin melihat pembaruan, perubahan terpasang dan speaker baru. Pesan pribadi tetap per profil.
+- **Speaker baru** — Aktifkan di perangkat admin. Speaker lama dan putus singkat tidak dihitung.
+- **Atur nanti** — Nanti menutup pertanyaan untuk seluruh rumah. Buka kembali di Kelola → Speaker.
+- **Speaker luring** — Peringatan opsional setelah dua menit, paling banyak sekali sehari per speaker.
+- **Volume awal** — Di Masjid saya atur volume otomatis dan pemutaran speaker. Kosongkan agar volume tetap.
+- **Volume per speaker** — Atur tiap speaker yang tersedia sebelum siaran. Kolom kosong mengikuti grup.
+- **Sambung ulang** — Masjid Connect mencoba kembali hingga tiga kali. Kamu dapat menghentikannya.
+- **Kunjungan** — Lihat pintu masuk, parkir dan aksesibilitas. Navigasi membuka Apple Maps atau Google Maps.
+- **Kunjungan pertama** — Lihat tempat melapor dan kirim surel ke masjid bila alamat tersedia.
+- **Bantu** — Buka permintaan bantuan dan siapkan surel untuk masjid. Kamu sendiri yang mengirimnya.
+- **Cari masjid** — Cari berdasarkan alamat, aksesibilitas atau kebutuhan. Lihat bahasa dan acara berikutnya.
+- **Mushaf cetak** — Pilih sembilan edisi Assabile di rak untuk halaman penuh dengan bingkai asli.
+- **Ganti edisi** — Dari Ḥafṣ Madinah atau Tajwid buka halaman sama di Oman atau Dār al-Maʿrifah. Ayat terpilih dan audio tetap.
+- **Perbesar** — Tekan plus untuk memperbesar dan tombol tengah untuk halaman penuh. Ukuran teks ayat tetap.
+- **Ayat interaktif** — Keempat edisi teks menampilkan halaman pendek seperti buku. Setiap ayat Al-Fātiḥah dimulai di baris baru.
+- **Wall Display** — Salat berikutnya menampilkan jam dan menit di widget dan galeri. Di bawah satu jam hanya menit.
 
 ## Instalasi
 
@@ -127,10 +91,10 @@ NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, te
 ### Basic – termasuk
 
 - **Perjalanan Salat** — Waktu salat, ikamah, hitung mundur, dan azan. Pilih favorit terpisah untuk Subuh dan salat lainnya.
-- **Masjid Connect** — Temukan masjid, lihat jadwal hari ini, dan dengarkan siaran langsung. Pilih masjid per profil dan atur notifikasi serta pemutaran otomatis lewat ikon roda gigi.
+- **Masjid Connect** — Temukan masjid, lihat jadwal hari ini, dan dengarkan siaran langsung. Pilih masjid per profil dan atur notifikasi serta pemutaran otomatis lewat ikon roda gigi. Di Masjid saya atur volume otomatis dan pemutaran speaker. Kosongkan agar volume tetap.
 - **Radio Al-Qur'an Langsung** — Dengarkan tiga stasiun langsung dan lihat tilawah yang sedang dan akan diputar.
-- **Mushaf** — Semua paket mendapat 13 edisi di Al-Qur’an. Balik halaman atau pilih surah.
 - **Studio Al-Qur'an** — Quran Studio memutar surah berikutnya dari qari yang sama.
+- **Mushaf** — Semua paket mendapat 13 edisi di Al-Qur’an. Balik halaman atau pilih surah. Pilih sembilan edisi Assabile di rak untuk halaman penuh dengan bingkai asli.
 - **99 Nama Allah** — Mulai Basic, cari nama, bunyi atau arti. Ayat tiap nama. Lima tampilan di ⚙. Favorit dan kartu belajar.
 - **Hadis Harian** — Baca hadis harian dengan penjelasan dan rujukan sumber.
 - **Kalender Islam** — Tanggal Hijriah dari MAWAQIT dan indikasi kalender; tanggal mendatang dapat berbeda menurut sumber dan wilayah.
@@ -139,7 +103,7 @@ NoorHub mengaktifkan lisensi secara otomatis setelah pembayaran dikonfirmasi, te
 - **Perpustakaan Doa** — Cari di antara 245 doa, periksa sumbernya, dan simpan favorit Anda.
 - **Pengalaman Jumat** — Lihat waktu salat Jumat dan buka Al-Kahfi. Dengan Plus atau Family, Anda dapat menjadwalkan pemutaran tilawah otomatis.
 - **Pusat Zakat** — Periksa tahun zakat secara cepat atau bertahap. Bandingkan nisab emas dan perak atau isi sendiri. Sembunyikan nominal. Data dihapus saat keluar.
-- **Layar Dinding** — Pilih 11 tata letak dan hingga 67 widget per profil. Kontrol Live di pengaman layar. Ketuk untuk melihat tombol tutup.
+- **Layar Dinding** — Pilih 11 tata letak dan hingga 67 widget per profil. Kontrol Live di pengaman layar. Ketuk untuk melihat tombol tutup. Salat berikutnya menampilkan jam dan menit di widget dan galeri. Di bawah satu jam hanya menit.
 - **Ayat Hari Ini** — Kartu ayat Al-Qur'an dengan terjemahan dan tilawah.
 - **Perpustakaan Hadis** — Cari berdasarkan topik, periksa sumber, dan simpan favorit.
 - **Sedekah** — Pilih amal di taman sendiri atau bersama. Bunga harian tanpa nilai.

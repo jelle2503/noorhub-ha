@@ -10,8 +10,9 @@ const index10={chapters:[1,2,41,63,86,104,122,143,152,168,180,192,203,209,215,22
 const index11={chapters:[2,3,51,78,107,129,152,178,188,209,222,236,250,256,262,268,283,294,306,313,323,332,343,351,360,367,377,386,397,405,412,416,419,429,435,441,446,453,459,468,478,484,490,496,499,503,507,512,516,519,521,524,527,529,532,535,538,543,546,550,552,554,555,557,559,561,563,565,568,570,572,574,577,579,581,583,585,587,588,590,591,592,593,595,596,597,598,598,599,601,601,602,603,603,604,604,605,605,606,606,607,607,608,608,608,609,609,609,609,610,610,610,611,611],juz:[]};
 const index12={chapters:[2,3,46,70,97,116,137,160,169,188,200,213,225,231,236,241,255,265,276,283,291,300,309,316,325,331,340,348,358,365,371,374,377,386,392,397,402,409,413,421,430,435,441,447,449,453,457,461,464,467,469,472,474,476,479,482,485,489,492,496,498,500,501,503,505,507,509,511,513,515,517,519,521,522,524,525,527,529,530,531,533,533,534,535,536,537,538,538,539,540,541,541,542,542,543,543,544,544,545,545,545,546,546,546,547,547,547,547,548,548,548,548,549,549],juz:[]};
 const books=[
- {id:'hafs',name:'Ḥafṣ · Madinah',pages:604,index:index0,text:true},
- {id:'tajwid',name:'Ḥafṣ · Tajwīd',pages:604,index:index0,text:true},
+ // These two companion prints use the same 604-page Madinah pagination.
+ {id:'hafs',name:'Ḥafṣ · Madinah',pages:604,index:index0,text:true,print:'oman'},
+ {id:'tajwid',name:'Ḥafṣ · Tajwīd',pages:604,index:index0,text:true,print:'maarifa'},
  {id:'warsh',name:'Warsh',pages:604,index:index0,text:true},
  {id:'qalun',name:'Qālūn',pages:604,index:index0,text:true},
  {id:'maarifa',name:'Tajwīd · Dār al-Maʿrifah',pages:604,index:index0},
@@ -54,6 +55,7 @@ const labels={
  empty:'Je hebt nog geen favorieten of notities.|No favorites or notes yet.|لا توجد مفضلة أو ملاحظات بعد.|Aucun favori ni aucune note.|Noch keine Favoriten oder Notizen.|Henüz favori veya not yok.|Aún no tienes favoritos ni notas.|Belum ada favorit atau catatan.|ابھی کوئی پسندیدہ یا نوٹ نہیں۔',
  reading:'Tekst per vers|Selectable verses|آيات قابلة للتحديد|Versets sélectionnables|Einzelne Verse|Seçilebilir ayetler|Aleyas seleccionables|Ayat dapat dipilih|آیات کا انتخاب',
  print:'Gedrukte pagina’s|Printed pages|صفحات مطبوعة|Pages imprimées|Druckseiten|Basılı sayfalar|Páginas impresas|Halaman cetak|مطبوعہ صفحات',
+ fit:'Hele pagina|Fit page|عرض الصفحة كاملة|Page entière|Ganze Seite|Tam sayfa|Página completa|Halaman penuh|مکمل صفحہ',
  listenHint:'Tik op een vers om daar te beginnen, het te bewaren of een notitie te maken.|Tap a verse to start there, save it or add a note.|اضغط على آية للبدء منها أو حفظها أو تدوين ملاحظة.|Touchez un verset pour commencer à cet endroit, le garder ou l’annoter.|Tippe auf einen Vers, um dort zu starten, ihn zu speichern oder eine Notiz hinzuzufügen.|Bir ayete dokunarak oradan başla, ayeti kaydet veya not ekle.|Toca una aleya para empezar ahí, guardarla o añadir una nota.|Ketuk ayat untuk mulai dari sana, menyimpannya, atau menambahkan catatan.|کسی آیت سے شروع کرنے، اسے محفوظ کرنے یا نوٹ لکھنے کے لیے اس پر ٹیپ کریں۔',
  hint:'Tik op een vers voor een favoriet of notitie.|Tap a verse to save it or add a note.|اضغط على آية لحفظها أو تدوين ملاحظة.|Touchez un verset pour le garder ou l’annoter.|Tippe auf einen Vers für Favoriten oder Notizen.|Favori veya not için ayete dokun.|Toca una aleya para guardarla o anotarla.|Ketuk ayat untuk menyimpan atau membuat catatan.|آیت کو محفوظ کرنے یا نوٹ کے لیے چھوئیں۔',
  loading:'Pagina laden…|Loading page…|جارٍ تحميل الصفحة…|Chargement…|Seite wird geladen…|Sayfa yükleniyor…|Cargando página…|Memuat halaman…|صفحہ لوڈ ہو رہا ہے…',
@@ -71,6 +73,8 @@ const icons={
  star:'M12 2l3 6.5 7 .9-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9Z',
  shelf:'M3 4h4v16H3zM7 3h4v17H7zM13 5l4-1 4 15-4 1zM2 21h20',
  book:'M12 6Q6 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2v14',
+ fit:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M8 7h8v10H8Z',
+ saved:'M3 5h8M3 10h8M3 15h6M15 4h6v15l-3-3-3 3z',
  note:'M15 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-7M9 15l1-4L19 2l3 3-9 9Z',
  pin:'M5 3h14v18l-7-5-7 5Z',close:'M5 5l14 14M5 19L19 5',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
  plus:'M4 12h16M12 4v16',minus:'M4 12h16',save:'M4 12l5 5L20 6'
@@ -114,6 +118,9 @@ const style=`<style>
 .ms .ms-head b,.ms .ms-head small,.ms .ms-entry small{display:block;color:inherit}
 .ms small{font-size:12px;line-height:1.6;opacity:.85}
 .ms .ms-title{font:600 clamp(21px,4cqw,29px)/1.2 Georgia,serif;letter-spacing:-.02em}
+.ms .ms-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--wash);margin-top:12px}
+.ms .ms-modes button{flex-wrap:wrap;gap:2px 6px;border-color:transparent;background:none;font-weight:600;padding:6px}
+.ms .ms-modes small{font-weight:400}
 .ms .ms-shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:10px;margin-block:16px}
 .ms .ms-volume{position:relative;padding:13px 6px 10px;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;border-color:transparent;font-weight:600;background:none;font-size:13px}
 .ms .ms-volume[aria-pressed=true]{background:var(--wash);border-color:var(--metal);box-shadow:inset 0 -3px var(--metal)}
@@ -136,6 +143,9 @@ const style=`<style>
 .ms.art .ms-heading{background:color-mix(in srgb,var(--nh-accent) 12%,transparent);border-block:1px solid var(--metal)}
 .ms .ms-heading svg{width:22%;max-width:118px;height:24px;color:var(--metal)}
 .ms .ms-ar{text-align:center;direction:rtl;line-height:2.1;letter-spacing:normal;word-spacing:normal}
+.ms .ms-folio{width:min(100%,600px);justify-self:center;display:flex;flex-direction:column;min-height:min(136cqw,816px)}
+.ms .ms-folio .ms-ar{margin-block:auto;text-wrap:pretty}
+.ms .ms-folio .ms-opening .ms-verse{display:block;margin-inline:auto;text-wrap:balance}
 .ms .ms-ar .ms-verse{font:inherit;display:inline;margin:0;border:0;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:inherit;background:transparent;white-space:normal;letter-spacing:normal;word-spacing:normal;border-radius:4px}
 .ms .ms-ar .ms-verse[aria-pressed=true]{background:color-mix(in srgb,var(--nh-accent) 18%,transparent);text-decoration:underline;text-decoration-color:var(--metal);text-underline-offset:.36em;text-decoration-thickness:1px}
 .ms .ms-ar .ms-verse[aria-pressed=false]:hover{background:var(--wash);box-shadow:none}
@@ -182,8 +192,31 @@ const style=`<style>
 .ms .ms-path select{flex:1 1 124px;width:124px}
 .ms .ms-path select+select{max-width:136px}
 .ms .ms-path{flex:1 1 260px}
-.ms .ms-print{overflow:auto;max-width:100%;background:#fff;line-height:0;border-radius:4px}
-.ms .ms-print img{max-width:none;display:block;margin:auto;height:auto}
+.ms .ms-scan-head{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:10px;gap:8px 14px;scroll-margin-top:10px}
+.ms .ms-scan-head .ms-path{flex:1 1 230px}
+.ms .ms-scan-head .ms-path select{flex-basis:100px}
+.ms .ms-scan-head .ms-head{flex:1 1 110px}
+.ms .ms-scan-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ms .ms-scan-tools output{text-align:center;font-variant-numeric:tabular-nums}
+.ms .ms-scan-tools button,.ms .ms-scan-head button{padding:7px}
+.ms .ms-scan-tools [data-ms=verses]{margin-inline:auto;padding-inline:12px}
+.ms .ms-switch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block:10px}
+.ms .ms-switch button{flex:1}
+@container(max-width:500px){
+ .ms .ms-scan-tools [data-ms=verses]{order:-1;flex-basis:100%}
+}
+.ms .ms-paper.ms-scan{padding:0;border:0;outline:none;background:none;min-height:0;color:var(--fg);scroll-margin-top:8px}
+.ms .ms-print{overflow:auto;overscroll-behavior-inline:contain;line-height:0;border-radius:6px;
+ background:linear-gradient(90deg,transparent,var(--wash) 20% 80%,transparent);padding-block:7px}
+/* Size from the actual scan. Zoom scrolls within the page, starting on the right. */
+.ms .ms-print img{--fit:min(100%,max(120px,var(--ms-height,100vh) - 138px)*var(--ms-ratio));width:calc(var(--fit)*var(--ms-zoom));
+ max-width:none;max-height:none;display:block;margin:auto;height:auto;background:white;box-shadow:0 2px 7px #0002}
+@supports(height:100svh){.ms .ms-print img{--ms-height:100svh}}
+@container(max-width:600px){
+ .ms .ms-scan-head .ms-path{order:1;flex-basis:100%}
+ .ms .ms-scan-head .ms-head{flex:1 1 68px}
+ .ms .ms-scan-head,.ms .ms-scan-tools,.ms .ms-scan-tools .ms-group{gap:5px}
+}
 .ms .ms-message{text-align:center;padding:24px 6px;display:grid;justify-items:center;gap:10px}
 .ms [role=status]:empty{display:none}
 .ms [role=status]{display:block;padding-block:6px;font-weight:600}
@@ -244,7 +277,7 @@ async function readPage(book,page,signal){
   image.src='https://www.assabile.com/media/mushaf/ed/'+book.id+'-v1/'+page+'.webp';
   signal.addEventListener('abort',()=>image.removeAttribute('src'),{once:true});
   await image.decode();
-  if(!image.naturalWidth)throw Error('Mushaf');
+  if(!image.naturalWidth||!image.naturalHeight)throw Error('Mushaf');
   return {image};
  }
  const taj=book.id==='tajwid',id=taj?'hafs':book.id;
@@ -564,9 +597,11 @@ export class Mushaf {
  reset(){
   this.cancel();this.player.detach();this.player.volume=null;
   this.route=null;this.owner='';this.expanded=false;this.section='shelf';this.book=null;this.key='';this.host=null;
-  this.loaded=null;this.margin=null;this.draft=null;this.saving=false;this.error='';this.size=0;this.notice='';
+  this.printed=false;this.printError=false;
+  this.loaded=null;this.margin=null;this.draft=null;this.saving=false;this.error='';this.size=0;this.zoom=0;this.notice='';
  }
- cancel(){this.player.stop();this.request?.abort();this.request=null;clearTimeout(this.timeout)}
+ cancel(){this.player.stop();this.request?.abort();this.request=null;clearTimeout(this.timeout);this.cancelPrint()}
+ cancelPrint(){this.printRequest?.abort();this.printRequest=null}
  markup(){return '<div data-mushaf data-i18n-skip></div>'}
  preview(layout){
   const art=layout==='illuminated';
@@ -575,7 +610,11 @@ export class Mushaf {
  mount(host=this.p.shadowRoot.querySelector('[data-mushaf]')){
   if(this.owner!==this.identity||!this.p.enabled(35))this.reset();
   this.owner=this.identity;this.host=host;
-  if(!host){this.player.detach();this.cancel();return}
+  if(!host){
+   this.player.detach();this.cancel();
+   if(!this.loaded?.image)this.printed=false;
+   return;
+  }
   if(!this.book)this.book=bookFor(this.state.last)||books[0];
   host.onclick=e=>{
    const target=e.target.closest('[data-ms]');
@@ -595,7 +634,7 @@ export class Mushaf {
    if(dataset.jump&&value){
     const section=e.target.selectedIndex;
     e.target.selectedIndex=0;
-    this.act('page',dataset.jump==='surah'&&this.book.text?value+':'+section+':1':value);
+    this.act('page',dataset.jump==='surah'&&this.book.text&&!this.printed?value+':'+section+':1':value);
    }
    if(dataset.edition)this.act(this.route?'binding':'select',value);
   };
@@ -624,13 +663,20 @@ export class Mushaf {
   const b=this.book,index=books.indexOf(b),startKey=start(this.state,b),last=this.state.last;
   const selected=Math.floor(index/4)*4,offset=Math.min(books.length-4,selected);
   const group=this.expanded?books:books.slice(offset,offset+4);
+  const options=printed=>books.filter(q=>Boolean(q.text)!==printed).map(q=>`<option value="${q.id}" ${q===b?'selected':''}>${q.name}</option>`).join('');
   return `<div class="ms-line"><div class="ms-head"><div class="ms-title">${this.word('shelf')}</div><small>${books.length} ${this.word('editions')}</small></div>
    ${this.btn('saved',this.word('saved'),'star')}</div>
+   <div class="ms-modes">
+    <button type="button" data-ms="mode" data-key="reading" aria-pressed="${!!b.text}">${this.word('reading')}</button>
+    <button type="button" data-ms="mode" data-key="print" aria-pressed="${!b.text}">${this.word('print')} <small>Assabile</small></button>
+   </div>
    ${this.art?`<div class="ms-shelf">${group.map(book=>{
     const i=books.indexOf(book),marked=this.state.saved?.[book.id]?.star;
     return `<button type="button" class="ms-volume" aria-pressed="${book===b}" data-ms="select" data-key="${book.id}">${cover(i)}<span>${book.name}</span>${marked?'<span class="ms-spine">'+icon('star',true)+'</span>':''}</button>`;
    }).join('')}</div>`:''}
-   <div class="ms-line ms-nav"><select data-edition="yes" aria-label="${this.word('select')}">${books.map(q=>`<option value="${q.id}" ${q===b?'selected':''}>${q.name}</option>`).join('')}</select>
+   <div class="ms-line ms-nav"><select data-edition="yes" aria-label="${this.word('select')}">
+    <optgroup label="${this.word('reading')}">${options(false)}</optgroup>
+    <optgroup label="${this.word('print')} · Assabile">${options(true)}</optgroup></select>
     ${this.art?this.btn('expand',this.word('all'),'shelf','',!!this.expanded):''}</div>
    <div class="ms-line ms-resume"><div class="ms-head"><b>${b.name}</b>
    <small>${this.word(b.text?'reading':'print')} · ${this.word('page')} ${startKey.split(':')[1]} / ${b.pages}</small>
@@ -736,26 +782,64 @@ export class Mushaf {
   if(!next||through!=null){route.close();return}
   return this.openPart(cursor+1);
  }
+ scan(b){
+  const n=this.page,linked=b!==this.book;
+  const head=`<div class="ms-scan-head">
+   ${this.btn('shelf',this.word('shelf'),'shelf','',null,'ms-icon')}
+   <div class="ms-head"><b>${b.name}</b><small>${sources(b)}</small></div>
+   <div class="ms-group ms-path">${this.jump('surah',b.index.chapters)}${this.jump('juz',b.index.juz)}</div>
+   ${this.btn('saved',this.word('saved'),'saved','',null,'ms-icon')}
+   ${this.loaded?this.actions(this.book.id+':'+n,true):''}</div>`;
+  if(!this.loaded)return head+this.loading();
+  const back=linked?this.btn('verses',this.word('reading')+' · '+this.book.name,'book','',null,'ms-cta'):'';
+  if(!this.loaded.image)return head+back+this.loading();
+  return head+`<div class="ms-reader"><div class="ms-paper ms-scan">
+   <div class="ms-scan-tools">
+    <div class="ms-group" dir="ltr">
+     ${this.btn('page',this.word('next'),'left',String(n+1),null,'ms-icon',n>=b.pages)}
+     <output aria-label="${this.word('page')}">${n} / ${b.pages}</output>
+     ${this.btn('page',this.word('back'),'right',String(n-1),null,'ms-icon',n<=1)}
+    </div>
+    ${back}
+    <div class="ms-group">
+     ${this.btn('smaller',this.word('smaller'),'minus','',null,'ms-icon',!this.zoom)}
+     ${this.btn('fit',this.word('fit'),'fit','',null,'ms-icon',!this.zoom)}
+     ${this.btn('larger',this.word('larger'),'plus','',null,'ms-icon',this.zoom>=4)}
+    </div>
+   </div>
+   <div class="ms-print" dir="rtl"></div></div>
+   ${this.margin?this.editor():''}</div><div class="ms-nav ms-pager">${this.pager()}</div>`;
+ }
+ loading(){
+  return `<div class="ms-message" role="status">${this.word(this.error?'failed':'loading')}${this.error?this.btn('open',this.word('retry'),'',this.key):''}</div>`;
+ }
  reader(){
+  if(!this.book.text)return this.scan(this.book);
+  if(this.printed)return this.scan(bookFor(this.book.print))+(this.loaded?this.player.markup():'');
   const b=this.book,page=b.id+':'+this.page,show=!!this.loaded;
   const controls=this.route?this.planHeader():`<div class="ms-line"><div class="ms-group">${this.btn('shelf',this.word('shelf'),'shelf')}<strong>${b.name}</strong></div>
    <div class="ms-group">${this.btn('saved',this.word('saved'),'star')}${show&&this.key!==page?this.btn('star',this.word('mark'),'pin',page,!!this.state.saved?.[page]?.star,'ms-icon'):''}</div></div>
    <div class="ms-nav"><div class="ms-group ms-path">${this.jump('surah',b.index.chapters)}${this.jump('juz',b.index.juz)}</div>${this.pager()}</div>`;
-  if(!show)return controls+`<div class="ms-message" role="status">${this.word(this.error?'failed':'loading')}${this.error?this.btn('open',this.word('retry'),'',this.key):''}</div>`;
+  if(!show)return controls+this.loading();
   const data=this.loaded,ref=this.key.split(':').slice(2).join(':'),size=this.size;
   const name=ref?this.chapter(+this.key.split(':')[2])+' '+ref:this.word('page')+' '+this.page;
   const player=this.player.markup();
-  const action=`<div class="ms-line ms-nav"><div class="ms-head"><b>${this.esc(name)}</b>${b.text?'<small>'+this.word(player?'listenHint':'hint')+'</small>':''}</div>
+  const action=`<div class="ms-line ms-nav"><div class="ms-head"><b>${this.esc(name)}</b><small>${this.word(player?'listenHint':'hint')}</small></div>
    <div class="ms-group">${ref?this.btn('clear',this.word('page'),'close','',null,'ms-icon'):''}${this.actions(this.key)}
-   ${this.btn('smaller',this.word('smaller'),'minus','',null,'ms-icon',size<=(data.image?0:-1))}${this.btn('larger',this.word('larger'),'plus','',null,'ms-icon',size>=4)}</div></div>`;
-  return controls+action+player+`<div class="ms-reader"><div class="ms-paper">${this.art?corners():''}
-    ${data.image?'<div class="ms-print" dir="rtl"></div>':this.textPage(data,ref)}
+   ${this.btn('smaller',this.word('smaller'),'minus','',null,'ms-icon',size<=-1)}${this.btn('larger',this.word('larger'),'plus','',null,'ms-icon',size>=4)}</div></div>`;
+  const edition=!this.route&&bookFor(b.print);
+  const view=edition?`<div class="ms-switch">
+   ${this.printError?'<span role="status">'+this.word('failed')+'</span>':''}
+   ${this.btn('print',this.word('print')+' · '+edition.name+' · Assabile','book','',null,'ms-cta')}</div>`:'';
+  return controls+view+action+player+`<div class="ms-reader"><div class="ms-paper${this.route?'':' ms-folio'}">${this.art?corners():''}
+    ${this.textPage(data,ref)}
     <div class="ms-foot">${this.word('page')} ${this.page} · ${sources(b)}</div></div>
     ${this.margin?this.editor():''}</div>${this.route?this.planControls():'<div class="ms-nav ms-pager">'+this.pager()+'</div>'}`;
  }
  textPage(data,ref){
   const esc=this.esc;
-  return `<div class="ms-ar" lang="ar" dir="rtl" style="font-family:${data.font};font-size:calc(clamp(23px,4cqw,31px) + ${this.size*4}px)">`+
+  const opening=!this.route&&data.rows.every(row=>row.surah===1);
+  return `<div class="ms-ar${opening?' ms-opening':''}" lang="ar" dir="rtl" style="font-family:${data.font};font-size:calc(clamp(23px,4cqw,31px) + ${this.size*4}px)">`+
    data.rows.map((r,i)=>{
     const heading=(!i||r.ayah===1)?`<div class="ms-heading">${this.art?ornament:''}<span>${arabicNames[r.surah-1]}</span>${this.art?ornament:''}</div>`:'';
     const basmala=r.basmalah?`<div>${esc(r.basmalah)}</div>`:'';
@@ -772,7 +856,8 @@ export class Mushaf {
   const frame=host.querySelector('.ms-print');
   if(frame){
    const image=this.loaded.image;
-   image.style.width=Math.max(100,100+this.size*35)+'%';
+   image.style.setProperty('--ms-ratio',image.naturalWidth/image.naturalHeight);
+   image.style.setProperty('--ms-zoom',1+this.zoom*.4);
    frame.append(image);
   }
   const area=host.querySelector('.ms-ar');
@@ -815,10 +900,43 @@ export class Mushaf {
   if(!ok){this.notice=this.word('unsaved');this.paint()}
   return !!ok;
  }
+ alignScan(){
+  const scan=this.host.querySelector('.ms-scan'),head=this.host.querySelector('.ms-scan-head');
+  if(!scan||!head)return;
+  const bottom=scan.getBoundingClientRect().bottom,top=head.getBoundingClientRect().top;
+  if(bottom>innerHeight||top<0)(bottom-top+10<=innerHeight?head:scan).scrollIntoView({block:'start'});
+ }
+ // Keep the active edition, verse cursor, notes and audio when viewing its print.
+ // A scan is optional and is never part of a partial Journey reading.
+ async showPrint(){
+  const data=this.loaded,edition=bookFor(this.book.print);
+  if(this.route||!data?.rows||!edition||this.printRequest)return;
+  this.printed=true;this.printError=false;
+  this.paint();
+  if(data.image){this.alignScan();return}
+  const req=this.printRequest=new AbortController(),timeout=setTimeout(()=>req.abort(),16000);
+  try{
+   const {image}=await readPage(edition,this.page,req.signal);
+   if(req.signal.aborted)throw Error('Mushaf');
+   if(this.printRequest!==req||this.loaded!==data||this.owner!==this.identity)return;
+   data.image=image;
+  }catch{
+   if(this.printRequest!==req||this.loaded!==data||this.owner!==this.identity)return;
+   this.printed=false;this.printError=true;
+  }finally{
+   clearTimeout(timeout);
+   if(this.printRequest===req)this.printRequest=null;
+  }
+  this.paint();
+  if(this.printed)this.alignScan();
+ }
  async open(key){
   const [id,n]=key.split(':'),book=bookFor(id),page=Number(n);
   if(!book||!Number.isInteger(page)||page<1||page>book.pages)return;
   this.cancel();
+  if(book!==this.book||!book.print||this.route||this.section==='saved')this.printed=false;
+  if(book!==this.book)this.zoom=0;
+  this.printError=false;
   this.book=book;this.section='read';this.page=page;this.key=key;
   this.margin=null;this.loaded=null;this.error='';this.notice='';
   const req=this.request=new AbortController(),owner=this.owner;
@@ -842,9 +960,11 @@ export class Mushaf {
      return row;
     });
    }
-   this.loaded=data;this.paint();
+   this.loaded=data;
+   if(this.printed)this.showPrint();else this.paint();
    if(this.route)this.host.closest('dialog').scrollTop=0;
-   else if(ref)this.host.querySelector('.ms-verse[aria-pressed=true]')?.scrollIntoView({block:'center'});
+   else if(data.image)this.alignScan();
+   else if(ref&&!this.printed)this.host.querySelector('.ms-verse[aria-pressed=true]')?.scrollIntoView({block:'center'});
    if(this.state.last!==id||this.state.positions?.[id]!==key)await this.write('position',key);
   }catch{
    if(this.request!==req)return;
@@ -854,7 +974,7 @@ export class Mushaf {
  async act(cmd,key){
   if(this.saving||this.p.busy||this.owner!==this.identity)return;
   this.notice='';
-  if(!['save','erase','star','larger','smaller'].includes(cmd)&&this.draft!=null){
+  if(!['save','erase','star','larger','smaller','fit','print','verses'].includes(cmd)&&this.draft!=null){
    if(!confirm(this.word('discard'))){if(cmd==='binding')this.host.querySelector('[data-edition]').value=this.book.id;return}
    this.draft=null;
   }
@@ -869,23 +989,44 @@ export class Mushaf {
    }
   }
   const pos=this.book.id+':'+this.page;
+  if(cmd==='print')return this.showPrint();
+  if(cmd==='verses'){
+   this.cancelPrint();this.printed=false;this.paint();
+   const selected=this.host.querySelector('.ms-verse[aria-pressed=true]');
+   if(selected)selected.scrollIntoView({block:'center'});
+   else this.host.querySelector('.ms-switch')?.scrollIntoView({block:'nearest'});
+   return;
+  }
   if(cmd==='open'&&key.includes(':'))return this.open(key);
   if(cmd==='page')return this.open(this.book.id+':'+key);
+  if(cmd==='mode'){
+   const matches=b=>b&&Boolean(b.text)===(key==='reading'),last=bookFor(this.state.last);
+   this.expanded=false;
+   if(!matches(this.book))this.book=bookFor(this.book.print)||(matches(last)?last:books.find(matches));
+   this.margin=null;this.zoom=0;
+  }
   if(cmd==='open'||cmd==='select'){
+   if(this.book.id!==key)this.zoom=0;
    this.book=bookFor(key);this.section='shelf';this.margin=null;
   }
   if(cmd==='expand')this.expanded=!this.expanded;
   if(cmd==='back'||cmd==='shelf'){
    this.section=cmd==='back'&&this.returnTo==='read'&&this.loaded?'read':'shelf';
-   if(this.section==='shelf'){this.cancel();this.loaded=null}
+   if(this.section==='shelf'){this.cancel();this.loaded=null;this.printed=false}
    this.margin=null;
   }
   if(cmd==='saved'){
    this.cancel();this.returnTo=this.section;this.section='saved';this.margin=null;
+   if(!this.loaded?.image)this.printed=false;
   }
   if(cmd==='close')this.margin=null;
   if(cmd==='note')this.margin=this.margin===key?null:key;
-  if(cmd==='larger'||cmd==='smaller')this.size=Math.max(-1,Math.min(4,this.size+(cmd==='larger'?1:-1)));
+  if(cmd==='fit')this.zoom=0;
+  if(cmd==='larger'||cmd==='smaller'){
+   const delta=cmd==='larger'?1:-1;
+   if(this.book.text&&!this.printed)this.size=Math.max(-1,Math.min(4,this.size+delta));
+   else this.zoom=Math.max(0,Math.min(4,this.zoom+delta));
+  }
   if(cmd==='verse'||cmd==='clear'){
    const next=cmd==='clear'||(!this.route&&this.key===pos+':'+key)?pos:pos+':'+key;
    if(next!==this.key&&!await this.write('position',next))return;

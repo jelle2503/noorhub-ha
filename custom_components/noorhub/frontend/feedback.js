@@ -560,7 +560,7 @@ export class Mailbox{
  // Local release alerts stay independent of the remote feedback service.
  currentUpdate(){
   const p=this.host, s=p.data?.release_notice||p.data?.system;
-  if(p.demo||!s||!['stable','beta'].includes(s.channel))return null;
+  if(p.demo||p.data?.household?.system_notices===false||!s||!['stable','beta'].includes(s.channel))return null;
   const canManage=!!(p._hass?.user?.is_admin&&p.profilesUI?.admin&&!p.data?.release_notice);
   const restart=!!s.pending&&s.status==='pending_operator_test';
   if(!restart&&(s.pending||s.status!=='available'))return null;
@@ -640,7 +640,7 @@ export class Mailbox{
   if(!button)return;
   this.watchReleases();
   const item=this.currentUpdate(),dialog=this.host.shadowRoot.querySelector('noorhub-feedback:not([data-installed])');
-  const news=this.host.data?.installed_news;
+  const news=this.host.data?.household?.system_notices===false?null:this.host.data?.installed_news;
   const installed=!this.host.demo&&news?.updated&&news.version===this.host.data?.version?news:null;
   this.fetchMarketplaceNotes(item);
   dialog?.showRelease?.(item);

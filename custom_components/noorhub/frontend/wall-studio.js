@@ -379,6 +379,18 @@ export class WallStudio {
  }
  get person(){return this.v.people?.[0]||{};}
  t(i){return labels[this.b.lang]?.[i]||labels.en[i];}
+ nextIn(now=this.now){
+  const left=Date.parse(this.v.next?.start)-now;
+  if(!Number.isFinite(left)||left<0)return '—';
+  const total=Math.ceil(left/60000),hours=Math.floor(total/60),minutes=total%60;
+  const lang=this.b.lang;
+  const hour=({nl:'uur',de:'Std.',ar:'س',ur:'گھنٹے',tr:'sa.',id:'jam'})[lang]||'h';
+  const minute=({de:'Min.',ar:'د',ur:'منٹ',tr:'dk.',id:'mnt'})[lang]||'min.';
+  const parts=[];
+  if(hours)parts.push(hours+' '+hour);
+  if(minutes||!hours)parts.push(minutes+' '+minute);
+  return this.t(33)+' '+parts.join(lang==='nl'?' en ':' ');
+ }
  can(k){
   if(this.s.publicView)return this.s.display.widgets.some(w=>w.kind===k);
   return extra[k]?this.s.modules?.includes(extra[k]):this.s.available?.includes(k);
@@ -586,7 +598,7 @@ export class WallStudio {
    case 'brand':return `<div class="brand"><img alt="" src="${asset('noorhub-mark.png')}">NoorHub</div>`;
    case 'date':return '<div class="date">'+e(b.day.format(this.now))+(this.hijri()?' · '+this.hijri():'')+'</div>';
    case 'clock':return '<div class="clock" dir="ltr" data-clock></div>';
-   case 'next':return `<div class="next-label">${this.t(32)}</div><div class="next-row"><bdi>${b.prayer(v.next?.name)}</bdi><time>${b.fmt(v.next?.start)}</time><span data-minutes></span></div>`;
+   case 'next':return `<div class="next-label">${this.t(32)}</div><div class="next-row"><bdi>${b.prayer(v.next?.name)}</bdi><time>${b.fmt(v.next?.start)}</time><span data-minutes>${e(this.nextIn())}</span></div>`;
    case 'prayers':return '<div class="times">'+this.times().map(p=>`<div class="${v.next?.name===p.name?'active':''}"><span>${e(p.label)}</span><time>${b.fmt(p.start)}</time></div>`).join('')+'</div>';
    case 'status':return `<div class="status"><span>${speaker}${this.t(v.adhan?34:35)}</span><span>${v.iqama?.start?this.t(36)+' '+b.fmt(v.iqama.start):''}</span></div>`;
    case 'mode':return '<div class="orb">'+(this.dark?sun:moon)+'</div>';
@@ -781,11 +793,10 @@ export class WallStudio {
    const sky=this.q('.sky');
    if(sky.dataset.minute!==String(Math.floor(+this.now/60000))&&(sky.dataset.live||this.skyAt(this.now))&&!this.override)this.paint();
   }
-  const eta=this.q('[data-minutes]'),now=this.now;
-  if(eta){
-   const mins=Math.ceil((Date.parse(this.v.next?.start)-now)/60000);
-   const label=Number.isFinite(mins)&&mins>=0?this.t(33)+' '+mins+' '+(({ar:'د',ur:'منٹ',tr:'dk.',id:'mnt'})[this.b.lang]||'min.'):'—';
-   if(eta.textContent!==label)eta.textContent=label;
+  const now=this.now,etas=this.root.querySelectorAll('[data-minutes]');
+  if(etas.length){
+   const label=this.nextIn(now);
+   for(const eta of etas)if(eta.textContent!==label)eta.textContent=label;
   }
   const arc=this.q('.arc');if(arc&&arc.dataset.time!==String(Math.floor(+now/60000))){
    arc.dataset.time=String(Math.floor(+now/60000));this.arc(arc);

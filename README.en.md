@@ -1,85 +1,49 @@
 # NoorHub · English
 
-## New in 1.0.9
+## New in 1.0.10
 
-- **Pair away from home** — Owners can create a five-minute link in Admin under Devices and Connect. Confirm the laptop code and admin PIN.
-- **Wall Display weather** — In Widgets choose a circle or bar for current Home Assistant weather.
-- **Wall Display verses** — Choose a surah and verse in Quran Studio to read along.
-- **Prayer Journey** — Drag the sun or moon more smoothly on tablets.
-- **Family Quiz sources** — Open the source before answering, even in a group.
-- **Hadith notes** — 161 questions show context and a link. The other 2,339 show the text.
-- **Translations** — Missing hadith translations show Arabic and English when available.
-- **Weather details** — Tap for feels-like temperature, humidity and wind where available.
-- **Reciters** — Select a voice for verses or full surahs in the widget.
-- **Studio controls** — Pause, resume or skip verses. The next verse starts automatically.
-- **Personal device** — Trust your own device in Settings with one PIN for Private or Admin.
-- **TV time** — Use your allowance without a PIN. Movie night still needs approval.
-- **Remove trust** — Require your PIN again in Settings. A new PIN also clears trust.
-- **Wall Display** — Tap a widget. The top-right close button appears for five seconds.
-- **Live screensaver** — Start Makkah or Madinah. Live keeps playing when you leave.
-- **Gallery** — Search up to 67 widgets by topic, depending on modules and plan.
-- **Editor** — Each profile has Layout, Widgets, Theme and Privacy.
-- **Audio** — Starting Studio or radio stops Live once the new audio plays.
-- **Touch controls** — Player choices keep the display open without extending admin access.
-- **Samples** — Illustrative values are marked and never saved.
-- **On my display** — Try a widget on your own background in light or dark, silently.
-- **Orientation** — Choose portrait or landscape before applying a layout.
-- **Position** — Use the grid, precise placement and Undo.
-- **Visitor preview** — Check Privacy to see the screen without goals or reading plans.
-- **Prayer layout** — See the prayer arc, adhan and iqama together.
-- **Quran layout** — Combine the verse, reading plan and Studio.
-- **Night layout** — See the moon, Tahajjud and next prayer.
-- **Calendar layout** — Follow the month, week and year.
-- **Study layout** — Combine Allah’s names, goals, letters and dhikr.
-- **World clock layout** — See both clocks and Live channels.
-- **Day dial** — Track the day around the digital clock.
-- **Home and Makkah** — Compare both times.
-- **Moon phase** — See the illuminated part of the moon.
-- **Hijri month** — Track monthly progress.
-- **Next three prayers** — See upcoming times in one list.
-- **Adhan and iqama** — Compare both times when available.
-- **Sunset** — Count down to sunset.
-- **Maghrib to Fajr** — Follow the night’s progress.
-- **Jumu’ah** — Count down to Friday prayer.
-- **Daily name** — Read a name of Allah and its meaning.
-- **My goal** — Track progress with Plus or Family.
-- **Family challenge** — See shared progress with Family.
-- **Admin** — Settings groups controls by permission in six sections.
-- **Admin search** — Search by keyword. Back preserves results.
-- **Shortcuts** — Open profiles, updates or pairing directly.
-- **Family and access** — Manage profiles, starter codes and permissions separately.
-- **Prayer and adhan** — Select mosque, times, Friday prayer or alarm speakers.
-- **Adhan speakers** — Expand speakers, catalogue and playlists separately.
-- **Jumu’ah Experience** — See times and expand reciter or speakers.
-- **Devices and Connect** — Find devices, local web app and speakers together.
-- **TV and displays** — Manage TVs, screen time, home screen and screensaver.
-- **Family activities** — Pick alarms, challenges, Sadaqah or protected reset.
-- **System and help** — Find updates, support, setup and plans. Anyone can subscribe.
-- **Tahajjud** — Open time, sound, speaker and card style separately.
-- **Ramadan** — Separate suhoor, sound and speaker. Open My Ramadan on the card.
-- **Sunnah fasting** — See the next alarm. Edit days and sound separately.
-- **Quran alarm** — Review verses, reciter, preview and speaker volume.
-- **Overview** — Search cards via the gear without reordering them.
-- **Card previews** — Compare thumbnails and expand your choice.
-- **99 Names** — Preview five compact layouts and enlarge one.
-- **Islamic calendar** — See active reminders. Expand topics and style separately.
-- **Quran Studio** — Schedule recitation first, then time and speaker.
-- **Quran Journey** — Check progress via the gear or start a plan.
-- **Daily verse** — Choose reciter and tafsir beside data sharing details.
-- **Dhikr** — Goal and count stay visible. History collapses.
-- **Dua** — Show all or only those left to learn.
-- **Masjid Connect** — Your mosque comes first. Expand autoplay for options.
-- **Long Tahajjud delay** — Choose over 120 minutes. Alarms at or after Fajr are skipped.
-- **Bring your device** — Scan the home QR, enter 12 characters and choose an admin PIN.
-- **Extra devices** — Confirm eight digits within two minutes in Admin → Pair.
-- **Existing HA** — Enable Connect under Devices. Your local IP enters public DNS.
-- **App status bar** — Supported devices follow the theme.
-- **Navigation** — A compact mobile header keeps large touch targets.
-- **Connect** — Valid links stay until revoked. Home only is available.
-- **Lock screen** — Phones can show the logo, artwork and title.
-- **Unlocking** — Live stays open and respects manual pauses.
-- **Pairing again** — Old tabs cannot clear your new link.
-- **App icon** — Retry checks pairing in other windows.
+- **Qibla** — Tap the compass by your profile on your phone for direction and distance to the Kaaba. Location stays on the device.
+- **Device alerts** — In the paired app open Settings → Personal → General → Notifications. Choose topics, allow alerts and test delivery. On iPhone start from the Home Screen icon.
+- **Live listening** — Masjid Connect puts your mosque first, follows your artwork colors and separates home prayer times. Audio continues as you browse.
+- **Five designs** — Preview five compass styles without location access. Save one per profile.
+- **Without a sensor** — Enter coordinates manually or read the angle from true north if the heading is unreliable.
+- **Pair in the app** — On home Wi-Fi the owner opens Admin → Pair. Scan the QR code on the new device, choose a profile and confirm eight digits.
+- **Trusted pairing** — At home your personal device can reuse Admin trust. Shared or remote pairing needs the admin PIN.
+- **Remote QR** — In Devices and Connect the owner creates a single-device QR or link. Confirm the pairing code and admin PIN within five minutes.
+- **Copy code** — On the new device copy all eight digits without spaces.
+- **Paste code** — Admin accepts spaces or hyphens and preserves leading zeros.
+- **Personal devices** — New personal pairings trust Private and your TV allowance after you replace the starter PIN. Existing choices stay.
+- **Shared devices** — Select Shared when pairing to require PINs for Private, TV and Admin. Prelinked family tablets are shared.
+- **Auto-lock** — Shared devices lock Admin on leaving it or setup, going into the background or starting the screensaver.
+- **Change device type** — Admins can switch personal and shared modes. Trust and notifications reset. Pairing remains.
+- **Separate Admin access** — Set Private and Admin separately under Personal device. Pairing alone never opens Admin.
+- **Device unlock** — Use screen lock on supported personal devices or your NoorHub PIN.
+- **Screen time** — Request 15 extra minutes once per viewing day from your card, even at zero. Shared screens require your PIN.
+- **Review requests** — Admins can enable extra TV requests in Notifications → Family. Decide by PIN. The card shows the result. A new day starts at 06:00.
+- **Privacy** — Alerts start off. Hide content, pause or set quiet hours with a Fajr exception. Home time applies.
+- **Shared alerts** — With an admin PIN enable general prayer and mosque alerts only. Content stays hidden.
+- **Prayer alerts** — Choose 5, 10, 15 or 30 minutes ahead per prayer. Set start, iqama, Jumu’ah, Tahajjud, fasting and iftar alerts too.
+- **Learning** — Group reading goals, Quran Journey, learning paths, 99 Names, Adhkar and Hifz reminders at one time.
+- **Family** — Get alerts for quizzes, challenges, family goals and TV time. Request more time from the alert.
+- **My mosque** — Choose live, classes, prayer changes, activities, help and news. Tap to open silently. Needs the updated mosque service.
+- **Inbox** — Open announcements and support replies from alerts. Compatible devices show an icon badge.
+- **Admin alerts** — On your device follow updates, pairing, remote access, speakers, outdated prayer times and subscription or trial expiry.
+- **System messages** — Only admins see updates, installed changes and new speakers. Each profile keeps personal messages.
+- **New speaker** — Enable the alert on your admin device. Existing speakers and brief disconnections are excluded.
+- **Set up later** — Later dismisses setup across the home. Find the speakers under Admin → Speakers.
+- **Speaker offline** — Optional alert after two minutes offline, at most once per speaker per day.
+- **Start volume** — In My mosque settings choose a volume for autoplay and speaker playback. Leave blank to keep it.
+- **Individual volume** — Set each available speaker before playback. Empty fields follow group volume.
+- **Recovery** — Masjid Connect retries live audio up to three times. You can stop retries.
+- **Visit** — Check entrances, parking and accessibility. Navigate opens the address in Apple Maps or Google Maps.
+- **First visit** — See where to check in and email the mosque if a contact is listed.
+- **Help out** — Open a request and draft an email to the mosque. You send it yourself.
+- **Discover mosques** — Search by address, accessibility or requests. View languages and the next event.
+- **Printed Mushaf** — Choose any of nine Assabile editions on the shelf to see full pages with original borders.
+- **Switch editions** — From Ḥafṣ Madinah or Tajwīd open the same page in Oman or Dār al-Maʿrifah. Verse selection and playback continue.
+- **Zoom** — Use plus for print and the center button for full page. Verse text size stays unchanged.
+- **Tappable verses** — All four text editions show short pages as book pages. Each verse of Al-Fātiḥah starts on a new line.
+- **Wall Display** — Next prayer shows hours and minutes in the widget and gallery. Below an hour it shows minutes only.
 
 ## Installation
 
@@ -127,10 +91,10 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 ### Basic – included
 
 - **Prayer Journey** — Prayer times, iqama, countdown and adhan. Choose separate favourites for Fajr and the other prayers.
-- **Masjid Connect** — Discover mosques, check today's schedule and listen live. Pick a favourite per profile and use the gear for alerts and automatic playback.
+- **Masjid Connect** — Discover mosques, check today's schedule and listen live. Pick a favourite per profile and use the gear for alerts and automatic playback. In My mosque settings choose a volume for autoplay and speaker playback. Leave blank to keep it.
 - **Live Quran Radio** — Listen to three live stations and see the current and upcoming recitations.
-- **Mushaf** — All plans get 13 editions under Quran. Turn pages or jump to a surah.
 - **Quran Studio** — Quran Studio continues with the next surah by the same reciter.
+- **Mushaf** — All plans get 13 editions under Quran. Turn pages or jump to a surah. Choose any of nine Assabile editions on the shelf to see full pages with original borders.
 - **99 Names of Allah** — Search by name, sound or meaning from Basic. Verse for each name. Five layouts via ⚙. Favourites and flashcards.
 - **Daily Hadith** — Read the daily hadith with an explanation and a source reference.
 - **Islamic calendar** — Hijri date from MAWAQIT and calendar indications; future dates may vary by source and region.
@@ -139,7 +103,7 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 - **Dua Library** — Search 245 duas, check their sources and save your favourites.
 - **Jumu'ah Experience** — Check Friday prayer times and open Al-Kahf. With Plus or Family, you can schedule automatic recitation.
 - **Zakat Center** — Check your zakat year quickly or step by step. Compare gold and silver nisab or set your own. Hide amounts. Leaving clears them.
-- **Wall Display** — Choose 11 layouts and up to 67 widgets per profile. Control Live in the screensaver. Tap to show the close button.
+- **Wall Display** — Choose 11 layouts and up to 67 widgets per profile. Control Live in the screensaver. Tap to show the close button. Next prayer shows hours and minutes in the widget and gallery. Below an hour it shows minutes only.
 - **Ayah of the Day** — Quran verse card with translation and recitation.
 - **Hadith library** — Search by topic, check the sources and save your favourites.
 - **Sadaqah** — Pick a garden deed alone or as a family. Daily flower without amount.

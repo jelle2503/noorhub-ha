@@ -285,6 +285,10 @@ class NoorHub extends HTMLElement {
       if (!customElements.get(tag)) throw Error('Het dashboardonderdeel is niet geladen.');
       if (view === 'home') {
         element.startPage = this.returnPage;
+        if(hass.standalone&&this.pendingNotice){
+          element.pendingNotice=this.pendingNotice;
+          this.pendingNotice=null;
+        }
         element.onInstalledVersion=v=>{
           if(this.main.firstElementChild===element)this.installed(v);
         };

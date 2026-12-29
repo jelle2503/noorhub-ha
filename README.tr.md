@@ -1,85 +1,49 @@
 # NoorHub · Türkçe
 
-## Yenilikler · 1.0.9
+## Yenilikler · 1.0.10
 
-- **Dışarıda eşleştirme** — Sahip, Yönetim altında Cihazlar ve Connect’te beş dakikalık bağlantı oluşturur. Bilgisayar kodunu ve yönetici PIN’ini onaylayın.
-- **Hava durumu** — Bileşenlerde Home Assistant hava durumunu daire veya şerit olarak seçin.
-- **Ayetler** — Quran Studio’da sure ve ayet seçip takip edin.
-- **Prayer Journey** — Tablette güneşi veya ayı daha akıcı sürükleyin.
-- **Aile testi** — Grup oyununda da yanıtlamadan önce kaynağı okuyun.
-- **Hadis** — 161 soruda açıklama ve bağlantı, 2339 soruda metin var.
-- **Çeviri** — Çeviri yoksa hadis Arapça ve varsa İngilizce gösterilir.
-- **Hava ayrıntıları** — Varsa hissedilen sıcaklık, nem ve rüzgâr için dokunun.
-- **Kâri** — Bileşende ayet veya sure için ses seçin.
-- **Oynatma** — Duraklatın, sürdürün veya atlayın. Sonraki ayet otomatik başlar.
-- **Kişisel cihaz** — Ayarlar’da Özel veya Yönetim için PIN’i bir kez onaylayın.
-- **TV süresi** — Kendi sürenizi PIN’siz kullanın. Film gecesi onay gerektirir.
-- **Güveni kaldırma** — Ayarlar’da PIN sorusunu açın veya PIN’i değiştirin.
-- **Wall Display** — Bir bileşene dokunun. Sağ üstteki çarpı 5 saniye görünür.
-- **Canlı yayın** — Mekke veya Medine’yi açın. Ekran koruyucu kapanınca yayın sürer.
-- **Galeri** — Paket ve modüllere göre 67’e kadar bileşeni konuyla arayın.
-- **Düzenleyici** — Her profilde düzen, bileşenler, tema ve gizlilik var.
-- **Ses** — Stüdyo veya radyo çalmaya başlayınca yayın durur.
-- **Denetimler** — Ekran açık kalır, yönetici oturumu uzamaz.
-- **Örnekler** — İşaretli örnek veriler kaydedilmez.
-- **Ekranımda** — Bileşeni kendi açık veya koyu fonunuzda sessizce deneyin.
-- **Yön** — Düzeni seçmeden önce dikey veya yatay görünümü seçin.
-- **Konum** — Izgara, hassas yerleştirme ve Geri al seçeneklerini kullanın.
-- **Ziyaretçi** — Gizlilikte hedef ve okuma planı olmayan görünümü inceleyin.
-- **Namaz düzeni** — Namaz yayı, ezan ve kameti birleştirin.
-- **Kur’an düzeni** — Ayet, plan ve Stüdyo bir arada.
-- **Gece düzeni** — Ay, teheccüd ve sıradaki namazı görün.
-- **Takvim düzeni** — Ayı, haftayı ve yılı izleyin.
-- **Öğrenme düzeni** — Allah’ın isimleri, hedef, harfler ve zikir bir arada.
-- **Dünya saati düzeni** — İki saat ve yayını gösterin.
-- **Gün saati** — Günün ilerleyişini saat etrafında izleyin.
-- **Burada ve Mekke’de** — İki saati karşılaştırın.
-- **Ay evresi** — Ayın aydınlık kısmını görün.
-- **Hicri ay** — Ayın ilerleyişini izleyin.
-- **Üç namaz** — Sonraki üç vakti görün.
-- **Ezan ve kamet** — Varsa iki vakti karşılaştırın.
-- **Gün batımı** — Kalan süreyi görün.
-- **Akşamdan fecre** — Gecenin ilerleyişini izleyin.
-- **Cuma** — Cuma namazına kalan süreyi görün.
-- **Günün ismi** — Allah’ın bir ismini ve anlamını okuyun.
-- **Hedefim** — Plus veya Family ile ilerlemenizi izleyin.
-- **Aile hedefi** — Family ile ortak ilerlemeyi görün.
-- **Yönetim** — Ayarlarda yetkiye göre altı bölüm var.
-- **Arama** — Yönetimde arayın. Geri dönünce sonuçlar korunur.
-- **Kısayollar** — Profiller, güncellemeler veya eşleştirmeyi açın.
-- **Aile** — Profil, başlangıç kodu ve izinleri ayrı yönetin.
-- **Namaz** — Cami, vakitler, cuma veya alarm hoparlörü seçin.
-- **Ezan** — Hoparlör, katalog ve listeleri ayrı açın.
-- **Cuma deneyimi** — Vakitleri görün. Kâri ve hoparlörleri ayrı açın.
-- **Cihazlar ve Connect** — Cihazlar, yerel web uygulaması ve hoparlörler bir arada.
-- **TV ve ekran** — TV, süre, ana ekran ve ekran koruyucuyu yönetin.
-- **Etkinlikler** — Alarmlar, hedefler, sadaka ve korumalı sıfırlamayı açın.
-- **Sistem** — Güncelleme, yardım, kurulum ve herkese açık abonelik.
-- **Teheccüd** — Saat, ses, hoparlör ve kart stilini ayrı açın.
-- **Ramazan** — Sahur, ses ve hoparlör ayrı. Ramazanım kartta.
-- **Sünnet orucu** — Sonraki alarma bakın. Günleri ve sesi ayrı ayarlayın.
-- **Kur’an alarmı** — Ayet, kâri, ön dinleme ve ses düzeyini görün.
-- **Özet** — Dişli simgesinden sıralamayı bozmadan kart arayın.
-- **Kart stilleri** — Küçük resimleri karşılaştırıp büyütün.
-- **99 isim** — Beş küçük düzenden birini büyütün.
-- **Hicri takvim** — Hatırlatmaları görün. Konu ve stili ayrı açın.
-- **Quran Studio** — Önce tilaveti, sonra saati ve hoparlörü seçin.
-- **Quran Journey** — Dişli simgesinden ilerlemeyi görün veya plan başlatın.
-- **Günün ayeti** — Veri paylaşımı bilgisinin yanında kâri ve tefsiri seçin.
-- **Zikir** — Hedef ve sayaç görünür. Geçmiş katlanır.
-- **Dua** — Tümünü veya öğreneceklerinizi gösterin.
-- **Masjid Connect** — Caminiz üstte. Otomatik oynatmayı genişletin.
-- **Teheccüd süresi** — 120 dakikayı aşabilirsiniz. Fecre ulaşan alarm atlanır.
-- **Kendi cihazınız** — Evde QR tarayın, 12 karakteri girip yönetici PIN’i seçin.
-- **Ek cihazlar** — Yönetim → Eşleştir’de 8 rakamı 2 dakika içinde onaylayın.
-- **Mevcut HA** — Cihazlar’da Connect’i açın. Yerel IP genel DNS’e kaydolur.
-- **Durum çubuğu** — Desteklenen cihazlarda temaya uyar.
-- **Gezinme** — Mobil başlık küçüldü, düğmeler geniş kaldı.
-- **Connect** — Geçerli bağlantılar iptale dek sürer. Yalnız evde seçilebilir.
-- **Kilit ekranı** — Telefon logo, görsel ve başlık gösterebilir.
-- **Kilit açılınca** — Yayın açık kalır, elle duraklatma korunur.
-- **Yeniden eşleme** — Eski sekme yeni bağlantıyı silemez.
-- **Simge** — Yeniden dene diğer pencereleri de kontrol eder.
+- **Kıble** — Telefonda profilin yanındaki pusulaya dokunarak Kâbe’nin yönünü ve uzaklığını gör. Konum cihazda kalır.
+- **Bildirimler** — Eşleşmiş uygulamada Ayarlar → Kişisel → Genel → Bildirimler bölümünden konuları seç, izin ver ve dene. iPhone’da ana ekran simgesini kullan.
+- **Canlı dinle** — Masjid Connect camini öne alır, seçtiğin renkleri kullanır ve evdeki vakitleri ayrı gösterir. Bilgilere bakarken ses sürer.
+- **Beş tasarım** — Konum izni vermeden beş pusulayı incele, her profil için birini seç.
+- **Sensör yoksa** — Yön kararsızsa koordinatları elle gir veya gerçek kuzeye göre açıyı oku.
+- **Uygulamadan eşleştir** — Ev ağında cihaz sahibi Yönetim → Eşleştir’i açar. Yeni cihazla QR kodunu tara, profil seç ve sekiz rakamı onayla.
+- **Güven** — Evde kişisel cihazındaki yönetim güveni yeterlidir. Paylaşılan cihazda veya dışarıda yönetici PIN’i gerekir.
+- **Uzaktan QR** — Sahip, Cihazlar ve Connect’te tek cihazlık QR veya bağlantı oluşturur. Eşleştirme ve yönetici kodunu beş dakika içinde onayla.
+- **Kodu kopyala** — Yeni cihazda sekiz rakamı boşluksuz kopyala.
+- **Kodu yapıştır** — Yönetim boşluk ve tire kabul eder, baştaki sıfırları korur.
+- **Kişisel cihaz** — Yeni eşleştirmelerde başlangıç PIN’ini değiştirdikten sonra Özel ve kendi TV süren açılır. Önceki tercihler korunur.
+- **Ortak cihaz** — Özel, TV ve Yönetim için PIN istemek üzere Ortak’ı seç. Hazır eşleşmiş aile tabletleri ortaktır.
+- **Otomatik kilit** — Ortak cihazlarda yönetimden veya kurulumdan çıkınca, arka planda ve ekran koruyucuda yönetim kilitlenir.
+- **Cihaz türü** — Yönetici kişisel ve ortak kullanım arasında geçebilir. Güven ve bildirimler sıfırlanır, eşleştirme kalır.
+- **Ayrı erişim** — Kişisel cihaz altında Özel ve Yönetim’i ayrı ayarla. Eşleştirme tek başına Yönetim’i açmaz.
+- **Cihaz kilidi** — Desteklenen kişisel cihazda ekran kilidini veya NoorHub PIN’ini kullan.
+- **TV süresi** — Kartından günde bir kez 15 dakika daha iste. Süren bitmiş olsa da isteyebilirsin. Ortak ekranda PIN gerekir.
+- **İstekler** — Yönetici Bildirimler → Aile’den TV isteklerini açıp PIN ile yanıtlar. Sonuç kartta görünür. Yeni gün 06.00’da başlar.
+- **Gizlilik** — Bildirimler başlangıçta kapalıdır. İçeriği gizle, duraklat veya sabah namazı istisnasıyla sessiz saatleri seç. Ev saati kullanılır.
+- **Ortak bildirimler** — Yönetici PIN’iyle yalnız genel namaz ve cami bildirimleri açılır. İçerik gizli kalır.
+- **Namaz** — Her namaz için 5, 10, 15 veya 30 dakika öncesini seç. Vakit girişi, kamet, cuma, teheccüd, oruç ve iftarı da ayarla.
+- **Öğrenme** — Okuma hedefi, Quran Journey, dersler, 99 İsim, zikirler ve hafızlık hatırlatmalarını birleştir.
+- **Aile** — Bilgi yarışması, görev, hedef ve TV süresi bildirimlerini al. Bildirimden ek süre iste.
+- **Camim** — Canlı yayın, ders, vakit değişikliği, etkinlik, yardım ve haberleri seç. Kart sessiz açılır. Güncel cami hizmeti gerekir.
+- **Gelen kutusu** — Duyuruları ve destek yanıtlarını bildirimden aç. Uyumlu cihazlarda uygulama rozeti görünür.
+- **Yönetici uyarıları** — Güncelleme, eşleşme, uzaktan erişim, hoparlör, eski vakitler, abonelik ve deneme bitişi için bildirim al.
+- **Sistem mesajları** — Güncellemeleri, kurulan değişiklikleri ve yeni hoparlörleri sadece yöneticiler görür. Kişisel mesajlar profilde kalır.
+- **Yeni hoparlör** — Yönetici cihazında aç. Mevcut hoparlörler ve kısa kopmalar sayılmaz.
+- **Sonra ayarla** — Daha sonra seçeneği soruyu tüm evde kapatır. Yönetim → Hoparlörler’den devam et.
+- **Çevrimdışı hoparlör** — İsteğe bağlı uyarı iki dakika sonra, hoparlör başına günde en fazla bir kez gelir.
+- **Başlangıç sesi** — Camim ayarlarında otomatik yayın ve hoparlör sesini seç. Boşsa ses değişmez.
+- **Ayrı ses düzeyi** — Yayından önce erişilebilen her hoparlörü ayarla. Boş alan grup sesini kullanır.
+- **Yeniden bağlan** — Masjid Connect canlı yayını en fazla üç kez yeniden dener. Durdurabilirsin.
+- **Ziyaret** — Giriş, otopark ve erişimi incele. Yol tarifi Apple Haritalar veya Google Maps’i açar.
+- **İlk ziyaret** — Nereye başvuracağını gör ve varsa iletişim adresine e-posta yaz.
+- **Destek ol** — Yardım talebini aç ve camiye e-posta hazırla. Mesajı kendin gönderirsin.
+- **Cami bul** — Adres, erişim veya yardım talebiyle ara. Dilleri ve sıradaki etkinliği gör.
+- **Basılı Mushaf** — Kitaplıktan dokuz Assabile baskısını tam sayfa ve özgün çerçeveyle aç.
+- **Baskı değiştir** — Ḥafṣ Medine veya Tecvid’den Umman ya da Dârülmarife’de aynı sayfaya geç. Ayet seçimi ve ses sürer.
+- **Büyütme** — Artıyla büyüt, orta düğmeyle tam sayfaya dön. Ayet yazı boyutu değişmez.
+- **Dokunulabilir ayetler** — Dört metin baskısında kısa sayfalar da kitap biçimindedir. Fâtiha’nın her ayeti yeni satırda başlar.
+- **Wall Display** — Sıradaki namaz için araçta ve galeride saat ve dakika görünür. Bir saatten azsa sadece dakika gösterilir.
 
 ## Kurulum
 
@@ -127,10 +91,10 @@ Herhangi bir profilden NoorHub → Abonelik açın. Aylık veya yıllık Plus ya
 ### Basic – dâhil
 
 - **Namaz Yolculuğu** — Namaz vakitleri, kamet, geri sayım ve ezan. Sabah namazı ve diğer vakitler için ayrı favoriler.
-- **Masjid Connect** — Camileri keşfedin, günlük programı görün ve canlı dinleyin. Her profil için cami seçin, bildirimleri ve otomatik dinlemeyi dişli simgesinden ayarlayın.
+- **Masjid Connect** — Camileri keşfedin, günlük programı görün ve canlı dinleyin. Her profil için cami seçin, bildirimleri ve otomatik dinlemeyi dişli simgesinden ayarlayın. Camim ayarlarında otomatik yayın ve hoparlör sesini seç. Boşsa ses değişmez.
 - **Canlı Kur'an Radyosu** — Üç canlı istasyonu dinleyin; mevcut ve yaklaşan tilavetleri görün.
-- **Mushaf** — Her pakette Kur’an altında 13 baskı var. Sayfa çevirin veya sureye gidin.
 - **Kur'an Stüdyosu** — Quran Studio aynı okuyucunun bir sonraki suresine geçer.
+- **Mushaf** — Her pakette Kur’an altında 13 baskı var. Sayfa çevirin veya sureye gidin. Kitaplıktan dokuz Assabile baskısını tam sayfa ve özgün çerçeveyle aç.
 - **Allah’ın 99 ismi** — Basic’ten itibaren ad, okunuş veya anlamla ara. Her isme bir ayet. ⚙ ile beş görünüm. Favoriler ve öğrenme kartları.
 - **Günün Hadisi** — Günün hadisini açıklaması ve kaynak bilgisiyle okuyun.
 - **Hicri takvim** — MAWAQIT'ten hicri tarih ve takvim bilgileri; gelecek tarihler kaynağa ve bölgeye göre değişebilir.
@@ -139,7 +103,7 @@ Herhangi bir profilden NoorHub → Abonelik açın. Aylık veya yıllık Plus ya
 - **Dua Kütüphanesi** — 245 dua içinde arama yapın, kaynaklara bakın ve favorilerinizi kaydedin.
 - **Cuma Deneyimi** — Cuma namazı vaktini görün ve Kehf suresini açın. Plus veya Family ile tilavetin otomatik olarak çalınmasını planlayabilirsiniz.
 - **Zekât Merkezi** — Zekât yılını hızlı veya adım adım incele. Altın ve gümüş nisabını karşılaştır veya gir. Tutarları gizle. Çıkınca silinir.
-- **Duvar Ekranı** — Her profil için 11 düzen ve 67’e kadar bileşen seçin. Ekran koruyucuda yayını yönetin. Kapatma için dokunun.
+- **Duvar Ekranı** — Her profil için 11 düzen ve 67’e kadar bileşen seçin. Ekran koruyucuda yayını yönetin. Kapatma için dokunun. Sıradaki namaz için araçta ve galeride saat ve dakika görünür. Bir saatten azsa sadece dakika gösterilir.
 - **Günün Ayeti** — Çeviri ve tilavet içeren Kur'an ayeti kartı.
 - **Hadis Kütüphanesi** — Konuya göre arayın, kaynakları inceleyin ve favorilerinizi kaydedin.
 - **Sadaka** — Bahçede tek başına veya ailece bir iyilik seç. Günün çiçeği, tutar kaydedilmez.
