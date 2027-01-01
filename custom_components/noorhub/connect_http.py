@@ -1,6 +1,7 @@
 """LAN-only enrolment, static app inventory and local WebSocket."""
 import asyncio
 import ipaddress
+import re
 from pathlib import Path
 
 from aiohttp import web
@@ -11,6 +12,7 @@ from .const import DOMAIN, VERSION
 
 # Only make_app installs this marker, after its peer, Host, TLS and proxy checks.
 HOME_LISTENER=web.AppKey("noorhub_private_listener",bool)
+MOBILE_ORIGINS=frozenset({"https://noorhub.localhost","capacitor://noorhub.localhost"})
 
 
 def local(request):
@@ -54,7 +56,11 @@ class LocalApp(HomeAssistantView):
         origin=request.headers.get("Origin")
         laptop=(origin=="https://connect.noorhubhome.com" and request.app.get(HOME_LISTENER)
                 and request.secure and request.host.endswith(".lan.noorhubhome.com:18443"))
-        if not local(request) or (not laptop and origin != f"{request.scheme}://{request.host}"):
+        # A bundled client has its own origin. Never accept null or generic localhost.
+        # This only opens the transport. Device approval and credentials are unchanged.
+        mobile=(origin in MOBILE_ORIGINS and request.app.get(HOME_LISTENER) and request.secure
+                and re.fullmatch(r"nh-[0-9a-f]{32}\.lan\.noorhubhome\.com:18443", request.host))
+        if not local(request) or (not laptop and not mobile and origin != f"{request.scheme}://{request.host}"):
             raise web.HTTPForbidden
         rt=request.app[KEY_HASS].data[DOMAIN].get("runtime")
         if not rt or rt.closed or not rt.running:
@@ -65,6 +71,8 @@ class LocalApp(HomeAssistantView):
         try:
             opening=await socket.receive_str(timeout=10)
             if laptop and opening!="open":
+                raise PermissionError
+            if mobile and opening not in {"open","pair","activate_home","pair_set"}:
                 raise PermissionError
             if opening=="activate_home":
                 if not request.app.get(HOME_LISTENER) or not request.secure:

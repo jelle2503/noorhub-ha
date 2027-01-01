@@ -211,7 +211,7 @@ class Connect:
                 raise PermissionError
             key = secrets.token_hex(16)
             device = {"account":owner.id,"profile":"self","secret":encode(secrets.token_bytes(32)),
-                      "away":False,"factory":True,**PERSISTENT}
+                      "away":False,"factory":True,"shared":True,**PERSISTENT}
             grant.set_result({"device":key,"secret":device["secret"],"profile":"self","relay":None,"workshop":True})
             async with asyncio.timeout(min(12,until-time.monotonic())):
                 await ack.wait()

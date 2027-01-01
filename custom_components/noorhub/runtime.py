@@ -1193,6 +1193,9 @@ class Runtime:
         usage=getattr(self,"usage",None)
         result["usage_enabled"]=bool(usage and usage.enabled)
         result["usage_modules"]=bool(usage and getattr(usage,"modules_enabled",False) and owner and member=="self")
+        result["usage_all_profiles"]=bool(usage and getattr(usage,"all_profiles",False))
+        if owner and member=="self":
+            result["usage_all_profiles_choice"]=getattr(usage,"all_profiles_choice",True)
         result["usage_owner"]=bool(owner and member=="self")
         if result["usage_owner"] and result["usage_enabled"]:
             result["usage_ack"]=int(usage.data.get("last",0))

@@ -103,7 +103,7 @@ export async function paintPairingQR(canvas,url,current){
 function localPairingURL(lan){
  if(/^https:\/\/nh-[a-f0-9]{32}\.lan\.noorhubhome\.com:18443\/noorhub-static\/app\.html$/.test(lan?.url||''))return lan.url;
  // A laptop can be on the LAN while its own origin is the external invitation site.
- if(lan?.state==='off'&&location.hostname!=='connect.noorhubhome.com'&&
+ if(lan?.state==='off'&&location.hostname!=='connect.noorhubhome.com'&&location.hostname!=='noorhub.localhost'&&
     (location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
   return new URL('/noorhub-static/app.html',location.origin).href;
  }
@@ -183,7 +183,8 @@ function mount(panel){
    if(busy){start.disabled=true;el(box,'p',label('verify'),'muted').role='status';return;}
    if(error)el(box,'p',label('failed')+(net.trusted?'':' '+label('phone_pin'))).role='alert';
    if(!opened)return;
-   const url=webPair?localPairingURL(net.lan):new URL('/noorhub-static/app.html',location.origin).href;
+   const url=panel._hass?.noorhubPairingUrl||(
+    webPair?localPairingURL(net.lan):new URL('/noorhub-static/app.html',location.origin).href);
    if(!url){
     if(!error)el(box,'p',label('lan_unavailable'),'muted').role='status';
     return;

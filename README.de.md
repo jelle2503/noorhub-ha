@@ -1,49 +1,25 @@
 # NoorHub · Deutsch
 
-## Neu in 1.0.10
+## Neu in 1.0.11
 
-- **Gebetsrichtung** — Tippe am Handy neben deinem Profil auf den Kompass für Richtung und Entfernung zur Kaaba. Der Standort bleibt auf dem Gerät.
-- **Benachrichtigungen** — Wähle in der gekoppelten App unter Einstellungen → Persönlich → Allgemein → Mitteilungen die Themen. Erlaube und teste sie. Am iPhone über das Home-Bildschirm-Symbol starten.
-- **Live hören** — Masjid Connect zeigt deine Moschee zuerst, übernimmt deine Bildfarben und trennt die Gebetszeiten zu Hause. Der Ton läuft beim Stöbern weiter.
-- **Fünf Designs** — Sieh dir fünf Kompassstile ohne Standortzugriff an. Jedes Profil speichert seine Wahl.
-- **Ohne Sensor** — Gib Koordinaten ein oder lies den Winkel zu geografisch Nord ab, wenn der Kompass schwankt.
-- **App koppeln** — Im Heim-WLAN öffnet der Eigentümer Verwaltung → Koppeln. Am neuen Gerät QR-Code scannen, Profil wählen und acht Ziffern bestätigen.
-- **Vertrauen** — Zu Hause reicht auf deinem Gerät das Vertrauen für die Verwaltung. Geteilt oder unterwegs ist die Admin-PIN nötig.
-- **QR für unterwegs** — Erstelle als Eigentümer unter Geräte und Connect einen QR-Code oder Link für ein Gerät. Bestätige beide Codes innerhalb von fünf Minuten.
-- **Code kopieren** — Kopiere am neuen Gerät acht Ziffern ohne Leerzeichen.
-- **Code einfügen** — Die Verwaltung akzeptiert Leerzeichen und Bindestriche und behält führende Nullen.
-- **Privatgerät** — Neue private Kopplungen erlauben Privat und eigene TV-Zeit nach Ersetzen der Start-PIN. Alte Einstellungen bleiben.
-- **Geteiltes Gerät** — Wähle beim Koppeln Geteilt für PINs bei Privat, TV und Verwaltung. Vorkonfigurierte Familientablets sind geteilt.
-- **Automatische Sperre** — Auf geteilten Geräten sperrt sich die Verwaltung beim Verlassen, nach der Einrichtung, im Hintergrund und beim Bildschirmschoner.
-- **Gerätetyp** — Admins wechseln zwischen geteilt und persönlich. Vertrauen und Mitteilungen werden zurückgesetzt, die Kopplung bleibt.
-- **Verwaltung schützen** — Richte Privat und Verwaltung unter Persönliches Gerät getrennt ein. Koppeln öffnet die Verwaltung nicht.
-- **Entsperren** — Nutze auf unterstützten Privatgeräten die Bildschirmsperre oder die NoorHub-PIN.
-- **TV-Zeit** — Fordere auf deiner Karte einmal pro Tag 15 Minuten zusätzlich an, auch bei null. Geteilte Geräte verlangen deine PIN.
-- **Anfragen** — Admins aktivieren TV-Anfragen unter Mitteilungen → Familie. Per PIN entscheiden. Die Karte zeigt das Ergebnis. Neustart um 06:00 Uhr.
-- **Datenschutz** — Mitteilungen sind anfangs aus. Verberge Inhalte, pausiere oder stelle Ruhezeiten mit Ausnahme für Fajr ein. Es gilt die Zeit zu Hause.
-- **Geteilte Meldungen** — Per Admin-PIN nur allgemeine Gebets- und Moscheemeldungen aktivieren. Inhalte bleiben verborgen.
-- **Gebete** — Wähle je Gebet 5, 10, 15 oder 30 Minuten Vorlauf. Auch Beginn, Iqama, Jumu’ah, Tahajjud, Fasten und Iftar sind wählbar.
-- **Lernen** — Bündele Leseziel, Quran Journey, Lernpfade, 99 Namen, Adhkar und Hifz zu einer Uhrzeit.
-- **Familie** — Erhalte Hinweise auf Quiz, Aufgaben, Ziele und TV-Zeit. Fordere direkt mehr Zeit an.
-- **Meine Moschee** — Wähle Live, Unterricht, Gebetsänderungen, Aktivitäten, Hilferufe und Nachrichten. Tippen öffnet die Karte lautlos. Aktualisierter Dienst nötig.
-- **Postfach** — Öffne Ankündigungen und Supportantworten über die Meldung. Unterstützte Geräte zeigen einen Punkt am Symbol.
-- **Admin-Hinweise** — Auf dem eigenen Gerät über Updates, Kopplung, Fernzugriff, Lautsprecher, alte Gebetszeiten und Abo- oder Testende informieren lassen.
-- **Systemmeldungen** — Nur Admins sehen Updates, installierte Änderungen und neue Lautsprecher. Persönliche Nachrichten bleiben je Profil.
-- **Neuer Lautsprecher** — Am Admin-Gerät aktivieren. Bekannte Geräte und kurze Aussetzer zählen nicht.
-- **Später einrichten** — Später schließt die Frage für alle. Unter Verwaltung → Lautsprecher fortfahren.
-- **Lautsprecher offline** — Optional nach zwei Minuten, höchstens einmal täglich je Lautsprecher.
-- **Startlautstärke** — Unter Meine Moschee für automatisches Abspielen und Lautsprecher einstellen. Leer lassen behält die Lautstärke.
-- **Einzellautstärke** — Vor Beginn jeden erreichbaren Lautsprecher einstellen. Leere Felder folgen der Gruppe.
-- **Verbindung** — Masjid Connect versucht bis zu dreimal, den Ton wiederherzustellen. Du kannst abbrechen.
-- **Besuch** — Eingang, Parkplätze und Barrierefreiheit ansehen. Navigation öffnet Apple Karten oder Google Maps.
-- **Erster Besuch** — Sieh nach, wo du dich meldest, und schreibe der Moschee, wenn eine Adresse vorliegt.
-- **Mithelfen** — Öffne eine Anfrage und einen E-Mail-Entwurf. Du sendest ihn selbst.
-- **Moscheen finden** — Suche nach Adresse, Zugang oder Hilferuf. Sprachen und nächster Termin sind sichtbar.
-- **Gedruckter Mushaf** — Wähle im Regal neun Assabile-Ausgaben mit ganzen Seiten und Originalrahmen.
-- **Ausgabe wechseln** — Wechsle von Ḥafṣ Madinah oder Tajwīd zur gleichen Seite in Oman oder Dār al-Maʿrifah. Vers und Ton bleiben erhalten.
-- **Zoom** — Plus vergrößert, die mittlere Taste zeigt die ganze Seite. Die Versschrift bleibt gleich.
-- **Verse antippen** — Alle vier Textausgaben zeigen auch kurze Buchseiten. Jeder Vers der Al-Fātiḥah beginnt in einer neuen Zeile.
-- **Wall Display** — Nächstes Gebet zeigt in Widget und Galerie Stunden und Minuten, unter einer Stunde nur Minuten.
+- **Über Abonnement bezahlen** — Jedes Familienmitglied kann in Home Assistant das Abonnement öffnen. Prüfe Betrag und Verlängerung auf der NoorHub-Zahlungsseite. Mollie wickelt die Zahlung ab.
+- **Auf einem anderen Gerät bezahlen** — Scanne den QR-Code auf der Zahlungskarte mit dem Handy. Der Zahlungslink gilt 15 Minuten.
+- **Mein NoorHub** — Bei aktivem Mollie-Abo kann der Eigentümer unter Abonnement ein bestehendes Noormarket-Konto verknüpfen. Der Code gilt zehn Minuten. Dort sind Geräte, Zahlungen und Verlängerung einsehbar.
+- **Konto trennen** — Der Eigentümer kann unter Abonnement die Kontoverknüpfung aufheben. Die automatische Verlängerung bleibt unverändert.
+- **Gemeinsamer Familienbildschirm** — Auf einem vorbereiteten Heimset erkennst du den gemeinsamen Bildschirm unter Willkommen und Einstellungen. Beim Verlassen wird die Verwaltung wieder gesperrt.
+- **Mehrere persönliche Geräte** — Kopple in der Verwaltung Handy und Tablet mit demselben Profil. Nach dem Festlegen deiner PIN stehen Privat und deine TV-Zeit auf jedem bestätigten Gerät bereit. Die Verwaltung erfordert eine eigene Freigabe.
+- **Nach einem Neustart** — Beim Neustart des Mini-Computers wartet die Home Assistant-App auf NoorHub und dein Profil. Das Dashboard kehrt automatisch zurück.
+- **Wall Display nach einem Update** — Das Tablet kann den Bildschirmschoner desselben Profils wiederherstellen. Bei Wiedergabe, offener Vorschau oder ungespeicherten Eingaben wartet NoorHub.
+- **Modulnutzung** — Bei aktivierter Freigabe zählen standardmäßig alle Profile, auch auf bestehenden Installationen. Jedes Modul zählt pro Installation und Tag einmal, ohne Namen oder Profilcodes. Deaktivierte Freigaben bleiben aus.
+- **Alle Nutzer berücksichtigen** — Unter Name und Datenschutz oder im Assistenten kann der Eigentümer nur die eigene Nutzung zählen lassen. Ungesendete gemeinsame Berichte entfallen. Frühere Summen bleiben erhalten.
+- **Mobile Test-App koppeln** — Dieses Update unterstützt die separate NoorHub-Test-App für Android und iOS. Nutze zu Hause die Willkommenskarte zur ersten Aktivierung oder einen QR-Code oder Link für ein weiteres Gerät. Die App wird separat bereitgestellt.
+- **Gerät trennen** — Trenne dein eigenes Handy in der Test-App unter Einstellungen → Persönlich. Das feste Familientablet und das letzte Wiederherstellungsgerät bleiben geschützt.
+- **Geräterolle ändern** — Wechselt die Verwaltung zwischen gemeinsamer und persönlicher Nutzung, öffnet die Test-App beim Verbinden ein neues Dashboard. Private Fenster schließen sich. Die Kopplung bleibt erhalten.
+- **App-Sperre** — Aktiviere unter Persönlich in der Test-App deine Gerätesperre. Entsperre nach jedem App-Wechsel erneut. Das gewährt keinen Verwaltungszugriff.
+- **Familientablet am Strom** — Unter Persönlich in der Test-App kannst du den lokalen Familienbildschirm beim Laden eingeschaltet lassen. Im Akkubetrieb gelten die üblichen Einstellungen.
+- **Neu verbinden** — Kurze Ausfälle zu Hause überbrückt die Test-App automatisch. Bei längeren Ausfällen siehst du den nächsten Versuch und kannst ihn selbst starten. Der lokale Familienbildschirm zeigt die Uhr weiter an.
+- **Gebetserinnerung** — Wähle in der Test-App unter Persönlich → Benachrichtigungen fünf oder zehn Minuten Vorlauf. Die Erinnerung ist anfangs aus und funktioniert nur bei geöffneter App mit aktuellen Gebetszeiten.
+- **Abonnement in der Test-App** — Die Karte Abonnement zeigt Paket und Module. Nur der berechtigte Eigentümer kann die Verlängerung stoppen. Zahlungen und Rabattcodes bleiben außerhalb der Test-App.
 
 ## Installation
 
@@ -80,7 +56,7 @@ Basic ist kostenlos. Plus und Family gelten für alle Profile im Haushalt.
 
 ### Nur in NoorHub
 
-Öffne in einem beliebigen Profil NoorHub → Abonnement. Wähle Plus oder Family mit Monats- oder Jahreszahlung. Prüfe Preis und automatische Verlängerung und zahle über Mollie. Nur der Home Assistant-Inhaber kann bei entsperrter Verwaltung kündigen. Teste Plus oder Family nach der Bestätigung 30 Tage lang. Per iDEAL kostet die Prüfung 0,01 €. Prüfe Betrag, ersten Einzug und Verlängerung. Öffnet sich die Zahlung nicht in der App, kopiere den Link in deinen Browser.
+Öffne in Home Assistant über ein beliebiges Profil NoorHub → Abonnement. Wähle Plus oder Family mit Monats- oder Jahreszahlung. Prüfe Preis und automatische Verlängerung und zahle über Mollie. Nur der Home Assistant-Inhaber kann bei entsperrter Verwaltung kündigen. Teste Plus oder Family nach der Bestätigung 30 Tage lang. Per iDEAL kostet die Prüfung 0,01 €. Prüfe Betrag, ersten Einzug und Verlängerung. Öffnet sich die Zahlung nicht in der App, kopiere den Link in deinen Browser. Scanne den QR-Code auf der Zahlungskarte mit dem Handy. Der Zahlungslink gilt 15 Minuten. Zahlungen und Rabattcodes bleiben außerhalb der Test-App.
 
 Nach der Zahlungsbestätigung aktiviert NoorHub deine Lizenz automatisch, auch bei Verlängerungen. Du brauchst keinen Code.
 
@@ -93,8 +69,8 @@ Nach der Zahlungsbestätigung aktiviert NoorHub deine Lizenz automatisch, auch b
 - **Prayer Journey** — Gebetszeiten, Iqama, Countdown und Adhan. Eigene Favoriten für Fajr und die übrigen Gebete.
 - **Masjid Connect** — Entdecke Moscheen, prüfe das Tagesprogramm und höre live zu. Wähle je Profil eine Moschee und aktiviere Hinweise und automatische Wiedergabe über das Zahnrad. Unter Meine Moschee für automatisches Abspielen und Lautsprecher einstellen. Leer lassen behält die Lautstärke.
 - **Live-Koranradio** — Höre drei Live-Sender und sieh aktuelle sowie kommende Rezitationen.
-- **Quran Studio** — Quran Studio spielt die nächste Sure desselben Rezitators ab.
 - **Mushaf** — Im Koran-Bereich bieten alle Tarife 13 Ausgaben. Blättern oder direkt zur Sure springen. Wähle im Regal neun Assabile-Ausgaben mit ganzen Seiten und Originalrahmen.
+- **Quran Studio** — Quran Studio spielt die nächste Sure desselben Rezitators ab.
 - **99 Namen Allahs** — Ab Basic nach Name, Klang oder Sinn suchen. Vers je Name. Fünf Ansichten über ⚙. Favoriten und Lernkarten.
 - **Daily Hadith** — Lies den täglichen Hadith mit Erläuterung und Quellenangabe.
 - **Islamischer Kalender** — Hidschra-Datum aus MAWAQIT und Kalenderhinweise; künftige Daten können je nach Quelle und Region abweichen.

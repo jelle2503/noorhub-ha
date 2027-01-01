@@ -30,6 +30,41 @@ class AppConnection:
                                binding=(self.account,self.member), is_admin=self.member=="self",
                                is_owner=False, is_active=True, name="NoorHub", system_generated=False)
 
+    def can_forget(self):
+        """Only this personal session. Preserve setup, shared and recovery devices."""
+        ch = self.channel
+        mgr = ch.manager
+        if (ch.closed or mgr.sessions.get(id(ch)) is not ch or ch.api is not self
+                or not mgr.valid(ch.key, ch.remote)):
+            return False
+        device = mgr.devices[ch.key]
+        if (device.get("factory") or shared_device(device)
+                or (device.get("account"), device.get("profile")) != (self.account, self.member)):
+            return False
+        return self.member != "self" or any(
+            key != ch.key and item.get("account") == self.account
+            and item.get("profile") == "self" and mgr.valid(key)
+            for key, item in mgr.devices.items()
+        )
+
+    async def forget_current_device(self):
+        # Never accept a device or account ID from the caller. A successful
+        # revocation closes every session of this device with the existing signal.
+        ch = self.channel
+        mgr = ch.manager
+        async with mgr.lock:
+            if not self.can_forget():
+                raise PermissionError
+            updated = mgr.devices.copy()
+            del updated[ch.key]
+            await mgr.save_devices(updated)
+            mgr.devices = updated
+            for key, row in list(mgr.invitations.items()):
+                owner_channel = getattr(row.get("owner"), "channel", None)
+                if getattr(owner_channel, "key", None) == ch.key:
+                    mgr.discard_invite(key)
+            mgr.refresh()
+
     def proof(self, scope):
         """Resolve the live binding. A different PIN, profile or role invalidates trust."""
         from .profile_access import profile_pin
@@ -162,7 +197,10 @@ class AppConnection:
         self.subscriptions[0] = self.hass.bus.async_listen("noorhub_family_changed",changed)
         if not self.channel.remote:
             self.subscriptions[-2] = self.hass.bus.async_listen("noorhub_speakers_changed",changed)
+        current_device = self.channel.manager.devices[self.channel.key]
         self.send_message({"type":"ready", "profile":self.member,"manager":self.user.is_admin,
+                           "personal":not current_device.get("factory") and not shared_device(current_device),
+                           "shared":shared_device(current_device),
                            **({"factory":True} if self.factory else {}),
                            **({"relay":self.channel.manager.remote_url(self.channel.key)} if not self.channel.remote else {}),
                            "remote": self.channel.remote})
@@ -195,6 +233,7 @@ class AppConnection:
                       "device_passkey":device_unlock.modes(self),
                       "device_push":bool(self.channel.manager.devices.get(self.channel.key,{}).get("push")),
                       "device_shared":shared_device(self.channel.manager.devices.get(self.channel.key,{})),
+                      "can_forget_device":self.can_forget(),
                       "can_invite":bool(self.member=="self" and getattr(self.principal,"is_owner",False)
                                         and self.channel.manager.installation)}}
                 tv = data.get("screen_time", {})
@@ -260,6 +299,16 @@ class AppConnection:
                 and not (kind in ("views","get","profile_watch","release_watch","release_info")
                          or kind=="change" and msg.get("action")=="profile_unlock")):
             self.send_error(ref,"unauthorized","Stel eerst de beheerderscode in")
+            return
+        if msg.get("type")=="noorhub/forget_device":
+            try:
+                if set(msg)!={"type","id","confirm"} or msg["confirm"] is not True:
+                    raise PermissionError
+                await self.forget_current_device()
+            except PermissionError:
+                self.send_error(ref,"unauthorized","NoorHub")
+            except (OSError, RuntimeError):
+                self.send_error(ref,"storage_unavailable","NoorHub")
             return
         if msg.get("type")=="noorhub/push":
             try:

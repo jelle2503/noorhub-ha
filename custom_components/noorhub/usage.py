@@ -30,9 +30,20 @@ class Usage:
     def modules_enabled(self):
         return self.enabled and not self.data.get("modules_off", False)
 
-    async def record_modules(self, available, hit=None):
+    @property
+    def all_profiles_choice(self):
+        # Older installations have no scope preference. Never override an explicit opt-out.
+        return self.data.get("all_profiles", True) is True
+
+    @property
+    def all_profiles(self):
+        return self.modules_enabled and self.all_profiles_choice
+
+    async def record_modules(self, available, hit=None, *, household=False):
         """One local bit per available/used module per day. No content or event times."""
         async with self.lock:
+            if household and not self.all_profiles:
+                return False
             if not self.modules_enabled or not available or hit is not None and hit not in available:
                 return
             today = _day().isoformat()
@@ -81,7 +92,7 @@ class Usage:
             # Offline. The persisted request and normal retry delay survive reloads.
             pass
 
-    async def update(self, enabled=None, *, erase_only=False, modules=None, installation_id=None):
+    async def update(self, enabled=None, *, erase_only=False, modules=None, all_profiles=None, installation_id=None):
         """One successful activity signal per 24 hours, only after the sharing setting was saved."""
         async with self.lock:
             if erase_only and not self.data.get("forget"):
@@ -101,11 +112,19 @@ class Usage:
                 self.data = {}
             if enabled is True and not self.enabled:
                 self.data = {"key":secrets.token_hex(32), "modules_off":modules is False}
+                if modules is not False and all_profiles is not None:
+                    self.data["all_profiles"] = all_profiles
                 await self.store.async_save(self.data)
                 self.retry_after = 0
-            if modules is not None and self.enabled and modules != self.modules_enabled:
+            if self.enabled and (modules is not None or all_profiles is not None):
+                was_shared = self.all_profiles
+                if modules is None:
+                    modules = self.modules_enabled
                 self.data["modules_off"] = not modules
-                if not modules:
+                if modules and all_profiles is not None:
+                    self.data["all_profiles"] = all_profiles
+                # Combined daily totals cannot be split back into individual profiles.
+                if not modules or (was_shared and not self.all_profiles):
                     self.data.pop("module_days", None)
                 await self.store.async_save(self.data)
             now = time.time()

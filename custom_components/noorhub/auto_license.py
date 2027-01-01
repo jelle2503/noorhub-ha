@@ -149,6 +149,30 @@ class LicenseSync:
             return date.fromisoformat(str(result["pilotDate"])).isoformat()
         return None
 
+    async def account(self, value, *, owner):
+        """One short-lived pairing code, never stored in a household snapshot."""
+        link = self.link
+        if (not owner or self.busy or self.rt.closed or not self.available or not link
+                or link.get("provider") != "mollie" or not isinstance(value, dict)
+                or value not in ({"op": "account"}, {"op": "unlink", "confirm": True})
+                or value.get("op") == "unlink" and value.get("confirm") is not True):
+            raise ValueError("Controleer de beheerdersrechten")
+        op = value["op"]
+        if op == "account" and (link.get("state") != "active" or link.get("lifetime") or link.get("review")):
+            raise ValueError("Controleer je abonnement")
+        self.busy = True
+        try:
+            result = await fetch_period(self.rt.hass, link, self.rt.installation_id, op)
+            if result and self.link is link and not self.rt.closed:
+                if op == "unlink" and result.get("state") == "idle":
+                    return {"removed": True}
+                if (op == "account" and result.get("state") == "pending" and isinstance(result.get("code"), str)
+                        and re.fullmatch(r"[A-F0-9]{16}", result["code"])):
+                    return {"code": result["code"]}
+            raise ValueError("Mijn NoorHub is niet beschikbaar")
+        finally:
+            self.busy = False
+
     async def billing(self, value, *, buyer=None, owner=False):
         """Persist the private credential before creating a checkout. Only return the URL on demand."""
         rt = self.rt
@@ -186,6 +210,9 @@ class LicenseSync:
             if value.get("consent") != consent:
                 raise ValueError("Bevestig eerst de prijs en verlenging")
             details = dict(tier=tier, term=term, consent=consent)
+            if not lifetime:
+                lang = value.get("language", "nl")
+                details.update(handoff="web-v1", language=lang if lang in ("nl", "en", "ar", "fr", "de", "tr", "es", "id", "ur") else "nl")
             if verification and VERIFICATION[verification] > 1:
                 required = f"{verification}:{VERIFICATION[verification]}"
                 if value.get("acceptedVerification") != required:
@@ -273,6 +300,8 @@ class LicenseSync:
                 if (action != "prepare" or result["state"] != "waiting" or not isinstance(url, str)
                         or lifetime or bool(result.get("half")) != half or bool(result.get("trial")) != trial):
                     raise ValueError("Geen geldige betaallink")
+                if re.fullmatch(r"https://shop\.noorhubhome\.com/apps/noorhub\?view=pay&lang=(?:nl|en|de|fr|es|tr|id|ar|ur)#[0-9a-f]{64}", url):
+                    return url
                 parsed = urlsplit(url)
                 if (not url.startswith("https://") or not parsed.path.startswith("/")
                         or re.search(r"[\s\\]", url)

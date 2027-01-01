@@ -1,49 +1,25 @@
 # NoorHub · Türkçe
 
-## Yenilikler · 1.0.10
+## Yenilikler · 1.0.11
 
-- **Kıble** — Telefonda profilin yanındaki pusulaya dokunarak Kâbe’nin yönünü ve uzaklığını gör. Konum cihazda kalır.
-- **Bildirimler** — Eşleşmiş uygulamada Ayarlar → Kişisel → Genel → Bildirimler bölümünden konuları seç, izin ver ve dene. iPhone’da ana ekran simgesini kullan.
-- **Canlı dinle** — Masjid Connect camini öne alır, seçtiğin renkleri kullanır ve evdeki vakitleri ayrı gösterir. Bilgilere bakarken ses sürer.
-- **Beş tasarım** — Konum izni vermeden beş pusulayı incele, her profil için birini seç.
-- **Sensör yoksa** — Yön kararsızsa koordinatları elle gir veya gerçek kuzeye göre açıyı oku.
-- **Uygulamadan eşleştir** — Ev ağında cihaz sahibi Yönetim → Eşleştir’i açar. Yeni cihazla QR kodunu tara, profil seç ve sekiz rakamı onayla.
-- **Güven** — Evde kişisel cihazındaki yönetim güveni yeterlidir. Paylaşılan cihazda veya dışarıda yönetici PIN’i gerekir.
-- **Uzaktan QR** — Sahip, Cihazlar ve Connect’te tek cihazlık QR veya bağlantı oluşturur. Eşleştirme ve yönetici kodunu beş dakika içinde onayla.
-- **Kodu kopyala** — Yeni cihazda sekiz rakamı boşluksuz kopyala.
-- **Kodu yapıştır** — Yönetim boşluk ve tire kabul eder, baştaki sıfırları korur.
-- **Kişisel cihaz** — Yeni eşleştirmelerde başlangıç PIN’ini değiştirdikten sonra Özel ve kendi TV süren açılır. Önceki tercihler korunur.
-- **Ortak cihaz** — Özel, TV ve Yönetim için PIN istemek üzere Ortak’ı seç. Hazır eşleşmiş aile tabletleri ortaktır.
-- **Otomatik kilit** — Ortak cihazlarda yönetimden veya kurulumdan çıkınca, arka planda ve ekran koruyucuda yönetim kilitlenir.
-- **Cihaz türü** — Yönetici kişisel ve ortak kullanım arasında geçebilir. Güven ve bildirimler sıfırlanır, eşleştirme kalır.
-- **Ayrı erişim** — Kişisel cihaz altında Özel ve Yönetim’i ayrı ayarla. Eşleştirme tek başına Yönetim’i açmaz.
-- **Cihaz kilidi** — Desteklenen kişisel cihazda ekran kilidini veya NoorHub PIN’ini kullan.
-- **TV süresi** — Kartından günde bir kez 15 dakika daha iste. Süren bitmiş olsa da isteyebilirsin. Ortak ekranda PIN gerekir.
-- **İstekler** — Yönetici Bildirimler → Aile’den TV isteklerini açıp PIN ile yanıtlar. Sonuç kartta görünür. Yeni gün 06.00’da başlar.
-- **Gizlilik** — Bildirimler başlangıçta kapalıdır. İçeriği gizle, duraklat veya sabah namazı istisnasıyla sessiz saatleri seç. Ev saati kullanılır.
-- **Ortak bildirimler** — Yönetici PIN’iyle yalnız genel namaz ve cami bildirimleri açılır. İçerik gizli kalır.
-- **Namaz** — Her namaz için 5, 10, 15 veya 30 dakika öncesini seç. Vakit girişi, kamet, cuma, teheccüd, oruç ve iftarı da ayarla.
-- **Öğrenme** — Okuma hedefi, Quran Journey, dersler, 99 İsim, zikirler ve hafızlık hatırlatmalarını birleştir.
-- **Aile** — Bilgi yarışması, görev, hedef ve TV süresi bildirimlerini al. Bildirimden ek süre iste.
-- **Camim** — Canlı yayın, ders, vakit değişikliği, etkinlik, yardım ve haberleri seç. Kart sessiz açılır. Güncel cami hizmeti gerekir.
-- **Gelen kutusu** — Duyuruları ve destek yanıtlarını bildirimden aç. Uyumlu cihazlarda uygulama rozeti görünür.
-- **Yönetici uyarıları** — Güncelleme, eşleşme, uzaktan erişim, hoparlör, eski vakitler, abonelik ve deneme bitişi için bildirim al.
-- **Sistem mesajları** — Güncellemeleri, kurulan değişiklikleri ve yeni hoparlörleri sadece yöneticiler görür. Kişisel mesajlar profilde kalır.
-- **Yeni hoparlör** — Yönetici cihazında aç. Mevcut hoparlörler ve kısa kopmalar sayılmaz.
-- **Sonra ayarla** — Daha sonra seçeneği soruyu tüm evde kapatır. Yönetim → Hoparlörler’den devam et.
-- **Çevrimdışı hoparlör** — İsteğe bağlı uyarı iki dakika sonra, hoparlör başına günde en fazla bir kez gelir.
-- **Başlangıç sesi** — Camim ayarlarında otomatik yayın ve hoparlör sesini seç. Boşsa ses değişmez.
-- **Ayrı ses düzeyi** — Yayından önce erişilebilen her hoparlörü ayarla. Boş alan grup sesini kullanır.
-- **Yeniden bağlan** — Masjid Connect canlı yayını en fazla üç kez yeniden dener. Durdurabilirsin.
-- **Ziyaret** — Giriş, otopark ve erişimi incele. Yol tarifi Apple Haritalar veya Google Maps’i açar.
-- **İlk ziyaret** — Nereye başvuracağını gör ve varsa iletişim adresine e-posta yaz.
-- **Destek ol** — Yardım talebini aç ve camiye e-posta hazırla. Mesajı kendin gönderirsin.
-- **Cami bul** — Adres, erişim veya yardım talebiyle ara. Dilleri ve sıradaki etkinliği gör.
-- **Basılı Mushaf** — Kitaplıktan dokuz Assabile baskısını tam sayfa ve özgün çerçeveyle aç.
-- **Baskı değiştir** — Ḥafṣ Medine veya Tecvid’den Umman ya da Dârülmarife’de aynı sayfaya geç. Ayet seçimi ve ses sürer.
-- **Büyütme** — Artıyla büyüt, orta düğmeyle tam sayfaya dön. Ayet yazı boyutu değişmez.
-- **Dokunulabilir ayetler** — Dört metin baskısında kısa sayfalar da kitap biçimindedir. Fâtiha’nın her ayeti yeni satırda başlar.
-- **Wall Display** — Sıradaki namaz için araçta ve galeride saat ve dakika görünür. Bir saatten azsa sadece dakika gösterilir.
+- **Abonelikten ödeme** — Evdeki herkes Home Assistant’ta Abonelik bölümünü açabilir. NoorHub ödeme sayfasında tutarı ve yenilemeyi kontrol edin. Ödemeyi Mollie işler.
+- **Başka cihazda ödeme** — Ödeme kartındaki QR kodunu telefonunuzla tarayın. Ödeme bağlantısı 15 dakika geçerlidir.
+- **NoorHub hesabım** — Etkin Mollie aboneliğinde sistem sahibi Abonelik bölümünden mevcut Noormarket hesabını bağlayabilir. Kod on dakika geçerlidir. Cihazlar, ödemeler ve yenileme bu hesapta görünür.
+- **Hesap bağlantısını kaldırma** — Sistem sahibi Abonelik bölümünde hesabın bağlantısını kaldırabilir. Otomatik yenileme değişmez.
+- **Ortak aile ekranı** — Hazır ev setinde Karşılama ve Ayarlar, ekranın ortak olduğunu gösterir. Yönetimden çıkınca yönetim yeniden kilitlenir.
+- **Birden fazla kişisel cihaz** — Yönetimden telefon ve tableti aynı profille eşleştirin. Kişisel PIN belirlenince onaylı her cihazda Özel alan ve TV süreniz açılır. Yönetim için ayrıca izin gerekir.
+- **Yeniden başlatma sonrası** — Mini Bilgisayar yeniden başlarken Home Assistant uygulaması NoorHub ve profiliniz hazır olana kadar bekler. Pano kendiliğinden geri gelir.
+- **Güncelleme sonrası Wall Display** — Tablet aynı profilin ekran koruyucusunu geri yükleyebilir. Oynatma, önizleme veya kaydedilmemiş giriş varsa NoorHub yenilemeyi bekletir.
+- **Modül kullanımı** — Kullanımı paylaşıyorsanız mevcut kurulumlarda da tüm profiller varsayılan olarak sayılır. Her modül kurulum başına günde bir kez, ad veya profil kodu olmadan sayılır. Kapalı paylaşım kapalı kalır.
+- **Tüm kullanıcıları say** — Sistem sahibi Ad ve gizlilik bölümünde veya kurulum sihirbazında bu seçeneği kapatıp yalnız kendi kullanımını sayabilir. Gönderilmemiş ortak raporlar silinir. Önceki toplamlar korunur.
+- **Mobil test uygulamasını eşleştirme** — Bu güncelleme ayrı sunulan Android ve iOS NoorHub test uygulamasını destekler. Evde ilk etkinleştirmede karşılama kartını, ek cihaz için QR kodunu veya bağlantıyı kullanın.
+- **Cihaz bağlantısını kaldırma** — Test uygulamasında Ayarlar → Kişisel bölümünden telefonunuzu ayırın. Sabit aile tableti ve son kurtarma cihazı korunur.
+- **Cihaz rolünü değiştirme** — Yönetici ortak ve kişisel kullanım arasında geçiş yaptığında test uygulaması bağlanınca yeni bir pano açar. Özel pencereler kapanır, eşleştirme korunur.
+- **Uygulama kilidi** — Test uygulamasında Kişisel bölümünden cihaz kilidinizi etkinleştirin. Uygulama değiştirdikten sonra kilidi yeniden açın. Bu işlem yönetim erişimi vermez.
+- **Şarjdaki aile tableti** — Test uygulamasında Kişisel bölümünden yerel aile ekranının şarj sırasında açık kalmasını seçebilirsiniz. Pilde normal ekran ayarları geçerlidir.
+- **Yeniden bağlanma** — Test uygulaması evde kısa kesintilerden sonra otomatik bağlanır. Uzun kesintilerde sonraki denemeyi görür veya kendiniz yeniden denersiniz. Yerel aile ekranı saati göstermeyi sürdürür.
+- **Namaz hatırlatıcısı** — Test uygulamasında Kişisel → Bildirimler bölümünden beş veya on dakika öncesini seçin. Varsayılan olarak kapalıdır. Yalnız uygulama açık ve vakitler güncelse çalışır.
+- **Test uygulamasında abonelik** — Abonelik kartında paketinizi ve modülleri görün. Yalnız yetkili sistem sahibi yenilemeyi durdurabilir. Ödeme ve indirim kodları test uygulamasında yer almaz.
 
 ## Kurulum
 
@@ -80,7 +56,7 @@ Basic ücretsizdir. Plus ve Family tüm ev profillerini kapsar.
 
 ### Yalnızca NoorHub’da
 
-Herhangi bir profilden NoorHub → Abonelik açın. Aylık veya yıllık Plus ya da Family seçin. Fiyatı ve otomatik yenilemeyi kontrol edip Mollie ile ödeyin. Yalnızca Home Assistant sahibi yönetim kilidini açıp iptal edebilir. Doğrulamadan sonra Plus veya Family’yi 30 gün deneyin. iDEAL ile doğrulama 0,01 € tutar. Tutarı, ilk tahsilat tarihini ve yenilemeyi kontrol edin. Ödeme uygulamada açılmazsa bağlantıyı tarayıcınıza kopyalayın.
+Home Assistant’ta herhangi bir profilden NoorHub → Abonelik bölümünü açın. Aylık veya yıllık Plus ya da Family seçin. Fiyatı ve otomatik yenilemeyi kontrol edip Mollie ile ödeyin. Yalnızca Home Assistant sahibi yönetim kilidini açıp iptal edebilir. Doğrulamadan sonra Plus veya Family’yi 30 gün deneyin. iDEAL ile doğrulama 0,01 € tutar. Tutarı, ilk tahsilat tarihini ve yenilemeyi kontrol edin. Ödeme uygulamada açılmazsa bağlantıyı tarayıcınıza kopyalayın. Ödeme kartındaki QR kodunu telefonunuzla tarayın. Ödeme bağlantısı 15 dakika geçerlidir. Ödeme ve indirim kodları test uygulamasında yer almaz.
 
 Ödeme onaylanınca NoorHub lisansınızı otomatik olarak etkinleştirir. Yenilemede de kod girmenize gerek yoktur.
 
@@ -93,8 +69,8 @@ Herhangi bir profilden NoorHub → Abonelik açın. Aylık veya yıllık Plus ya
 - **Namaz Yolculuğu** — Namaz vakitleri, kamet, geri sayım ve ezan. Sabah namazı ve diğer vakitler için ayrı favoriler.
 - **Masjid Connect** — Camileri keşfedin, günlük programı görün ve canlı dinleyin. Her profil için cami seçin, bildirimleri ve otomatik dinlemeyi dişli simgesinden ayarlayın. Camim ayarlarında otomatik yayın ve hoparlör sesini seç. Boşsa ses değişmez.
 - **Canlı Kur'an Radyosu** — Üç canlı istasyonu dinleyin; mevcut ve yaklaşan tilavetleri görün.
-- **Kur'an Stüdyosu** — Quran Studio aynı okuyucunun bir sonraki suresine geçer.
 - **Mushaf** — Her pakette Kur’an altında 13 baskı var. Sayfa çevirin veya sureye gidin. Kitaplıktan dokuz Assabile baskısını tam sayfa ve özgün çerçeveyle aç.
+- **Kur'an Stüdyosu** — Quran Studio aynı okuyucunun bir sonraki suresine geçer.
 - **Allah’ın 99 ismi** — Basic’ten itibaren ad, okunuş veya anlamla ara. Her isme bir ayet. ⚙ ile beş görünüm. Favoriler ve öğrenme kartları.
 - **Günün Hadisi** — Günün hadisini açıklaması ve kaynak bilgisiyle okuyun.
 - **Hicri takvim** — MAWAQIT'ten hicri tarih ve takvim bilgileri; gelecek tarihler kaynağa ve bölgeye göre değişebilir.

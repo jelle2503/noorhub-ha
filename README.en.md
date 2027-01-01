@@ -1,49 +1,25 @@
 # NoorHub · English
 
-## New in 1.0.10
+## New in 1.0.11
 
-- **Qibla** — Tap the compass by your profile on your phone for direction and distance to the Kaaba. Location stays on the device.
-- **Device alerts** — In the paired app open Settings → Personal → General → Notifications. Choose topics, allow alerts and test delivery. On iPhone start from the Home Screen icon.
-- **Live listening** — Masjid Connect puts your mosque first, follows your artwork colors and separates home prayer times. Audio continues as you browse.
-- **Five designs** — Preview five compass styles without location access. Save one per profile.
-- **Without a sensor** — Enter coordinates manually or read the angle from true north if the heading is unreliable.
-- **Pair in the app** — On home Wi-Fi the owner opens Admin → Pair. Scan the QR code on the new device, choose a profile and confirm eight digits.
-- **Trusted pairing** — At home your personal device can reuse Admin trust. Shared or remote pairing needs the admin PIN.
-- **Remote QR** — In Devices and Connect the owner creates a single-device QR or link. Confirm the pairing code and admin PIN within five minutes.
-- **Copy code** — On the new device copy all eight digits without spaces.
-- **Paste code** — Admin accepts spaces or hyphens and preserves leading zeros.
-- **Personal devices** — New personal pairings trust Private and your TV allowance after you replace the starter PIN. Existing choices stay.
-- **Shared devices** — Select Shared when pairing to require PINs for Private, TV and Admin. Prelinked family tablets are shared.
-- **Auto-lock** — Shared devices lock Admin on leaving it or setup, going into the background or starting the screensaver.
-- **Change device type** — Admins can switch personal and shared modes. Trust and notifications reset. Pairing remains.
-- **Separate Admin access** — Set Private and Admin separately under Personal device. Pairing alone never opens Admin.
-- **Device unlock** — Use screen lock on supported personal devices or your NoorHub PIN.
-- **Screen time** — Request 15 extra minutes once per viewing day from your card, even at zero. Shared screens require your PIN.
-- **Review requests** — Admins can enable extra TV requests in Notifications → Family. Decide by PIN. The card shows the result. A new day starts at 06:00.
-- **Privacy** — Alerts start off. Hide content, pause or set quiet hours with a Fajr exception. Home time applies.
-- **Shared alerts** — With an admin PIN enable general prayer and mosque alerts only. Content stays hidden.
-- **Prayer alerts** — Choose 5, 10, 15 or 30 minutes ahead per prayer. Set start, iqama, Jumu’ah, Tahajjud, fasting and iftar alerts too.
-- **Learning** — Group reading goals, Quran Journey, learning paths, 99 Names, Adhkar and Hifz reminders at one time.
-- **Family** — Get alerts for quizzes, challenges, family goals and TV time. Request more time from the alert.
-- **My mosque** — Choose live, classes, prayer changes, activities, help and news. Tap to open silently. Needs the updated mosque service.
-- **Inbox** — Open announcements and support replies from alerts. Compatible devices show an icon badge.
-- **Admin alerts** — On your device follow updates, pairing, remote access, speakers, outdated prayer times and subscription or trial expiry.
-- **System messages** — Only admins see updates, installed changes and new speakers. Each profile keeps personal messages.
-- **New speaker** — Enable the alert on your admin device. Existing speakers and brief disconnections are excluded.
-- **Set up later** — Later dismisses setup across the home. Find the speakers under Admin → Speakers.
-- **Speaker offline** — Optional alert after two minutes offline, at most once per speaker per day.
-- **Start volume** — In My mosque settings choose a volume for autoplay and speaker playback. Leave blank to keep it.
-- **Individual volume** — Set each available speaker before playback. Empty fields follow group volume.
-- **Recovery** — Masjid Connect retries live audio up to three times. You can stop retries.
-- **Visit** — Check entrances, parking and accessibility. Navigate opens the address in Apple Maps or Google Maps.
-- **First visit** — See where to check in and email the mosque if a contact is listed.
-- **Help out** — Open a request and draft an email to the mosque. You send it yourself.
-- **Discover mosques** — Search by address, accessibility or requests. View languages and the next event.
-- **Printed Mushaf** — Choose any of nine Assabile editions on the shelf to see full pages with original borders.
-- **Switch editions** — From Ḥafṣ Madinah or Tajwīd open the same page in Oman or Dār al-Maʿrifah. Verse selection and playback continue.
-- **Zoom** — Use plus for print and the center button for full page. Verse text size stays unchanged.
-- **Tappable verses** — All four text editions show short pages as book pages. Each verse of Al-Fātiḥah starts on a new line.
-- **Wall Display** — Next prayer shows hours and minutes in the widget and gallery. Below an hour it shows minutes only.
+- **Pay from Subscription** — Any household member can open Subscription in Home Assistant. Review the amount and renewal on the NoorHub payment page. Mollie processes the payment.
+- **Pay on another device** — Scan the QR code on the payment card with your phone. The payment link lasts 15 minutes.
+- **My NoorHub** — With an active Mollie subscription, the owner can link an existing Noormarket account from Subscription. The code lasts ten minutes. View devices, payments and renewal there.
+- **Unlink account** — The owner can unlink the account from Subscription. Automatic renewal stays unchanged.
+- **Shared family screen** — Welcome and Settings identify the shared screen on a prepared home kit. Management locks again when you leave it.
+- **Multiple personal devices** — In Management, pair a phone and tablet with the same profile. Once you set your PIN, each approved device can access Private and your TV time. Management requires separate approval.
+- **Recovery after restart** — When the Mini Computer restarts, the Home Assistant app waits for NoorHub and your profile. The dashboard returns automatically.
+- **Wall Display after an update** — A tablet can restore the same profile’s screensaver after an update. NoorHub waits while media plays, a preview is open or input is unsaved.
+- **Module usage** — If you share module usage, all profiles count by default, including on existing installations. Each module counts once per installation per day, without names or profile codes. Disabled sharing stays off.
+- **Include all users** — The owner can turn this off under Name and privacy or in setup to count only the owner. Unsent shared reports are discarded. Past totals stay intact.
+- **Pair the mobile test app** — This update supports the separate NoorHub test app for Android and iOS. At home, use the welcome card for first activation or a QR code or link for another device. The app comes separately.
+- **Unpair a device** — In the test app, go to Settings → Personal to disconnect your own phone. The fixed family tablet and last recovery device remain protected.
+- **Change device role** — When an administrator switches between shared and personal use, the test app opens a fresh dashboard on connection. Private windows close and pairing stays intact.
+- **App lock** — In Personal in the test app, enable your own device lock. Unlock again after switching apps. This does not grant management access.
+- **Family tablet on power** — In Personal in the test app, choose whether the local family screen stays awake while charging. Normal screen settings apply on battery.
+- **Reconnect** — The test app recovers automatically from brief interruptions at home. For longer outages, see the next retry or try again yourself. A local family screen keeps showing the clock.
+- **Prayer reminder** — In the test app under Personal → Notifications, choose five or ten minutes ahead. Off by default, this reminder works only in the open app with current prayer times.
+- **Subscription in the test app** — See your plan and modules on the Subscription card. Only the authorized owner can stop renewal. Payments and discount codes stay outside the test app.
 
 ## Installation
 
@@ -80,7 +56,7 @@ Basic is free. Plus and Family cover all household profiles.
 
 ### Only in NoorHub
 
-From any profile open NoorHub → Subscription. Choose Plus or Family, monthly or yearly. Check the price and automatic renewal, then pay via Mollie. Only the Home Assistant owner can cancel with management unlocked. Try Plus or Family for 30 days after successful verification. With iDEAL this costs €0.01. Check the amount, first debit date and renewal. If checkout does not open in the app, copy the link into your browser.
+In Home Assistant, open NoorHub → Subscription from any profile. Choose Plus or Family, monthly or yearly. Check the price and automatic renewal, then pay via Mollie. Only the Home Assistant owner can cancel with management unlocked. Try Plus or Family for 30 days after successful verification. With iDEAL this costs €0.01. Check the amount, first debit date and renewal. If checkout does not open in the app, copy the link into your browser. Scan the QR code on the payment card with your phone. The payment link lasts 15 minutes. Payments and discount codes stay outside the test app.
 
 Once payment is confirmed, NoorHub activates your licence automatically, including on renewal. No code is needed.
 
@@ -93,8 +69,8 @@ Once payment is confirmed, NoorHub activates your licence automatically, includi
 - **Prayer Journey** — Prayer times, iqama, countdown and adhan. Choose separate favourites for Fajr and the other prayers.
 - **Masjid Connect** — Discover mosques, check today's schedule and listen live. Pick a favourite per profile and use the gear for alerts and automatic playback. In My mosque settings choose a volume for autoplay and speaker playback. Leave blank to keep it.
 - **Live Quran Radio** — Listen to three live stations and see the current and upcoming recitations.
-- **Quran Studio** — Quran Studio continues with the next surah by the same reciter.
 - **Mushaf** — All plans get 13 editions under Quran. Turn pages or jump to a surah. Choose any of nine Assabile editions on the shelf to see full pages with original borders.
+- **Quran Studio** — Quran Studio continues with the next surah by the same reciter.
 - **99 Names of Allah** — Search by name, sound or meaning from Basic. Verse for each name. Five layouts via ⚙. Favourites and flashcards.
 - **Daily Hadith** — Read the daily hadith with an explanation and a source reference.
 - **Islamic calendar** — Hijri date from MAWAQIT and calendar indications; future dates may vary by source and region.

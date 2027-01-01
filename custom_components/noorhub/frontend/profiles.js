@@ -576,6 +576,8 @@ export class ProfileUI {
   }catch(e){p.toast(e?.message||String(e),true)}
  }
  canUseKey(scope){
+  // Browser credentials belong to the LAN domain, never to the bundled app origin.
+  if(location.hostname==='noorhub.localhost')return false;
   const p=this.panel,f=p.data?.household;
   return !!(!p.demo&&p._hass?.standalone&&!f?.device_shared&&Object.hasOwn(f?.device_passkey||{},scope)&&
    window.isSecureContext&&window.top===window&&window.PublicKeyCredential&&navigator.credentials?.get&&

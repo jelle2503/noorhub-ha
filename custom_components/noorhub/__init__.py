@@ -114,15 +114,15 @@ async def ws_remote(hass, connection, msg):
 
 
 @websocket_api.websocket_command({"type":"noorhub/usage",vol.Optional("enabled"):bool,
-                                  vol.Optional("modules"):bool,vol.Optional("hit"):int})
+                                  vol.Optional("modules"):bool,vol.Optional("all_profiles"):bool,vol.Optional("hit"):int})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_usage(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
     owner = bool(runtime and not runtime.closed and connection.user.is_owner
                  and access.current(runtime,connection) == "self" and access.allowed(runtime,connection))
-    if (runtime is None or runtime.closed or any(k in msg for k in ("enabled","modules","hit")) and not owner
-            or "hit" in msg and (type(msg["hit"]) is not int or "enabled" in msg or "modules" in msg)):
+    if (runtime is None or runtime.closed or any(k in msg for k in ("enabled","modules","all_profiles","hit")) and not owner
+            or "hit" in msg and (type(msg["hit"]) is not int or "enabled" in msg or "modules" in msg or "all_profiles" in msg)):
         connection.send_error(msg["id"],"access","Geen toegang")
         return
     try:
@@ -137,14 +137,16 @@ async def ws_usage(hass,connection,msg):
                     return
         if "hit" not in msg:
             # Only the local installation supplies this ID. Never accept one from the browser.
-            await runtime.usage.update(msg.get("enabled"), modules=msg.get("modules"),
+            await runtime.usage.update(msg.get("enabled"), modules=msg.get("modules"), all_profiles=msg.get("all_profiles"),
                                        installation_id=runtime.installation_id)
         sent=True
     except ValueError:
         sent=False
     if owner and runtime.usage.modules_enabled and access.allowed(runtime,connection) and access.current(runtime,connection) == "self":
         await runtime.usage.record_modules(runtime.effective_settings(connection.user.id)["modules"], msg.get("hit"))
-    result={"enabled":runtime.usage.enabled,"sent":sent,"modules":runtime.usage.modules_enabled}
+    result={"enabled":runtime.usage.enabled,"sent":sent,"modules":runtime.usage.modules_enabled,"all_profiles":runtime.usage.all_profiles}
+    if owner:
+        result["all_profiles_choice"]=runtime.usage.all_profiles_choice
     if owner and runtime.usage.enabled:
         result["usage_ack"]=int(runtime.usage.data.get("last",0))
     connection.send_result(msg["id"],result)
@@ -445,7 +447,9 @@ def ws_listening(hass, connection, msg):
 @callback
 def ws_get(hass,connection,msg):
     runtime=hass.data.get(DOMAIN,{}).get("runtime")
-    if runtime is None:
+    # Companion can reconnect while HA is still loading profiles and panels.
+    # Do not signal revocation or publish a version that cannot be opened yet.
+    if not _dashboard_ready(runtime):
         connection.send_error(msg["id"],"not_ready","NoorHub is nog niet gestart")
     else:
         member=msg.get("profile","self")
@@ -453,7 +457,7 @@ def ws_get(hass,connection,msg):
             member=access.session(runtime,connection,member)["member"]
             if access.first_manager(runtime, connection):
                 runtime.setup_account = connection.user.id
-        elif not runtime.running or not access.linked_profile(runtime, connection.user):
+        elif not access.linked_profile(runtime, connection.user):
             connection.send_error(msg["id"], "unauthorized", "Geen toegang")
             return
         try: connection.send_result(msg["id"],access.snapshot(runtime,connection,member,saver_device=msg.get("saver_device")))
@@ -481,6 +485,17 @@ async def _profile_change(hass,connection,msg,runtime):
         account=access.account_for(runtime, connection, member)
         user=identity(account,member,runtime.families)
         access.check(runtime,connection,member,action,value)
+        if action == "module_usage":
+            if value is not None and type(value) is not int:
+                raise ValueError("Ongeldige module")
+            usage = runtime.usage
+            if usage.all_profiles and not runtime.closed:
+                available = runtime.effective_settings(user)["modules"]
+                if value is not None and value not in available:
+                    raise ValueError("Module niet beschikbaar")
+                await usage.record_modules(available, value, household=True)
+            connection.send_result(msg["id"], {"modules": usage.all_profiles})
+            return
         if action == "masjid":
             if not isinstance(value, dict) or not runtime.active(34, user):
                 raise ValueError("Masjid Connect is uitgeschakeld")
@@ -502,6 +517,12 @@ async def _profile_change(hass,connection,msg,runtime):
         if action in ("family_share_drop", "family_relief"):
             value = {k:v for k,v in value.items() if k != "token"}
         if action=="billing":
+            if isinstance(value, dict) and value.get("op") in ("account", "unlink"):
+                result = await runtime.license_sync.account(value, owner=member == "self" and connection.user.is_owner
+                                                            and access.allowed(runtime, connection))
+                access.check(runtime, connection, member, action, value)
+                connection.send_result(msg["id"], result)
+                return
             if isinstance(value, dict) and value.get("op") == "methods":
                 offers = await runtime.license_sync.payment_options(value.get("tier"), value.get("term"))
                 access.check(runtime, connection, member, action, value)
@@ -816,11 +837,16 @@ async def ws_content(hass,connection,msg):
         connection.send_error(msg["id"],"content_error",str(exc))
 
 
+def _dashboard_ready(runtime):
+    return (runtime is not None and runtime.running and not runtime.closed
+            and getattr(runtime, "panel_ready", True))
+
+
 @websocket_api.websocket_command({"type": "noorhub/views"})
 @callback
 def ws_views(hass, connection, msg):
     runtime = hass.data.get(DOMAIN, {}).get("runtime")
-    if not runtime or not runtime.running:
+    if not _dashboard_ready(runtime):
         connection.send_error(msg["id"], "not_ready", "NoorHub is nog niet gestart")
         return
     user = connection.user
@@ -907,6 +933,7 @@ async def async_setup_entry(hass,entry):
     from .usage import Usage
     runtime.usage=Usage(hass,entry,runtime.feedback)
     await runtime.usage.load()
+    runtime.panel_ready=False
     hass.data[DOMAIN]["runtime"]=runtime
     try:
         runtime.kids=KidsLibrary(hass,entry.entry_id)
@@ -931,6 +958,7 @@ async def async_setup_entry(hass,entry):
                 module_url=f"{assets}/content-reader.js")
             registered.append("noorhub-lezen")
             remove_legacy_entities(hass, entry.entry_id)
+            runtime.panel_ready=True
         except Exception:
             for path in reversed(registered):
                 frontend.async_remove_panel(hass, path)

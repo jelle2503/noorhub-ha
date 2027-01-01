@@ -23,7 +23,7 @@ PREFERENCES = {*VISUAL_OPTIONS, "tahajjud_plan", "language", "currency", "theme"
 ALARMS = {"suhoor_program", "tahajjud_program", "suhoor_enabled", "suhoor_minutes", "suhoor_url", "suhoor_volume",
           "tahajjud_enabled", "tahajjud_offset", "tahajjud_url", "tahajjud_volume"}
 PERSONAL = set(LEARNING_GATES) | set("""
-    family_learning family_score family_dhikr family_overview family_module family_status private_pin profile_activity sierah_mark sierah_bookmark
+    family_learning family_score family_dhikr family_overview family_module family_status private_pin module_usage profile_activity sierah_mark sierah_bookmark
     guide_position adhkar_step set_source_mark refresh adhan_stop kahf_stop fast_wake_stop
     audio_control audio_presence audio_progress audio_level radio_play masjid
     dua_play dua_pause dua_resume dua_stop claim_news verse_schedule
@@ -1068,7 +1068,7 @@ def check(rt, connection, member, action, value):
         op = value.get("op") if isinstance(value, dict) else None
         if op in ("prepare", "pilot", "methods") and checkout_profile(rt, account, member):
             return
-        if op == "cancel" and admin and member == "self" and connection.user.is_owner:
+        if op in ("cancel", "account", "unlink") and admin and member == "self" and connection.user.is_owner:
             return
         raise ValueError(LOCKED)
     if action == "configure" and isinstance(value, dict):

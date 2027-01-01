@@ -16,20 +16,21 @@ const previousBundle=release(version)&&!customElements.get(views.home[2])&&
 const pages=new Set(['home','prayer','calendar','quran','knowledge','family','competition',
   'modules','subscription','appearance','settings','wall']);
 const restoreKey='noorhub-after-refresh-'+(version==='connect'?'app':'ha');
-function inUse(root){
+function inUse(root,saver){
   if(!root)return false;
-  if(root.fullscreenElement||root.querySelector('dialog[open],[aria-modal="true"],[aria-busy="true"],input:focus,textarea:focus,[contenteditable]:focus,[data-wide]'))return true;
+  if(root.fullscreenElement||root.querySelector('[aria-busy="true"],input:focus,textarea:focus,[contenteditable]:focus,[data-wide]'))return true;
+  for(const dialog of root.querySelectorAll('dialog[open],[aria-modal="true"]'))if(dialog!==saver)return true;
   for(const el of root.querySelectorAll('*')){
     if((el.localName==='audio'||el.localName==='video')&&!el.paused&&!el.ended)return true;
-    if(el.studio?.draft||el.studio?.saving||inUse(el.shadowRoot))return true;
+    if(el.studio?.draft||el.studio?.saving||inUse(el.shadowRoot,saver))return true;
   }
   return false;
 }
-function restorePage(){
+function restorePage(identity){
   try{
     const saved=JSON.parse(sessionStorage.getItem(restoreKey));
     sessionStorage.removeItem(restoreKey);
-    if(saved&&Date.now()-saved.at<120000&&pages.has(saved.page))return saved.page;
+    if(saved&&saved.identity===identity&&Date.now()-saved.at<120000&&pages.has(saved.page))return saved;
   }catch{}
 }
 
@@ -70,6 +71,7 @@ class NoorHub extends HTMLElement {
     };
   }
   connectedCallback() {
+    this.watchTransport();
     // Keep the entry point loadable even if a cached browser lacks this module.
     import('./background-connection.js').then(background=>{
       this.background=background;
@@ -83,6 +85,7 @@ class NoorHub extends HTMLElement {
     this.open();
   }
   disconnectedCallback() {
+    this.unwatchTransport?.();
     this.background?.leaveNoorHub(this);
     // HA can detach this very element after five minutes in a hidden tab.
     // Keep only the station names, in memory, until this tab is reattached.
@@ -102,19 +105,39 @@ class NoorHub extends HTMLElement {
     document.removeEventListener('resume', this.resume);
     document.removeEventListener('visibilitychange', this.resume);
   }
+  watchTransport() {
+    this.unwatchTransport?.();
+    const socket=this._hass?.connection;
+    if(!this.isConnected||this._hass?.standalone||!socket?.addEventListener||!socket.removeEventListener)return;
+    // Companion may reuse a connection object through a server restart. A
+    // ready event is enough even if HA batches away both connected changes.
+    const ready=()=>{
+      if(this.isConnected&&socket===this._hass?.connection)this.resume();
+    };
+    socket.addEventListener('ready',ready);
+    this.unwatchTransport=()=>{
+      socket.removeEventListener('ready',ready);
+      this.unwatchTransport=null;
+    };
+  }
   set hass(value) {
     const identity = value?.user ? JSON.stringify([value.user.id, !!value.user.is_admin, !!value.user.is_owner]) : null;
     const accountChanged = identity !== this.identity;
     const connected = value?.connected !== false;
-    const changed = accountChanged || this.connected !== connected;
+    const swapped = this._hass?.connection !== value?.connection;
+    const changed = accountChanged || this.connected !== connected ||
+      (swapped && !!this._hass?.connection && !value?.standalone);
     this.identity = identity;
     this.connected = connected;
-    const backgroundChanged = this._hass?.suspendWhenHidden !== value?.suspendWhenHidden ||
-      this._hass?.connection !== value?.connection;
-    this._hass = value;
+    const backgroundChanged = this._hass?.suspendWhenHidden !== value?.suspendWhenHidden || swapped;
+    if(changed)clearTimeout(this.resumeTimer);
+    this._hass=value;
+    if(swapped)this.watchTransport();
     if (backgroundChanged || accountChanged) this.background?.keepConnected(this);
     if (accountChanged) {
-      this.returnPage = this.identity ? restorePage() : undefined;
+      const saved=this.identity ? restorePage(this.identity) : undefined;
+      this.returnPage=saved?.page;
+      this.returnSaver=saved?.saver;
       this.edited?.clear();
       this.pendingVersion=null;
       clearTimeout(this.refreshTimer);
@@ -143,8 +166,10 @@ class NoorHub extends HTMLElement {
     if(!this.isConnected||!this.current||!panel||document.hidden||this._hass?.connected===false||
         this._hass?.noorhubRemote||navigator.onLine===false||document.fullscreenElement||
         performance.now()-this.lastAction<5000)return false;
+    const saver=panel.idleWall;
     if(this.current==='home'){
-      if(!panel.data||!pages.has(panel.page)||panel.loading||panel.busy||panel.idleWall||
+      if(!panel.data||!pages.has(panel.page)||panel.loading||panel.busy||saver?.hasAttribute('data-preview')||
+         panel.data.ringing?.length||
          panel.adhanPause?.active||panel.activePlayback?.()||panel.hasPendingEdits?.())return false;
       const media=panel.adhanPause?.sources?.()||new Set();
       for(const audio of [...media,panel.masjid?.player?.audio,panel.radio?.audio,panel.livePlayer?.session?.video]){
@@ -155,12 +180,14 @@ class NoorHub extends HTMLElement {
       if(!field.isConnected){this.edited.delete(field);continue;}
       if(field.isContentEditable||field.value!==field.defaultValue)return false;
     }
-    return navigator.mediaSession?.playbackState!=='playing'&&!inUse(this.shadowRoot);
+    return navigator.mediaSession?.playbackState!=='playing'&&!inUse(this.shadowRoot,saver);
   }
   rememberPage() {
     const page=this.current==='home'&&this.main.firstElementChild?.page;
     if(pages.has(page))try{
-      sessionStorage.setItem(restoreKey,JSON.stringify({page,at:Date.now()}));
+      const panel=this.main.firstElementChild;
+      const saver=panel.idleWall&&!panel.idleWall.hasAttribute('data-preview')?panel.data?.household?.active:null;
+      sessionStorage.setItem(restoreKey,JSON.stringify({page,at:Date.now(),identity:this.identity,saver}));
     }catch{}
   }
   installed(value) {
@@ -266,6 +293,7 @@ class NoorHub extends HTMLElement {
       this.notice('Het openen van NoorHub duurt langer dan verwacht.');
       this.retryOpening();
     }, 15000);
+    let importing=false;
     try {
       const admin = hass.user.is_admin;
       const access = admin ? {views:Object.keys(views)} : await hass.callWS({type:'noorhub/views'});
@@ -279,12 +307,17 @@ class NoorHub extends HTMLElement {
         return;
       }
       const [,file,tag] = views[view];
+      importing=true;
       await import(file);
+      importing=false;
       if (key !== this.generation) return;
       const element = document.createElement(tag);
       if (!customElements.get(tag)) throw Error('Het dashboardonderdeel is niet geladen.');
       if (view === 'home') {
         element.startPage = this.returnPage;
+        const saver=this.returnSaver;
+        this.returnSaver=null;
+        if(saver)element.restoreSaver=()=>this.lastAction===-Infinity&&element.data?.household?.active===saver;
         if(hass.standalone&&this.pendingNotice){
           element.pendingNotice=this.pendingNotice;
           this.pendingNotice=null;
@@ -317,6 +350,7 @@ class NoorHub extends HTMLElement {
       this.retryDelay=0;
       this.status.hidden = true;
       this.main.replaceChildren(element);
+      if(!hass.standalone)try{sessionStorage.removeItem('noorhub-module-recovery');}catch{}
       if(view==='lezen')this.installed(access.version);
       if(!admin)this.watchProfile();
       if (!admin && view === 'lezen') {
@@ -340,6 +374,22 @@ class NoorHub extends HTMLElement {
       }
     } catch (error) {
       if (key !== this.generation) return;
+      // Failed ES imports stay failed for this document, even once HA is
+      // reachable. Retry one fresh document only after the panel is registered.
+      if(importing&&!hass.standalone&&release(version)){
+        try{
+          const access=await hass.callWS({type:'noorhub/views'});
+          if(key!==this.generation)return;
+          const marker='noorhub-module-recovery';
+          if(this.isConnected&&!document.hidden&&this._hass?.connected!==false&&
+              access.views?.length&&release(access.version)&&sessionStorage.getItem(marker)!==access.version){
+            sessionStorage.setItem(marker,access.version);
+            location.reload();
+            return;
+          }
+        }catch{ /* HA is still starting or storage is unavailable. */ }
+        if(key!==this.generation)return;
+      }
       this.notice('NoorHub kon niet openen. Controleer de verbinding met Home Assistant.', true);
       if(!['unauthorized','invalid_auth','access'].includes(error?.code))this.retryOpening();
     } finally {
